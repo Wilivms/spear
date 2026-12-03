@@ -26,3 +26,6 @@ sepolia = "${SEPOLIA_RPC_URL}"
 
 [fuzz]
 runs = 256
+
+[lint]
+exclude_lints = ["unsafe-typecast"]

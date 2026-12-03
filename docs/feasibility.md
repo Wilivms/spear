@@ -46,8 +46,8 @@ Addresses match the canonical deployments page (docs.ens.domains/ens-deployments
 - Measured price: **8.000021 USDC / year** for a 5+ letter name. `MockUSDC.mint(address,uint256)` is open, so registration costs nothing real.
 - `spear.eth` is **available**.
 - Onchain lookup works without offchain resolution: `ETHRegistry.getResolver(label)` returns the name's resolver; subnames go through `getSubregistry(label)`.
-- The PermissionedResolver exposes `addr(node)`, `text(node, key)` **and `data(node, key) → bytes`** (with `setData`). Binary data records let a contract read a structured mandate directly, e.g. `data(node, "spear.mandate") = abi.encode(maxNotional, maxRiskClass, …)`.
-- Per-name permissions (Enhanced Access Control: `authorizeTextRoles`, `authorizeDataRoles`, `authorizeAddrRoles`) let an owner delegate a single record to an agent.
+- **Correction (Dec 4, Phase 1).** The deployed PermissionedResolver (`0x115e…2b2c`, source: `ensdomains/contracts-v2` branch `post-audit-2`, not `main`) has **no direct `addr(node)` / `data(node, key)` getters**. Reads go through ENSIP-10 `resolve(dnsName, abi.encodeCall(addr/data/text, (node, …)))`; writes are name-based: `setAddress(name, coinType, bytes)`, `setData(name, key, bytes)`, `setText(name, key, string)`. A user resolver is a `VerifiableFactory.deployProxy(impl, salt, initialize(Grant[] grants, bytes[] calls))` proxy. Binary data records still let a contract read a structured mandate onchain: `data("spear.mandate") = abi.encode(maxNotional, maxRiskClass, expiry)`.
+- Per-key permissions (Enhanced Access Control): `ROLE_SET_DATA` on `resource("spear.mandate")`, `ROLE_SET_TEXT` on `resource(key)`, granted with `grantRoles` or `grantSetterRoles(setter, account)`, let the owner delegate a single record to an agent.
 
 ## 3. Bloxchain on Sepolia ✅
 
