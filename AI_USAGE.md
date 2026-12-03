@@ -1,0 +1,54 @@
+# AI_USAGE — how AI was used in this project
+
+This file documents honestly what came from Wiliams and what came from AI, as ETHGlobal rules require. "Before the hackathon" covers ideation and research (December 2 and 3, 2026, before hacking started at 18:00 Paris time). "During the hackathon" is filled in as development goes.
+
+## Tools
+- **Claude (Anthropic, Claude Opus 5.5)** in the Claude app, connected to Wiliams' Mac: brainstorming, critique of ideas, prior-art research, review of partner stacks, planning documents, research tests, code.
+- **Claude in Chrome**: full reading of partner pages (ETHGlobal prize page, Hedera, SaucerSwap, Uniswap, ENS and Bloxchain docs) and of the projects cited.
+- **Claude Code** (Cursor extension): tool setup (MCP servers and plugins). No product code before 18:00.
+- **Models called through APIs during research tests**: Claude Haiku 5.5, Claude Sonnet 5.5, Gemini Flash Lite, gpt-oss-20b and gpt-oss-120b, Qwen 3.8 27B (via Groq).
+
+## Before the hackathon: brainstorming (about 8 hours over three sessions)
+Sessions: Dec 2 around 17:00–20:00, Dec 2 23:30 – Dec 3 02:30, Dec 3 11:30–13:15 (Paris time).
+
+Legend: **[W]** proposed by Wiliams, **[C]** proposed by Claude, **[W+C]** built together. In every case Claude did the prior-art research and the critique; the final decision was always Wiliams'.
+
+### Session 1 — Dec 2, late afternoon: Herd Reader
+1. **[W]** Two starting directions: an agentic version of Coil (a previous project of Wiliams) and a fleet of market makers. Claude's critique: in both, the LLM would be decorative.
+2. **[W]** Working rule: best idea first; less contested tracks only if the integration is natural.
+3. **[C]** Prior-art search on a list of 10 ideas (partly proposed by Claude): 7 already built, often awarded.
+4. **[W+C]** **Herd Reader**: Wiliams' market-maker fleet turned into a market maker that simulates the herd of LLM agents to anticipate their order flow. Wiliams validated it and named the two main risks (does the herd exist? the latency race).
+5. **[C]** Research and framing tests: SaucerSwap testnet activity, Hedera agent templates, a set of 22 dated news items, a first test on 286 decisions from 13 LLM personas.
+6. **[C]** Decisions delegated by Wiliams: splitting one success criterion in two (predictability vs. accuracy), a "re-center, don't withdraw" rule for the liquidity agent.
+
+### Session 2 — night of Dec 2 to 3: Herd Reader dropped, exploration
+1. **[W]** Asked for a brutal critique. **[C]** Finding from the test data: a single LLM call does almost as well as the 9 personas (r = 0.89 vs. 0.92), so simulating the herd adds little.
+2. **[W]** Wiliams does not target the "Most Profitable" prize and sets the rule "if it doesn't work, we don't force it". Herd Reader is dropped.
+3. Directions explored, then rejected:
+   - **[C]** An agent that reads term sheets of tokenized assets and checks token keys: judged not interesting by Wiliams.
+   - **[W]** An advanced treasury agent on the SaucerSwap V3 order book: crowded topic (at least 8 projects), order book with no volume.
+   - **[C]** An evolving fleet of trading agents: already built (Mendel, EvoYield).
+   - **[W]** Flip the hackathon and build a tool for the stack; **[C]** an agent test harness: already built (fireGlobe, Aegis Arena, DTap), and a dev tool fits no prize.
+   - **[C]** An insurer for AI agents: reworked at Wiliams' request ("is this the best way to do it?"), left open without validation.
+4. **[W]** Asked for a full review of the partners' stacks.
+
+### Session 3 — Dec 3, late morning: the chosen idea
+1. **[W]** Analysis of a project by friends from DeVinci Blockchain (ETHDenver 2026) to understand what wins a bounty. **[C]** Analysis: deep integration of each sponsor's flagship features, verifiable demo.
+2. **[W]** "As close as possible to each stack": Claude lists each partner's flagship features and the natural combinations.
+3. **[W]** Choice of the trio **ENS + Uniswap + Bloxchain**, using their latest features.
+4. **[C]** Technical direction: a Uniswap CCA token sale whose validation hook only accepts verifiable agents (ENSv2 identity, Bloxchain mandate).
+5. **[W]** **Key contribution: put structured products behind the tokens**, and ask whether there is a real need. **[C]** Case for the need (opaque prices, no secondary market, complexity-based access) and precedent (DeFi option vault auctions).
+6. **[W]** Question: "are LLMs really better than quant tools?" **[C]** Answer: not for computing a price. Hence the architecture rule: the LLM translates the product into a payoff, a quant engine values it, the chain verifies it.
+7. **[C]** Payoff translation test: 59 exact programs out of 60 (5 models, 6 products, 289 scenarios).
+8. **[W]** Validated the 3 demo products: a capital-protected note, a knock-in reverse convertible, and an unusual product discovered by the agents during the demo.
+
+### Rules followed before 18:00
+- No product code written before the hackathon started.
+- Test scripts ran outside this repository and are not reused.
+
+## During the hackathon
+
+| Date (Paris) | What | Who |
+|---|---|---|
+| Dec 3, 23:55 | Project name. Claude proposed Greek and Latin names, including *Hasta* (Roman auctions *sub hasta*). Wiliams picked "Spear". Claude proposed the acronym "Structured Products Exchange for Agents with Rules"; Wiliams chose S.P.E.A.R. and the double meaning. | [W+C] |
+| Dec 4, 00:05 | Repository setup, README and this file, written by Claude, reviewed by Wiliams. | [C] |
