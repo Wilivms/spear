@@ -82,3 +82,7 @@ Demo of an **allowed** vs **rejected** action:
 
 ## Needed from Wiliams
 - Sepolia ETH on the deployer wallet (balance measured: 0). Gas is cheap; ~0.05 ETH is plenty.
+
+## 4. Gas on Sepolia after Glamsterdam (Dec 4, measured)
+
+Foundry 1.4's local EVM underestimates contract creation by about 6.6x on Sepolia (oracle: 0.59M locally, 3.94M from the node's `eth_estimateGas`). Deploy with `--gas-estimate-multiplier 1000`; unused gas is refunded. Gas price is ~0.00000006 gwei, so the full deployment (~72M gas) cost almost nothing.

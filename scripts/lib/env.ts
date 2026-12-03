@@ -1,5 +1,5 @@
 import { config } from "dotenv";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createPublicClient, createWalletClient, http, type Address, type Hex } from "viem";
@@ -26,7 +26,8 @@ export function address(role: Role): Address {
   return required(`${role}_ADDRESS`) as Address;
 }
 
-export const rpcUrl = () => process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
+export const rpcUrl = () =>
+  process.env.SPEAR_RPC_URL ?? process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
 
 export const publicClient = createPublicClient({ chain: sepolia, transport: http(rpcUrl()) });
 
@@ -34,10 +35,17 @@ export function walletClient(role: Role) {
   return createWalletClient({ account: account(role), chain: sepolia, transport: http(rpcUrl()) });
 }
 
-export const DEPLOYMENTS_PATH = resolve(ROOT, "deployments", "sepolia.json");
+export const DEPLOYMENTS_PATH = resolve(ROOT, "deployments", process.env.SPEAR_DEPLOYMENTS ?? "sepolia.json");
 
 export function loadDeployments(): Record<string, any> {
   return existsSync(DEPLOYMENTS_PATH) ? JSON.parse(readFileSync(DEPLOYMENTS_PATH, "utf8")) : {};
+}
+
+export function saveDeployments(update: (current: Record<string, any>) => void) {
+  const current = loadDeployments();
+  update(current);
+  mkdirSync(dirname(DEPLOYMENTS_PATH), { recursive: true });
+  writeFileSync(DEPLOYMENTS_PATH, JSON.stringify(current, null, 2) + "\n");
 }
 
 export const SEPOLIA = {
@@ -51,6 +59,7 @@ export const SEPOLIA = {
   permissionedResolverImpl: "0x115eb53f0c60696633855f90b138178fb40b2b2c",
   bloxFactory: "0xd0b7fb73518a6f02a06213c909ecb9f410c48da8",
   bloxTemplate: "0xcd82b509a099b69e612ebc8c20bbe9f900b17402",
+  verifiableFactory: "0xda70306c98e97ece36f997a21368e53298572991",
 } as const satisfies Record<string, Address>;
 
 export const txUrl = (hash: Hex) => `https://sepolia.etherscan.io/tx/${hash}`;

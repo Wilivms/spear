@@ -47,7 +47,7 @@ Addresses and interfaces: see `docs/feasibility.md`. Auction currency = ENS **Mo
 - [x] `SpearValidationHook` as described above, ERC-165 via `ValidationHookIntrospection`. Constructor: ETHRegistry, BasicFactory, product riskClass. Custom errors with clear names (`NotBloxchainAccount`, `EnsNameMismatch`, `NoMandate`, `MandateExpired`, `RiskClassTooHigh`, `NotionalCapExceeded`, `SenderMustBeOwner`).
 - [x] Verify in the ENSv2 source how `node` is computed for `<label>.eth` in PermissionedResolver (namehash expected) and use exactly that.
 - [x] Tests (fork Sepolia): every hook revert path; a full CCA lifecycle with the real factory (create, fund, bids allowed and rejected, end, claim); each payoff on a scenario grid (including barrier exactly hit, knock-in only on the final fixing); time travel from today to +30 days.
-- [x] Deploy script `script/Deploy.s.sol` (dry-run OK; live broadcast waits for Sepolia ETH on DEPLOYER): oracle, 3 payoffs, 3 notes, hook(s). Save addresses to `deployments/sepolia.json`.
+- [x] Deploy script `script/Deploy.s.sol` (deployed on Sepolia Dec 4, addresses in `deployments/sepolia.json`): oracle, 3 payoffs, 3 notes, hook(s). Save addresses to `deployments/sepolia.json`.
 
 ## Phase 2 — Identity and mandates (TS scripts, live Sepolia)
 - [ ] `scripts/fund.ts`: send gas to all roles, mint MockUSDC to HUMAN_OWNER and the agent accounts.

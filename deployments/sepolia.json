@@ -1,0 +1,46 @@
+{
+  "chainId": 11155111,
+  "initialLevel": 500000000000,
+  "issuer": "0xFF4Af203c81A4d0A024E7BFe87C3961Ffdb79a3e",
+  "oracle": "0xE50Ac83116B3484A402838d365bC224c1b727456",
+  "products": {
+    "cpn": {
+      "hook": "0xFd5c35fA9De0f6e52305b2D288d49FF22c400e40",
+      "note": "0x1150c0FbF3B1bbF580bC10A89C266a01fdCa9D4B",
+      "observationDates": [
+        1796600952
+      ],
+      "payoff": "0xca5A07E236f3F3CE0421fA0E0C400aA14136306D",
+      "riskClass": 1,
+      "termsFile": "contracts/terms/capital-protected-note.md",
+      "termsHash": "0x3ddf57f3e24416f88d5bea9ea0d4b428851f30e871366eaad2f94f27518630c2"
+    },
+    "fin": {
+      "hook": "0x03B2245CaC5a15843652742D4749522b28227A61",
+      "note": "0xfbB371F87687D019Ea674820e65068f4C41Ba1A8",
+      "observationDates": [
+        1796428152,
+        1796514552,
+        1796600952
+      ],
+      "payoff": "0x2DD3E0834785eb0a11D1A94454e59c8a8b73bAE2",
+      "riskClass": 2,
+      "termsFile": "contracts/terms/shark-fin-note.md",
+      "termsHash": "0x8381f19e20e5646857add0c9c4536046b5ef300409d5dca1a8982dfd7b264437"
+    },
+    "kirc": {
+      "hook": "0x03EAD4d3d85BD678f15e11ed143137C2293E9389",
+      "note": "0xdDcd17f261b00E0d1D5923B8852d9d1B0f46A6bE",
+      "observationDates": [
+        1796428152,
+        1796514552,
+        1796600952
+      ],
+      "payoff": "0x6E8B401e13a2719BC54FD376e919A3e1F23B5Be0",
+      "riskClass": 3,
+      "termsFile": "contracts/terms/knock-in-reverse-convertible.md",
+      "termsHash": "0x0171ed259caa5af12cae307d9325362447e71e13595b61919bab42fd9264cff5"
+    }
+  },
+  "strikeDate": 1796341752
+}
