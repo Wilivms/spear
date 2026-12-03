@@ -1,0 +1,56 @@
+import { config } from "dotenv";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createPublicClient, createWalletClient, http, type Address, type Hex } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { sepolia } from "viem/chains";
+
+export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+config({ path: resolve(ROOT, ".env"), quiet: true });
+
+export const ROLES = ["DEPLOYER", "HUMAN_OWNER", "BROADCASTER", "AGENT_ALPHA", "AGENT_BETA", "AGENT_ROGUE"] as const;
+export type Role = (typeof ROLES)[number];
+
+export function required(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`Missing ${name} in .env`);
+  return value;
+}
+
+export function account(role: Role) {
+  return privateKeyToAccount(required(`${role}_PRIVATE_KEY`) as Hex);
+}
+
+export function address(role: Role): Address {
+  return required(`${role}_ADDRESS`) as Address;
+}
+
+export const rpcUrl = () => process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
+
+export const publicClient = createPublicClient({ chain: sepolia, transport: http(rpcUrl()) });
+
+export function walletClient(role: Role) {
+  return createWalletClient({ account: account(role), chain: sepolia, transport: http(rpcUrl()) });
+}
+
+export const DEPLOYMENTS_PATH = resolve(ROOT, "deployments", "sepolia.json");
+
+export function loadDeployments(): Record<string, any> {
+  return existsSync(DEPLOYMENTS_PATH) ? JSON.parse(readFileSync(DEPLOYMENTS_PATH, "utf8")) : {};
+}
+
+export const SEPOLIA = {
+  mockUsdc: "0x240b0316df57887dbbe58b586508b19e633a14aa",
+  permit2: "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+  ccaFactory: "0x89Dd5691e53Ea95d19ED2AbdEdCf4cBbE50da1ff",
+  lbpStrategyFactory: "0xdC3553B7Cea1ad3DAB35cBE9d40728C4198BCBb6",
+  ethRegistrar: "0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3",
+  ethRegistry: "0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4",
+  universalResolver: "0x24e1d8e068620b647ca097f961a61055f4f42d72",
+  permissionedResolverImpl: "0x115eb53f0c60696633855f90b138178fb40b2b2c",
+  bloxFactory: "0xd0b7fb73518a6f02a06213c909ecb9f410c48da8",
+  bloxTemplate: "0xcd82b509a099b69e612ebc8c20bbe9f900b17402",
+} as const satisfies Record<string, Address>;
+
+export const txUrl = (hash: Hex) => `https://sepolia.etherscan.io/tx/${hash}`;

@@ -1,0 +1,28 @@
+[profile.default]
+src = "src"
+out = "out"
+libs = ["lib"]
+solc = "0.8.26"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 10000
+bytecode_hash = "none"
+fs_permissions = [{ access = "read-write", path = "./deployments" }, { access = "read", path = "./terms" }]
+
+remappings = [
+  "forge-std/=lib/forge-std/src/",
+  "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
+  "continuous-clearing-auction/=lib/continuous-clearing-auction/src/",
+  "liquidity-launcher/=lib/continuous-clearing-auction/lib/liquidity-launcher/",
+  "permit2/=lib/continuous-clearing-auction/lib/permit2/",
+  "solady/=lib/continuous-clearing-auction/lib/solady/src/",
+  "blocknumberish/=lib/continuous-clearing-auction/lib/blocknumberish/",
+  "v4-periphery/=lib/continuous-clearing-auction/lib/v4-periphery/",
+  "v4-core/=lib/continuous-clearing-auction/lib/v4-periphery/lib/v4-core/",
+]
+
+[rpc_endpoints]
+sepolia = "${SEPOLIA_RPC_URL}"
+
+[fuzz]
+runs = 256

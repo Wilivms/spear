@@ -31,11 +31,11 @@ After the auction: claim tokens, proceeds → Uniswap v4 pool (secondary market)
 Addresses and interfaces: see `docs/feasibility.md`. Auction currency = ENS **MockUSDC** `0x240b0316df57887dbbe58b586508b19e633a14aa` (6 decimals, `mint(address,uint256)` open).
 
 ## Phase 0 — Setup
-- [ ] Clone ok, work inside the repo. `.env` is gitignored (`git check-ignore .env`).
-- [ ] Generate 6 Sepolia keys locally (`cast wallet new`): DEPLOYER, HUMAN_OWNER, BROADCASTER, AGENT_ALPHA, AGENT_BETA, AGENT_ROGUE. Write `<ROLE>_PRIVATE_KEY` and `<ROLE>_ADDRESS` to `.env`, plus `SEPOLIA_RPC_URL=https://ethereum-sepolia-rpc.publicnode.com`. Copy `ANTHROPIC_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY` from `../.env` into `.env` **without printing them**. Commit a `.env.example` with empty values.
-- [ ] Print only the role → address table. Ask Wiliams to fund DEPLOYER with ~0.05 Sepolia ETH. Write `scripts/fund.ts` that later splits gas to the other roles.
-- [ ] Foundry project in `contracts/` (`forge init --no-git`), deps: `Uniswap/continuous-clearing-auction`, `PracticalParticle/Bloxchain-Protocol` (or `@bloxchain/contracts`), OpenZeppelin. TS workspace in `agents/` (viem, zod, `@anthropic-ai/sdk`, `@bloxchain/sdk`).
-- [ ] CI-free sanity: `forge build` and `npm run typecheck` pass.
+- [x] Clone ok, work inside the repo. `.env` is gitignored (`git check-ignore .env`).
+- [x] Generate 6 Sepolia keys locally (`cast wallet new`): DEPLOYER, HUMAN_OWNER, BROADCASTER, AGENT_ALPHA, AGENT_BETA, AGENT_ROGUE. Write `<ROLE>_PRIVATE_KEY` and `<ROLE>_ADDRESS` to `.env`, plus `SEPOLIA_RPC_URL=https://ethereum-sepolia-rpc.publicnode.com`. Copy `ANTHROPIC_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY` from `../.env` into `.env` **without printing them**. Commit a `.env.example` with empty values.
+- [x] Print only the role → address table. Ask Wiliams to fund DEPLOYER with ~0.05 Sepolia ETH. Write `scripts/fund.ts` that later splits gas to the other roles.
+- [x] Foundry project in `contracts/` (`forge init --no-git`), deps: `Uniswap/continuous-clearing-auction`, `PracticalParticle/Bloxchain-Protocol` (or `@bloxchain/contracts`), OpenZeppelin. TS workspace in `agents/` (viem, zod, `@anthropic-ai/sdk`, `@bloxchain/sdk`).
+- [x] CI-free sanity: `forge build` and `npm run typecheck` pass.
 
 ## Phase 1 — Contracts (Foundry, fork tests against live Sepolia)
 - [ ] `SpearOracle`: owner-set price feed for a simulated underlying (e.g. "SPX-like index", 8 decimals), records fixings by date. Honest README note: simulated underlying on testnet.
