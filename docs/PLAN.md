@@ -71,6 +71,7 @@ Addresses and interfaces: see `docs/feasibility.md`. Auction currency = ENS **Mo
 
 ## Phase 5 — Front (Next.js, one page)
 - [ ] Read-only: **no private key in the front, ever.** Reads chain state through the public Sepolia RPC and agent decisions from committed log files (`agents/logs/*.jsonl` exported to `web/public/data/`). All transactions come from scripts, never from the site.
+- [ ] Follow `docs/DESIGN.md` (dark, particle canvas, GSAP + ScrollTrigger + Lenis, Geist / Instrument Serif / Geist Mono / Doto).
 - [ ] App lives in `web/` so it can be deployed on Vercel with root directory `web` (Claude in the chat handles the Vercel deployment).
 - [ ] Product cards (term sheet, risk class, auction status, clearing price), live bids with agent ENS names, accepted/rejected with the revert reason, each agent's reasoning (fair value, verification result, vote).
 - [ ] Links to Sepolia Etherscan for every tx. Keep it simple and clean.
