@@ -6,7 +6,9 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "fund": "tsx scripts/fund.ts"
+    "fund": "tsx scripts/fund.ts",
+    "deploy:contracts": "cd contracts && forge script script/Deploy.s.sol --rpc-url sepolia --broadcast",
+    "test:contracts": "cd contracts && forge test"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

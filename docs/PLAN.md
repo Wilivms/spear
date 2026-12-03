@@ -38,16 +38,16 @@ Addresses and interfaces: see `docs/feasibility.md`. Auction currency = ENS **Mo
 - [x] CI-free sanity: `forge build` and `npm run typecheck` pass.
 
 ## Phase 1 — Contracts (Foundry, fork tests against live Sepolia)
-- [ ] `SpearOracle`: owner-set price feed for a simulated underlying (e.g. "SPX-like index", 8 decimals), records fixings by date. Honest README note: simulated underlying on testnet.
-- [ ] `IPayoff` + three payoff contracts, each with `payoffPerNote(uint256[] fixings) view returns (uint256 usdcPerNote)` and the term parameters as public immutables:
+- [x] `SpearOracle`: owner-set price feed for a simulated underlying (e.g. "SPX-like index", 8 decimals), records fixings by date. Honest README note: simulated underlying on testnet.
+- [x] `IPayoff` + three payoff contracts, each with `payoffPerNote(uint256[] fixings) view returns (uint256 usdcPerNote)` and the term parameters as public immutables:
   1. `CapitalProtectedNote`: 100% protection, 70% participation in the underlying's rise at maturity.
   2. `KnockInReverseConvertible`: 8% coupon, strike 100%, knock-in barrier 60% observed on **every fixing including the final one**; if knocked in and final < strike, redemption = final/initial.
   3. `SharkFinNote` (the "unusual" product): 100% protection, 100% participation up to 130%; if **any** fixing ≥ 130%, knock-out → fixed 5% rebate.
-- [ ] `SpearNote` (ERC20): one token per product, links to its payoff contract, `termsHash` (keccak of the term sheet markdown), maturity, `settle()` after maturity reads oracle fixings and lets holders redeem USDC from the issuer's escrow.
-- [ ] `SpearValidationHook` as described above, ERC-165 via `ValidationHookIntrospection`. Constructor: ETHRegistry, BasicFactory, product riskClass. Custom errors with clear names (`NotBloxchainAccount`, `EnsNameMismatch`, `NoMandate`, `MandateExpired`, `RiskClassTooHigh`, `NotionalCapExceeded`, `SenderMustBeOwner`).
-- [ ] Verify in the ENSv2 source how `node` is computed for `<label>.eth` in PermissionedResolver (namehash expected) and use exactly that.
-- [ ] Tests (fork Sepolia): every hook revert path; a full CCA lifecycle with the real factory (create, fund, bids allowed and rejected, end, claim); each payoff on a scenario grid (including barrier exactly hit, knock-in only on the final fixing); time travel from today to +30 days.
-- [ ] Deploy script `script/Deploy.s.sol`: oracle, 3 payoffs, 3 notes, hook(s). Save addresses to `deployments/sepolia.json`.
+- [x] `SpearNote` (ERC20): one token per product, links to its payoff contract, `termsHash` (keccak of the term sheet markdown), maturity, `settle()` after maturity reads oracle fixings and lets holders redeem USDC from the issuer's escrow.
+- [x] `SpearValidationHook` as described above, ERC-165 via `ValidationHookIntrospection`. Constructor: ETHRegistry, BasicFactory, product riskClass. Custom errors with clear names (`NotBloxchainAccount`, `EnsNameMismatch`, `NoMandate`, `MandateExpired`, `RiskClassTooHigh`, `NotionalCapExceeded`, `SenderMustBeOwner`).
+- [x] Verify in the ENSv2 source how `node` is computed for `<label>.eth` in PermissionedResolver (namehash expected) and use exactly that.
+- [x] Tests (fork Sepolia): every hook revert path; a full CCA lifecycle with the real factory (create, fund, bids allowed and rejected, end, claim); each payoff on a scenario grid (including barrier exactly hit, knock-in only on the final fixing); time travel from today to +30 days.
+- [x] Deploy script `script/Deploy.s.sol` (dry-run OK; live broadcast waits for Sepolia ETH on DEPLOYER): oracle, 3 payoffs, 3 notes, hook(s). Save addresses to `deployments/sepolia.json`.
 
 ## Phase 2 — Identity and mandates (TS scripts, live Sepolia)
 - [ ] `scripts/fund.ts`: send gas to all roles, mint MockUSDC to HUMAN_OWNER and the agent accounts.

@@ -54,3 +54,4 @@ Legend: **[W]** proposed by Wiliams, **[C]** proposed by Claude, **[W+C]** built
 | Dec 4, 00:05 | Repository setup, README and this file, written by Claude, reviewed by Wiliams. | [C] |
 | Dec 4, 00:10–01:00 | Feasibility checks (`docs/feasibility.md`): Claude read the CCA, ENSv2 and Bloxchain sources, queried live Sepolia state and drafted the hook design. Wiliams asked for the checks and reviews the results. | [C] |
 | Dec 4, 01:00 | Phase 0 setup: Claude generated the keys locally, the Foundry and TypeScript scaffolding and the funding script. Claude pinned the CCA library to v2.0.0 to match the Sepolia factory. | [C] |
+| Dec 4, 02:45 | Phase 1 contracts and tests written by Claude: oracle, payoffs, note, validation hook, fork tests against live Sepolia. Claude found and fixed two wrong assumptions of its own feasibility notes (CCA factory address, ENSv2 resolver API) by reading the deployed bytecode and the matching source branch. | [C] |

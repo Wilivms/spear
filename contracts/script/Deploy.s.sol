@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.26;
+
+import {Script} from "forge-std/Script.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {IPayoff} from "../src/interfaces/IPayoff.sol";
+import {IEnsRegistryV2} from "../src/interfaces/IEnsV2.sol";
+import {IBasicFactory} from "../src/interfaces/IBasicFactory.sol";
+import {SpearOracle} from "../src/SpearOracle.sol";
+import {SpearNote} from "../src/SpearNote.sol";
+import {SpearValidationHook} from "../src/SpearValidationHook.sol";
+import {CapitalProtectedNote} from "../src/payoffs/CapitalProtectedNote.sol";
+import {KnockInReverseConvertible} from "../src/payoffs/KnockInReverseConvertible.sol";
+import {SharkFinNote} from "../src/payoffs/SharkFinNote.sol";
+
+contract Deploy is Script {
+    IERC20 constant USDC = IERC20(0x240b0316Df57887DBBE58b586508b19e633a14aa);
+    IEnsRegistryV2 constant ETH_REGISTRY = IEnsRegistryV2(0xD4eBcbBdF463C9c45784603Db0dDD499BC44A8B4);
+    IBasicFactory constant BLOX_FACTORY = IBasicFactory(0xd0B7fb73518a6F02A06213c909EcB9F410C48Da8);
+    string constant TERMS_BASE = "https://raw.githubusercontent.com/Wilivms/spear/main/contracts/terms/";
+
+    uint256 constant NOTIONAL = 100e6;
+    uint256 constant INITIAL_LEVEL = 5_000e8;
+    uint256 constant SUPPLY = 1_000e18;
+
+    struct Product {
+        string key;
+        string name;
+        string symbol;
+        string termsFile;
+        uint8 riskClass;
+        IPayoff payoff;
+        uint64[] dates;
+    }
+
+    address issuer;
+    SpearOracle oracle;
+    uint64 strikeDate;
+    string json;
+
+    function run() external {
+        uint256 key = vm.envUint("DEPLOYER_PRIVATE_KEY");
+        issuer = vm.addr(key);
+        uint64 spacing = uint64(vm.envOr("OBSERVATION_SPACING", uint256(1 days)));
+        strikeDate = uint64(block.timestamp);
+
+        vm.startBroadcast(key);
+        oracle = new SpearOracle(issuer, "SPX-like index (simulated)");
+        oracle.recordFixing(strikeDate, INITIAL_LEVEL);
+
+        uint64[] memory single = new uint64[](1);
+        single[0] = strikeDate + 3 * spacing;
+        uint64[] memory three = new uint64[](3);
+        for (uint256 i; i < 3; ++i) {
+            three[i] = strikeDate + uint64(i + 1) * spacing;
+        }
+
+        _deploy(
+            Product(
+                "cpn",
+                "SPEAR Capital-Protected Note",
+                "sCPN",
+                "capital-protected-note.md",
+                1,
+                new CapitalProtectedNote(NOTIONAL, INITIAL_LEVEL, 10_000, 7_000),
+                single
+            )
+        );
+        _deploy(
+            Product(
+                "kirc",
+                "SPEAR Knock-In Reverse Convertible",
+                "sKIRC",
+                "knock-in-reverse-convertible.md",
+                3,
+                new KnockInReverseConvertible(NOTIONAL, INITIAL_LEVEL, 800, 10_000, 6_000),
+                three
+            )
+        );
+        _deploy(
+            Product(
+                "fin",
+                "SPEAR Shark-Fin Note",
+                "sFIN",
+                "shark-fin-note.md",
+                2,
+                new SharkFinNote(NOTIONAL, INITIAL_LEVEL, 10_000, 10_000, 13_000, 500),
+                three
+            )
+        );
+        vm.stopBroadcast();
+
+        vm.serializeUint("root", "chainId", block.chainid);
+        vm.serializeAddress("root", "issuer", issuer);
+        vm.serializeAddress("root", "oracle", address(oracle));
+        vm.serializeUint("root", "strikeDate", strikeDate);
+        vm.serializeUint("root", "initialLevel", INITIAL_LEVEL);
+        string memory out = vm.serializeString("root", "products", json);
+        vm.writeJson(out, vm.envOr("DEPLOYMENTS_FILE", string("../deployments/sepolia.json")));
+    }
+
+    function _deploy(Product memory p) internal {
+        string memory terms = vm.readFile(string.concat("terms/", p.termsFile));
+        bytes32 termsHash = keccak256(bytes(terms));
+        SpearNote note = new SpearNote(
+            p.name,
+            p.symbol,
+            SpearNote.Terms(
+                issuer, USDC, p.payoff, oracle, termsHash, string.concat(TERMS_BASE, p.termsFile), p.riskClass, p.dates, SUPPLY
+            )
+        );
+        SpearValidationHook hook = new SpearValidationHook(ETH_REGISTRY, BLOX_FACTORY, p.riskClass);
+
+        string memory k = p.key;
+        vm.serializeAddress(k, "note", address(note));
+        vm.serializeAddress(k, "payoff", address(p.payoff));
+        vm.serializeAddress(k, "hook", address(hook));
+        vm.serializeUint(k, "riskClass", p.riskClass);
+        vm.serializeString(k, "termsFile", string.concat("contracts/terms/", p.termsFile));
+        vm.serializeBytes32(k, "termsHash", termsHash);
+        string memory product = vm.serializeUint(k, "observationDates", _toUint(p.dates));
+        json = vm.serializeString("products", k, product);
+    }
+
+    function _toUint(uint64[] memory dates) internal pure returns (uint256[] memory out) {
+        out = new uint256[](dates.length);
+        for (uint256 i; i < dates.length; ++i) {
+            out[i] = dates[i];
+        }
+    }
+}
