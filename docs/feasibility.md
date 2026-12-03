@@ -22,7 +22,7 @@ interface IValidationHook {
 
 | Contract (Sepolia) | Address |
 |---|---|
-| CCA Factory v2.0.0 | `0x89Dd5691e53Ea95d19ED2AbdEdCf4cBbE50da1ff` |
+| CCA Factory v2.1.0 | `0x000000001F26a0044BaA66024e7b6599c61963F8` (correction Dec 4: `0x89Dd…1ff` is an LBP strategy contract, not the factory; address from the CCA README) |
 | AdvancedLBPStrategyFactory | `0xdC3553B7Cea1ad3DAB35cBE9d40728C4198BCBb6` |
 | Permit2 | `0x000000000022D473030F116dDEE9F6B43aC78BA3` |
 

@@ -43,7 +43,7 @@ export function loadDeployments(): Record<string, any> {
 export const SEPOLIA = {
   mockUsdc: "0x240b0316df57887dbbe58b586508b19e633a14aa",
   permit2: "0x000000000022D473030F116dDEE9F6B43aC78BA3",
-  ccaFactory: "0x89Dd5691e53Ea95d19ED2AbdEdCf4cBbE50da1ff",
+  ccaFactory: "0x000000001F26a0044BaA66024e7b6599c61963F8",
   lbpStrategyFactory: "0xdC3553B7Cea1ad3DAB35cBE9d40728C4198BCBb6",
   ethRegistrar: "0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3",
   ethRegistry: "0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4",

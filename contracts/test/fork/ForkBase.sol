@@ -63,7 +63,7 @@ interface IPermissionedResolver {
 abstract contract ForkBase is Test {
     IMockUsdc constant USDC = IMockUsdc(0x240b0316Df57887DBBE58b586508b19e633a14aa);
     address constant PERMIT2 = 0x000000000022D473030F116dDEE9F6B43aC78BA3;
-    address constant CCA_FACTORY = 0x89Dd5691e53Ea95d19ED2AbdEdCf4cBbE50da1ff;
+    address constant CCA_FACTORY = 0x000000001F26a0044BaA66024e7b6599c61963F8;
     IEthRegistrar constant REGISTRAR = IEthRegistrar(0xf633e7FC17e2bbE0D0965D18ec1821dcB754a3d3);
     IEnsRegistryV2 constant ETH_REGISTRY = IEnsRegistryV2(0xD4eBcbBdF463C9c45784603Db0dDD499BC44A8B4);
     IVerifiableFactory constant VERIFIABLE_FACTORY = IVerifiableFactory(0xDa70306C98E97eCe36F997a21368e53298572991);
