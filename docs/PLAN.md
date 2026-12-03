@@ -50,13 +50,16 @@ Addresses and interfaces: see `docs/feasibility.md`. Auction currency = ENS **Mo
 - [x] Deploy script `script/Deploy.s.sol` (deployed on Sepolia Dec 4, addresses in `deployments/sepolia.json`): oracle, 3 payoffs, 3 notes, hook(s). Save addresses to `deployments/sepolia.json`.
 
 ## Phase 2 — Identity and mandates (TS scripts, live Sepolia)
+- [ ] **Mandate integrity**: the ENS names belong to HUMAN_OWNER (the principal). The agent's Bloxchain account has NO write permission on the resolver, especially on `spear.mandate`. Fork test proving an agent cannot change its own mandate; `check.ts` verifies owner and roles.
+- [ ] **Oracle key**: new key FIXING_AGENT (generated locally, never printed, funded by `fund.ts`) owns `SpearOracle`. The issuer must not set the fixings that decide what it pays. README limit: "trusted oracle on testnet".
 - [ ] `scripts/fund.ts`: send gas to all roles, mint MockUSDC to HUMAN_OWNER and the agent accounts.
 - [ ] `scripts/bloxchain.ts`: `BasicFactory.cloneBlox(HUMAN_OWNER, BROADCASTER, HUMAN_OWNER, 1 day)` for ALPHA, BETA, ROGUE (use the SDK and the `sendWithGasLimit` from Bloxchain's `official-deployed-addresses.json` for Sepolia). Create the agent role and permissions, whitelist targets (MockUSDC, Permit2, the auctions). ROGUE gets the same role.
 - [ ] `scripts/ens.ts`: commit → wait 60 s → register `alpha-spear`, `beta-spear`, `rogue-spear` (or subnames of `spear.eth` if simple) paid with MockUSDC; set `addr` = the agent's Bloxchain account; set `data("spear.mandate")`. ALPHA: high cap, risk class 3. BETA: medium cap, risk class 2. ROGUE: tiny cap, risk class 1. Also set ENSIP-26 text records (`agent-context`, `description`) and, if an ERC-8004 registry exists on Sepolia, the ENSIP-25 `agent-registration[...]` record.
 - [ ] `scripts/check.ts`: reads everything back onchain and prints a table (name → account → isClone → mandate).
 
-## Phase 3 — Auctions (live Sepolia)
-- [ ] `scripts/auction.ts`: for each product, create a CCA via the factory with `validationHook = SpearValidationHook`, MockUSDC currency, a short schedule (~1–2 h of blocks for the demo), fund it and call `onTokensReceived()`.
+## Phase 3 — Auctions
+- [ ] Validate auction creation on fork (factory v2.1.0, hook bound, fund, `onTokensReceived`). A test auction on Sepolia is fine but must use **dedicated hooks** (a hook binds to one auction only).
+- [ ] **Do not create the demo auctions before the agents (Phase 4) work**, or they end with no bids.
 - [ ] Check the Liquidity Launcher / `AdvancedLBPStrategyFactory` path for creating the v4 pool at the end. If it works on Sepolia, use it; if not, document why and create the v4 pool directly after the auction.
 
 ## Phase 4 — Agents (TS)
@@ -68,6 +71,11 @@ Addresses and interfaces: see `docs/feasibility.md`. Auction currency = ENS **Mo
 - [ ] `agents/src/run.ts`: runs ALPHA, BETA, ROGUE on the 3 auctions and logs every decision (translation, price, verification, bid or rejection reason) to `agents/logs/*.jsonl`.
 - [ ] Demo of allowed vs rejected: ALPHA bids (allowed); ROGUE bids above its cap (rejected by the hook with `NotionalCapExceeded`); ROGUE tries to send USDC to a random address (rejected by Bloxchain, target not whitelisted). Capture tx hashes.
 - [ ] Unit tests for pricer and DSL (known closed forms where they exist, e.g. the protected note vs Black-Scholes call), with an injectable clock.
+
+## Phase 4b — Demo run (after the agents work)
+- [ ] `scripts/demo-run.ts`, one command: redeploy oracle, payoffs, notes and hooks with a schedule **relative to launch** (params: auction duration, fixing spacing, number of fixings) → create the 3 auctions → agents bid → FIXING_AGENT records each fixing on time → settle and redeem at maturity → v4 pool. The whole cycle fits in a few hours and must end by **Sunday noon** so settlement is in the video.
+- [ ] The Phase 1 deployment (first fixing Dec 4 23:49 UTC, maturity Dec 6 23:49 UTC) is obsolete for the demo: its observations start before any auction and maturity falls after the deadline.
+- [ ] No hardcoded dates; time-travel tests to +30 days.
 
 ## Phase 5 — Front (Next.js, one page)
 - [ ] Read-only: **no private key in the front, ever.** Reads chain state through the public Sepolia RPC and agent decisions from committed log files (`agents/logs/*.jsonl` exported to `web/public/data/`). All transactions come from scripts, never from the site.
