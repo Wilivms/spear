@@ -23,4 +23,4 @@ Inspiration: the motion language of birds.murmell.com (studied Dec 4, 2026). **T
 - Read-only, no private key (see PLAN Phase 5).
 - Respect `prefers-reduced-motion`: static shapes, no smooth scroll.
 - Particle count adapts to the device (fewer on mobile); target 60 fps on a laptop.
-- Time box: **one landing + one live dashboard section**. If time runs short, cut 5 and the gate animation before cutting the live feed.
+- No time box: build every section above in full, at the quality of the reference site.
