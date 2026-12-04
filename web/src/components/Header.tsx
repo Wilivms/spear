@@ -28,14 +28,22 @@ function split(seconds: number) {
   return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map((v) => String(v).padStart(2, "0"));
 }
 
-export function Header({ feed }: { feed: Feed | null }) {
+export function Header({ feed, feedFailed }: { feed: Feed | null; feedFailed: boolean }) {
   const [target, setTarget] = useState<Target | null>(null);
   const [now, setNow] = useState(0);
+  const [chainFailed, setChainFailed] = useState(false);
 
   useEffect(() => {
     if (!feed) return;
     let alive = true;
-    const refresh = () => nextMilestone(feed).then((t) => alive && setTarget(t)).catch(() => undefined);
+    const refresh = () =>
+      nextMilestone(feed)
+        .then((t) => {
+          if (!alive) return;
+          setTarget(t);
+          setChainFailed(false);
+        })
+        .catch(() => alive && setChainFailed(true));
     refresh();
     setNow(Date.now() / 1000);
     const chain = setInterval(refresh, 20_000);
@@ -53,7 +61,7 @@ export function Header({ feed }: { feed: Feed | null }) {
     <header className="header">
       <a className="wordmark" href="#top">S.P.E.A.R.</a>
       <div className="countdown" aria-live="polite">
-        <span className="countdown-label">{target?.label ?? "reading Sepolia"}</span>
+        <span className="countdown-label">{feedFailed ? "deployment data unavailable" : chainFailed && !target ? "could not read Sepolia" : (target?.label ?? "reading Sepolia")}</span>
         {digits && (
           <span className="countdown-digits">
             {digits.map((d, i) => (

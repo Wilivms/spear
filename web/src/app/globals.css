@@ -304,6 +304,10 @@ html:not(.has-cursor) .cursor {
   color: var(--ash);
 }
 
+.product-status.is-error {
+  color: #d9534a;
+}
+
 .product-links {
   display: flex;
   gap: 18px;

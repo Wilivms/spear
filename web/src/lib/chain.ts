@@ -3,7 +3,9 @@ import { sepolia } from "viem/chains";
 
 export const client = createPublicClient({
   chain: sepolia,
-  transport: fallback([http("https://ethereum-sepolia-rpc.publicnode.com"), http("https://sepolia.drpc.org"), http()]),
+  transport: fallback(
+    ["https://ethereum-sepolia-rpc.publicnode.com", "https://sepolia.rpc.thirdweb.com"].map((url) => http(url, { timeout: 8_000, retryCount: 1 })),
+  ),
   batch: { multicall: true },
 });
 
@@ -66,8 +68,8 @@ export async function readAuction(auction: Address, note: Address): Promise<Auct
   };
 }
 
-export function auctionPhase(live: AuctionLive | undefined) {
-  if (!live) return "reading chain";
+export function auctionPhase(live: AuctionLive | undefined, failed = false) {
+  if (!live) return failed ? "could not read Sepolia, retrying" : "reading chain";
   if (live.settled) return `settled, ${live.redemption.toFixed(2)} USDC per note`;
   if (live.block < live.startBlock) return `opens in ${Number(live.startBlock - live.block)} blocks`;
   if (live.block < live.endBlock) return `live, ${Number(live.endBlock - live.block)} blocks left`;

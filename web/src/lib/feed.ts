@@ -56,6 +56,7 @@ export const short = (value: string) => `${value.slice(0, 6)}…${value.slice(-4
 
 export async function loadFeed(): Promise<Feed> {
   const response = await fetch("/data/feed.json", { cache: "no-store" });
+  if (!response.ok) throw new Error(`feed.json ${response.status}`);
   return response.json();
 }
 

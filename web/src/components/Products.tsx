@@ -11,6 +11,7 @@ import { auctionPhase, readAuction, type AuctionLive } from "@/lib/chain";
 
 function useLive(feed: Feed | null) {
   const [live, setLive] = useState<Partial<Record<ProductKey, AuctionLive>>>({});
+  const [failed, setFailed] = useState<Partial<Record<ProductKey, boolean>>>({});
   useEffect(() => {
     if (!feed) return;
     let alive = true;
@@ -19,7 +20,9 @@ function useLive(feed: Feed | null) {
         const p = feed.products[key];
         if (!p?.auction) continue;
         const state = await readAuction(p.auction as Address, p.note as Address).catch(() => undefined);
-        if (alive && state) setLive((prev) => ({ ...prev, [key]: state }));
+        if (!alive) return;
+        setFailed((prev) => ({ ...prev, [key]: !state }));
+        if (state) setLive((prev) => ({ ...prev, [key]: state }));
       }
     };
     refresh();
@@ -29,14 +32,14 @@ function useLive(feed: Feed | null) {
       clearInterval(id);
     };
   }, [feed]);
-  return live;
+  return { live, failed };
 }
 
-export function Products({ feed }: { feed: Feed | null }) {
+export function Products({ feed, feedFailed }: { feed: Feed | null; feedFailed: boolean }) {
   const anchor = useRef<HTMLDivElement>(null);
   const items = useRef<(HTMLElement | null)[]>([]);
   const [active, setActive] = useState(0);
-  const live = useLive(feed);
+  const { live, failed } = useLive(feed);
   const shapes = useMemo(() => Object.fromEntries(PRODUCT_ORDER.map((k) => [k, payoff(k, fieldSize())])), []);
   const { toX, toY } = payoffAxes();
 
@@ -91,7 +94,9 @@ export function Products({ feed }: { feed: Feed | null }) {
                   <dd className="doto">{state ? Math.round(state.raised).toLocaleString("en-US") : "–"}</dd>
                 </div>
               </dl>
-              <p className="product-status">{auctionPhase(state)}</p>
+              <p className={`product-status ${feedFailed || (failed[key] && !state) ? "is-error" : ""}`}>
+                {feedFailed ? "deployment data unavailable" : auctionPhase(state, failed[key])}
+              </p>
               {product?.auction && (
                 <p className="product-links">
                   <a href={etherscan("address", product.auction)} target="_blank" rel="noreferrer">Auction {short(product.auction)}</a>

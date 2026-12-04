@@ -16,19 +16,22 @@ import { Footer } from "./Footer";
 
 export function Experience() {
   const [feed, setFeed] = useState<Feed | null>(null);
+  const [feedFailed, setFeedFailed] = useState(false);
   useEffect(() => {
-    loadFeed().then(setFeed).catch(() => setFeed(null));
+    loadFeed()
+      .then(setFeed)
+      .catch(() => setFeedFailed(true));
   }, []);
   return (
     <>
       <SmoothScroll />
       <ParticleCanvas />
       <Cursor />
-      <Header feed={feed} />
+      <Header feed={feed} feedFailed={feedFailed} />
       <main>
         <Hero />
         <Story />
-        <Products feed={feed} />
+        <Products feed={feed} feedFailed={feedFailed} />
         <Gate feed={feed} />
         <Reasoning feed={feed} />
         <Marquee />
