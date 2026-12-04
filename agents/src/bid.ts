@@ -92,12 +92,15 @@ export async function ensureAllowances(profile: AgentProfile, account: Address, 
   return txs;
 }
 
-export async function preflight(account: Address, auction: Address, args: readonly [bigint, bigint, Address, bigint, Hex]) {
+export async function preflight(account: Address, auction: Address, args: readonly [bigint, bigint, Address, bigint, Hex], attempts = 3) {
   try {
     await publicClient.simulateContract({ address: auction, abi: auctionAbi, functionName: "submitBid", args, account } as any);
     return { ok: true as const, reason: "accepted by the auction and the validation hook" };
   } catch (error) {
-    return { ok: false as const, reason: explainRevert(revertData(error)) };
+    const reason = explainRevert(revertData(error));
+    if (attempts <= 1 || reason.startsWith("hook:")) return { ok: false as const, reason };
+    await new Promise((resolve) => setTimeout(resolve, 5_000));
+    return preflight(account, auction, args, attempts - 1);
   }
 }
 
