@@ -21,7 +21,7 @@ export function buildRows(feed: Feed | null): Row[] {
         rows.push({ agent: e.agent, ens: ens(e.agent), product: e.product ?? "", ok: true, reason: `abstained: ${e.reason}`, kind: "abstain" });
       }
     }
-    if (e.step === "bid" && e.agent) {
+    if (e.step === "bid" && e.agent && e.sent !== false && txHash(e)) {
       const plan = plans.get(id)?.plan as { amount?: string; maxPriceUsdc?: number } | undefined;
       rows.push({
         agent: e.agent,
