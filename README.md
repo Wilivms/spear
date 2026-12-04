@@ -77,43 +77,73 @@ The demo runs three agents:
 - Fork tests against the real Sepolia factory: [`AuctionFork.t.sol`](contracts/test/fork/AuctionFork.t.sol)
 
 **ENS**
-- ENSv2 names registered on Sepolia, with an extended resolver: [`ens.ts`](scripts/ens.ts)
-- The mandate is a binary **data record** (`spear.mandate`), read onchain by the hook through `resolve(name, data(node, key))`: [`SpearValidationHook.sol`](contracts/src/SpearValidationHook.sol)
-- Agent records: `agent-context`, `agent-endpoint[web]` and the ENSIP-25 record linking each name to its ERC-8004 identity (agents #11565–11567)
+- `spear.eth` is registered in ENSv2 with its own subregistry: the fleet. Each agent is `label.spear.eth` in that subregistry, with its own resolver: [`ens.ts`](scripts/ens.ts)
+- The mandate is a binary **data record** (`spear.mandate`), read onchain by the hook through `resolve(name, data(node, key))`: [`SpearValidationHook.sol`](contracts/src/SpearValidationHook.sol). Only the principal can write it.
+- Enhanced Access Control: the agent's account may write one record, `agent-status`, and it does after every decision. Removing the subname from the fleet revokes the agent.
+- Agent records: `agent-context`, `agent-endpoint[a2a]`, `agent-endpoint[mcp]`, ENSIP-31 `payment-preference` (Sepolia USDC), ENSIP-28 `accounts` with a consent proof for the agent key, and the ENSIP-25 record linking each name to its ERC-8004 identity (agents #11565–11567)
 
 **Bloxchain**
 - One governed account per agent, cloned from the Bloxchain factory, with roles and function whitelists set through guarded batches: [`bloxchain.ts`](scripts/bloxchain.ts), [`blox.ts`](scripts/lib/blox.ts)
 - Every agent action goes through `executeAsAgent` (signed meta-tx, relayed by a broadcaster); inner failures are decoded from the receipt, not assumed
 - The hook calls `isClone` on the Bloxchain factory and checks that the account's owner is the ENS name's owner
 
+## Talk to the agents
+
+Each agent has two real endpoints, listed in its ENS records and in its ERC-8004 registration file. They are read-only: they answer from Sepolia and from the run log (`feed.json`), and the server holds no key.
+
+| Agent | A2A card | MCP server |
+|---|---|---|
+| `alpha.spear.eth` | https://spear-blush.vercel.app/agents/alpha/.well-known/agent-card.json | https://spear-blush.vercel.app/api/agents/alpha/mcp |
+| `beta.spear.eth` | https://spear-blush.vercel.app/agents/beta/.well-known/agent-card.json | https://spear-blush.vercel.app/api/agents/beta/mcp |
+| `rogue.spear.eth` | https://spear-blush.vercel.app/agents/rogue/.well-known/agent-card.json | https://spear-blush.vercel.app/api/agents/rogue/mcp |
+
+**MCP** (Streamable HTTP, stateless, [official SDK](https://github.com/modelcontextprotocol/typescript-sdk)). Tools: `get_mandate`, `get_status`, `get_past_bids`, `get_fair_value` (optional `product`: `cpn`, `fin`, `kirc`). Add it to any MCP client by URL, or call it directly:
+
+```bash
+curl -s https://spear-blush.vercel.app/api/agents/alpha/mcp \
+  -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_mandate","arguments":{}}}'
+```
+
+**A2A** (JSON-RPC 2.0, `message/send`). Ask in plain words, or send a data part `{"skill": "get_fair_value", "product": "fin"}`:
+
+```bash
+curl -s https://spear-blush.vercel.app/api/agents/beta/a2a -H 'content-type: application/json' -d '{
+  "jsonrpc":"2.0","id":1,"method":"message/send",
+  "params":{"message":{"kind":"message","role":"user","messageId":"1",
+    "parts":[{"kind":"text","text":"What fair value did you compute for the shark fin?"}]}}}'
+```
+
+Code: [`web/src/app/api/agents/`](web/src/app/api/agents/), [`web/src/lib/agent/data.ts`](web/src/lib/agent/data.ts).
+
 <!-- verify:start -->
 ## Where to verify each integration
 
 **Uniswap**
 
-- Validation hook entry point called by the CCA: [`SpearValidationHook.sol#L57`](https://github.com/Wilivms/spear/blob/main/contracts/src/SpearValidationHook.sol#L57)
-- Every check of a bid (Bloxchain clone, ENS owner, mandate, cap): [`SpearValidationHook.sol#L65`](https://github.com/Wilivms/spear/blob/main/contracts/src/SpearValidationHook.sol#L65)
-- CCA created through the v2.1.0 factory: [`Deploy.s.sol#L190`](https://github.com/Wilivms/spear/blob/main/contracts/script/Deploy.s.sol#L190)
-- Auction parameters: floor, tick, hook, schedule: [`Deploy.s.sol#L174`](https://github.com/Wilivms/spear/blob/main/contracts/script/Deploy.s.sol#L174)
-- Exit of bids filled at the clearing price (checkpoint hints): [`demo-run.ts#L101`](https://github.com/Wilivms/spear/blob/main/scripts/demo-run.ts#L101)
+- Validation hook entry point called by the CCA: [`SpearValidationHook.sol#L63`](https://github.com/Wilivms/spear/blob/main/contracts/src/SpearValidationHook.sol#L63)
+- Every check of a bid (Bloxchain clone, ENS owner, mandate, cap): [`SpearValidationHook.sol#L71`](https://github.com/Wilivms/spear/blob/main/contracts/src/SpearValidationHook.sol#L71)
+- CCA created through the v2.1.0 factory: [`Deploy.s.sol#L192`](https://github.com/Wilivms/spear/blob/main/contracts/script/Deploy.s.sol#L192)
+- Auction parameters: floor, tick, hook, schedule: [`Deploy.s.sol#L176`](https://github.com/Wilivms/spear/blob/main/contracts/script/Deploy.s.sol#L176)
+- Exit of bids filled at the clearing price (checkpoint hints): [`demo-run.ts#L105`](https://github.com/Wilivms/spear/blob/main/scripts/demo-run.ts#L105)
 - v4 pool initialized at the clearing price: [`V4PoolSeeder.sol#L53`](https://github.com/Wilivms/spear/blob/main/contracts/src/libraries/V4PoolSeeder.sol#L53)
-- Full-range position minted through PositionManager: [`V4PoolSeeder.sol#L71`](https://github.com/Wilivms/spear/blob/main/contracts/src/libraries/V4PoolSeeder.sol#L71)
-- Fork test of the full lifecycle on the real factory: [`AuctionFork.t.sol#L169`](https://github.com/Wilivms/spear/blob/main/contracts/test/fork/AuctionFork.t.sol#L169)
+- Full-range position minted through PositionManager: [`V4PoolSeeder.sol#L72`](https://github.com/Wilivms/spear/blob/main/contracts/src/libraries/V4PoolSeeder.sol#L72)
+- Fork test of the full lifecycle on the real factory: [`AuctionFork.t.sol#L232`](https://github.com/Wilivms/spear/blob/main/contracts/test/fork/AuctionFork.t.sol#L232)
 
 **ENS**
 
-- Hook resolves the name and reads the mandate data record: [`SpearValidationHook.sol#L111`](https://github.com/Wilivms/spear/blob/main/contracts/src/SpearValidationHook.sol#L111)
-- Mandate written as a data record by the principal: [`ens.ts#L228`](https://github.com/Wilivms/spear/blob/main/scripts/ens.ts#L228)
-- Agent text records (ENSIP-26, ENSIP-25): [`ens.ts#L230`](https://github.com/Wilivms/spear/blob/main/scripts/ens.ts#L230)
+- Hook resolves the name and reads the mandate data record: [`SpearValidationHook.sol#L120`](https://github.com/Wilivms/spear/blob/main/contracts/src/SpearValidationHook.sol#L120)
+- Mandate written as a data record by the principal: [`ens.ts#L340`](https://github.com/Wilivms/spear/blob/main/scripts/ens.ts#L340)
+- Agent text records (ENSIP-26, ENSIP-25): [`ens.ts#L342`](https://github.com/Wilivms/spear/blob/main/scripts/ens.ts#L342)
 
 **Bloxchain**
 
-- Governed account cloned from the Bloxchain factory: [`blox.ts#L71`](https://github.com/Wilivms/spear/blob/main/scripts/lib/blox.ts#L71)
+- Governed account cloned from the Bloxchain factory: [`blox.ts#L73`](https://github.com/Wilivms/spear/blob/main/scripts/lib/blox.ts#L73)
 - Function whitelist (approve, bid, redeem) per target: [`blox.ts#L45`](https://github.com/Wilivms/spear/blob/main/scripts/lib/blox.ts#L45)
-- Guard batch that registers functions and whitelists targets: [`bloxchain.ts#L70`](https://github.com/Wilivms/spear/blob/main/scripts/bloxchain.ts#L70)
-- Agent role: may only sign meta-transactions: [`bloxchain.ts#L107`](https://github.com/Wilivms/spear/blob/main/scripts/bloxchain.ts#L107)
-- Every agent action goes through a signed meta-transaction: [`blox.ts#L161`](https://github.com/Wilivms/spear/blob/main/scripts/lib/blox.ts#L161)
-- Hook refuses any bidder that is not a Bloxchain clone: [`SpearValidationHook.sol#L71`](https://github.com/Wilivms/spear/blob/main/contracts/src/SpearValidationHook.sol#L71)
+- Guard batch that registers functions and whitelists targets: [`bloxchain.ts#L74`](https://github.com/Wilivms/spear/blob/main/scripts/bloxchain.ts#L74)
+- Agent role: may only sign meta-transactions: [`bloxchain.ts#L111`](https://github.com/Wilivms/spear/blob/main/scripts/bloxchain.ts#L111)
+- Every agent action goes through a signed meta-transaction: [`blox.ts#L163`](https://github.com/Wilivms/spear/blob/main/scripts/lib/blox.ts#L163)
+- Hook refuses any bidder that is not a Bloxchain clone: [`SpearValidationHook.sol#L77`](https://github.com/Wilivms/spear/blob/main/contracts/src/SpearValidationHook.sol#L77)
 <!-- verify:end -->
 
 ## Deployed contracts (Sepolia)
@@ -169,7 +199,7 @@ cd web && npm install && npm run dev
 
 `demo-run.ts` is resumable: run it again without `--fresh` and it picks up where it stopped. Agent decisions are logged in [`agents/logs/`](agents/logs/).
 
-The front ([`web/`](web/)) is read-only: it reads the chain through public RPCs and the agents' logs from `feed.json`. It never holds a key.
+The front ([`web/`](web/)) never holds a key. It is read-only, except on `/live`, where the visitor's own wallet signs in the browser. The MCP and A2A endpoints are read-only too.
 
 ## Limits
 
@@ -177,7 +207,7 @@ The front ([`web/`](web/)) is read-only: it reads the chain through public RPCs 
 - **Testnet only**, with a mock USDC.
 - **Compressed time.** The products mature in hours, not years. A `timeScale` maps demo seconds to years for pricing, so fair values stay meaningful.
 - The pricer is a plain GBM Monte Carlo with flat vol and rate: no smile, no credit risk of the issuer.
-- The auction tick is 1 USDC per note, so bids are rounded down to a whole dollar; agents with different fair values can end up at the same max price.
+- The A2A endpoint answers questions about the agent; it does not take orders. Bidding is done by the agent process, not over A2A.
 - Three LLMs voting reduces translation errors, it does not remove them. That is why the onchain check exists.
 - The v4 pool is seeded by the issuer with a small amount. The Uniswap Liquidity Launcher path (auction proceeds straight into the pool) does not work with CCA v2.1.0 on Sepolia today, see [`docs/feasibility.md`](docs/feasibility.md).
 
