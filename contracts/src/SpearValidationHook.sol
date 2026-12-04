@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
-import {ValidationHookIntrospection} from
-    "continuous-clearing-auction/periphery/validationHooks/ValidationHookIntrospection.sol";
+import {
+    ValidationHookIntrospection
+} from "continuous-clearing-auction/periphery/validationHooks/ValidationHookIntrospection.sol";
 import {IEnsRegistryV2, IEnsExtendedResolver, IEnsProfiles} from "./interfaces/IEnsV2.sol";
 import {IBasicFactory, IBloxOwner} from "./interfaces/IBasicFactory.sol";
 
@@ -17,10 +18,12 @@ contract SpearValidationHook is ValidationHookIntrospection {
     string public constant MANDATE_KEY = "spear.mandate";
 
     IEnsRegistryV2 public immutable ethRegistry;
+    bytes32 public immutable fleetNode;
     IBasicFactory public immutable bloxFactory;
     uint8 public immutable riskClass;
     address public immutable deployer;
 
+    string public fleetLabel;
     address public auction;
     mapping(address account => uint256 amount) public notionalOf;
 
@@ -33,6 +36,7 @@ contract SpearValidationHook is ValidationHookIntrospection {
     error SenderMustBeOwner();
     error NotBloxchainAccount();
     error MissingEnsLabel();
+    error NoFleetRegistry();
     error EnsNameMismatch();
     error PrincipalMismatch();
     error NoMandate();
@@ -40,8 +44,10 @@ contract SpearValidationHook is ValidationHookIntrospection {
     error RiskClassTooHigh(uint8 productRiskClass, uint8 maxRiskClass);
     error NotionalCapExceeded(uint256 requested, uint256 maxNotional);
 
-    constructor(IEnsRegistryV2 ethRegistry_, IBasicFactory bloxFactory_, uint8 riskClass_) {
+    constructor(IEnsRegistryV2 ethRegistry_, string memory fleetLabel_, IBasicFactory bloxFactory_, uint8 riskClass_) {
         ethRegistry = ethRegistry_;
+        fleetLabel = fleetLabel_;
+        fleetNode = keccak256(abi.encodePacked(ETH_NODE, keccak256(bytes(fleetLabel_))));
         bloxFactory = bloxFactory_;
         riskClass = riskClass_;
         deployer = msg.sender;
@@ -71,11 +77,12 @@ contract SpearValidationHook is ValidationHookIntrospection {
         if (!bloxFactory.isClone(sender)) revert NotBloxchainAccount();
         if (hookData.length == 0) revert MissingEnsLabel();
         label = abi.decode(hookData, (string));
-        IEnsExtendedResolver resolver = IEnsExtendedResolver(ethRegistry.getResolver(label));
-        if (address(resolver) == address(0) || bytes(label).length == 0 || bytes(label).length > 255) {
-            revert EnsNameMismatch();
-        }
-        if (ethRegistry.getOwner(uint256(keccak256(bytes(label)))) != IBloxOwner(sender).owner()) {
+        if (bytes(label).length == 0 || bytes(label).length > 63) revert EnsNameMismatch();
+        IEnsRegistryV2 fleet = IEnsRegistryV2(ethRegistry.getSubregistry(fleetLabel));
+        if (address(fleet) == address(0)) revert NoFleetRegistry();
+        IEnsExtendedResolver resolver = IEnsExtendedResolver(fleet.getResolver(label));
+        if (address(resolver) == address(0)) revert EnsNameMismatch();
+        if (fleet.getOwner(uint256(keccak256(bytes(label)))) != IBloxOwner(sender).owner()) {
             revert PrincipalMismatch();
         }
         bytes memory name = dnsEncode(label);
@@ -88,12 +95,14 @@ contract SpearValidationHook is ValidationHookIntrospection {
         if (requested > mandate.maxNotional) revert NotionalCapExceeded(requested, mandate.maxNotional);
     }
 
-    function nodeOf(string memory label) public pure returns (bytes32) {
-        return keccak256(abi.encodePacked(ETH_NODE, keccak256(bytes(label))));
+    function nodeOf(string memory label) public view returns (bytes32) {
+        return keccak256(abi.encodePacked(fleetNode, keccak256(bytes(label))));
     }
 
-    function dnsEncode(string memory label) public pure returns (bytes memory) {
-        return abi.encodePacked(uint8(bytes(label).length), label, hex"03657468", hex"00");
+    function dnsEncode(string memory label) public view returns (bytes memory) {
+        return abi.encodePacked(
+            uint8(bytes(label).length), label, uint8(bytes(fleetLabel).length), fleetLabel, hex"03657468", hex"00"
+        );
     }
 
     function _resolveAddr(IEnsExtendedResolver resolver, bytes memory name, bytes32 node)
@@ -113,9 +122,9 @@ contract SpearValidationHook is ValidationHookIntrospection {
         view
         returns (bytes memory)
     {
-        try resolver.resolve(name, abi.encodeCall(IEnsProfiles.data, (node, MANDATE_KEY))) returns (
-            bytes memory result
-        ) {
+        try resolver.resolve(
+            name, abi.encodeCall(IEnsProfiles.data, (node, MANDATE_KEY))
+        ) returns (bytes memory result) {
             return result.length >= 64 ? abi.decode(result, (bytes)) : bytes("");
         } catch {
             return bytes("");

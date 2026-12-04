@@ -10,12 +10,12 @@ import {
   ROLE_SET_DATA,
   agentRegistrationKey,
   decodeMandate,
+  FLEET_LABEL,
   dnsEncode,
   erc8004Abi,
-  labelId,
+  fleetRecords,
   nodeOf,
   profileAbi,
-  registryAbi,
   resolverAbi,
 } from "./lib/ens.js";
 import { AGENTS } from "./bloxchain.js";
@@ -23,8 +23,8 @@ import { AGENTS } from "./bloxchain.js";
 const bloxAbi = parseAbi(["function owner() view returns (address)", "function isClone(address) view returns (bool)"]);
 const hookAbi = artifactAbi("SpearValidationHook");
 
-async function resolveRecord(resolver: Address, label: string, call: Hex) {
-  return publicClient.readContract({ address: resolver, abi: resolverAbi, functionName: "resolve", args: [dnsEncode(label), call] });
+async function resolveRecord(resolver: Address, name: string, call: Hex) {
+  return publicClient.readContract({ address: resolver, abi: resolverAbi, functionName: "resolve", args: [dnsEncode(name), call] });
 }
 
 async function hookPreflight(hook: Address, account: Address, label: string) {
@@ -44,27 +44,27 @@ async function hookPreflight(hook: Address, account: Address, label: string) {
 async function main() {
   const d = loadDeployments();
   const owner = address("HUMAN_OWNER");
-  const resolver = getAddress(d.ens.resolver);
+  const fleetRegistry = getAddress(d.ens.fleetRegistry);
   const rows: Record<string, unknown>[] = [];
   const failures: string[] = [];
   const expect = (ok: boolean, message: string) => ok || failures.push(message);
 
   for (const { name, role } of AGENTS) {
     const agent = d.agents[name];
-    const label = agent.ens.replace(/\.eth$/, "");
+    const label = agent.ens.split(".")[0];
     const account = getAddress(agent.account);
-    const node = nodeOf(label);
+    const resolver = getAddress(agent.resolver);
+    const node = nodeOf(agent.ens);
 
-    const [nameOwner, nameResolver, isClone, bloxOwner] = await Promise.all([
-      publicClient.readContract({ address: SEPOLIA.ethRegistry, abi: registryAbi, functionName: "getOwner", args: [labelId(label)] }),
-      publicClient.readContract({ address: SEPOLIA.ethRegistry, abi: registryAbi, functionName: "getResolver", args: [label] }),
+    const [fleet, isClone, bloxOwner] = await Promise.all([
+      fleetRecords(publicClient, SEPOLIA.ethRegistry, label),
       publicClient.readContract({ address: SEPOLIA.bloxFactory, abi: bloxAbi, functionName: "isClone", args: [account] }),
       publicClient.readContract({ address: account, abi: bloxAbi, functionName: "owner" }),
     ]);
     const [addrRaw, mandateRaw, registrationRaw] = await Promise.all([
-      resolveRecord(resolver, label, encodeFunctionData({ abi: profileAbi, functionName: "addr", args: [node] })),
-      resolveRecord(resolver, label, encodeFunctionData({ abi: profileAbi, functionName: "data", args: [node, MANDATE_KEY] })),
-      resolveRecord(resolver, label, encodeFunctionData({ abi: profileAbi, functionName: "text", args: [node, agentRegistrationKey(sepolia.id, ERC8004_REGISTRY, BigInt(agent.erc8004Id))] })),
+      resolveRecord(resolver, agent.ens, encodeFunctionData({ abi: profileAbi, functionName: "addr", args: [node] })),
+      resolveRecord(resolver, agent.ens, encodeFunctionData({ abi: profileAbi, functionName: "data", args: [node, MANDATE_KEY] })),
+      resolveRecord(resolver, agent.ens, encodeFunctionData({ abi: profileAbi, functionName: "text", args: [node, agentRegistrationKey(sepolia.id, ERC8004_REGISTRY, BigInt(agent.erc8004Id))] })),
     ]);
     const resolvedAddr = decodeAbiParameters(parseAbiParameters("address"), addrRaw)[0];
     const mandate = decodeMandate(decodeAbiParameters(parseAbiParameters("bytes"), mandateRaw)[0]);
@@ -89,8 +89,9 @@ async function main() {
       preflight[key] = await hookPreflight(getAddress(product.hook), account, label);
     }
 
-    expect(getAddress(nameOwner) === owner, `${name}: ENS name not owned by HUMAN_OWNER`);
-    expect(getAddress(nameResolver) === resolver, `${name}: ENS name points to another resolver`);
+    expect(getAddress(fleet.registry) === fleetRegistry, `${name}: ${FLEET_LABEL}.eth does not point to the fleet subregistry`);
+    expect(getAddress(fleet.owner) === owner, `${name}: ENS name not owned by HUMAN_OWNER`);
+    expect(getAddress(fleet.resolver) === resolver, `${name}: ENS name points to another resolver`);
     expect(getAddress(resolvedAddr) === account, `${name}: addr record is not the Bloxchain account`);
     expect(isClone, `${name}: account is not an official Bloxchain clone`);
     expect(getAddress(bloxOwner) === owner, `${name}: Bloxchain account not owned by HUMAN_OWNER`);
@@ -105,7 +106,7 @@ async function main() {
       name: agent.ens,
       account: `${account.slice(0, 10)}…`,
       isClone,
-      principal: getAddress(nameOwner) === owner && getAddress(bloxOwner) === owner ? "HUMAN_OWNER" : "MISMATCH",
+      principal: getAddress(fleet.owner) === owner && getAddress(bloxOwner) === owner ? "HUMAN_OWNER" : "MISMATCH",
       "cap USDC": mandate ? Number(mandate.maxNotional / 10n ** 6n) : "-",
       risk: mandate?.maxRiskClass ?? "-",
       expires: mandate ? new Date(Number(mandate.expiry) * 1000).toISOString().slice(0, 16) : "-",

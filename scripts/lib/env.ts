@@ -73,6 +73,7 @@ export const SEPOLIA = {
   ethRegistry: "0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4",
   universalResolver: "0x24e1d8e068620b647ca097f961a61055f4f42d72",
   permissionedResolverImpl: "0x115eb53f0c60696633855f90b138178fb40b2b2c",
+  userRegistryImpl: "0x9bd8a88719068d09ecee662f36c0e3856708366a",
   bloxFactory: "0xd0b7fb73518a6f02a06213c909ecb9f410c48da8",
   bloxTemplate: "0xcd82b509a099b69e612ebc8c20bbe9f900b17402",
   verifiableFactory: "0xda70306c98e97ece36f997a21368e53298572991",

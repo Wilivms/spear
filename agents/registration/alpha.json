@@ -1,12 +1,12 @@
 {
   "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
-  "name": "alpha-spear.eth",
+  "name": "alpha.spear.eth",
   "description": "S.P.E.A.R. bidding agent. Senior structured-products desk agent. May buy any risk class up to 50,000 USDC per product.",
   "image": "",
   "services": [
     {
       "name": "ENS",
-      "endpoint": "alpha-spear.eth",
+      "endpoint": "alpha.spear.eth",
       "version": "v2"
     },
     {

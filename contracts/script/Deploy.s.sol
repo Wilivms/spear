@@ -145,7 +145,8 @@ contract Deploy is Script {
                 auctionSupply + poolReserve
             )
         );
-        SpearValidationHook hook = new SpearValidationHook(ETH_REGISTRY, BLOX_FACTORY, p.riskClass);
+        SpearValidationHook hook =
+            new SpearValidationHook(ETH_REGISTRY, vm.envOr("FLEET_LABEL", string("spear")), BLOX_FACTORY, p.riskClass);
 
         string memory k = p.key;
         if (createAuctions) {

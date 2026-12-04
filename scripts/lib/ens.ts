@@ -7,16 +7,29 @@ import {
   parseAbiParameters,
   stringToBytes,
   toHex,
+  zeroAddress,
   type Address,
   type Hex,
+  type PublicClient,
 } from "viem";
 
 export const ERC8004_REGISTRY = getAddress("0x8004A818BFB912233c491871b3d84c89A494BD9e");
 export const MANDATE_KEY = "spear.mandate";
+export const STATUS_KEY = "agent-status";
+export const FLEET_LABEL = process.env.SPEAR_FLEET ?? "spear";
 
 export const ROLE_SET_ADDRESS = 1n;
 export const ROLE_SET_TEXT = 1n << 4n;
 export const ROLE_SET_DATA = 1n << 24n;
+export const ROLE_REGISTRAR = 1n;
+export const ROLE_SET_PARENT = 1n << 8n;
+export const ROLE_UNREGISTER = 1n << 12n;
+export const ROLE_RENEW = 1n << 16n;
+export const ROLE_SET_SUBREGISTRY = 1n << 20n;
+export const ROLE_SET_RESOLVER = 1n << 24n;
+export const ROLE_CAN_TRANSFER = 1n << 28n;
+export const FLEET_ROOT_ROLES = ((ROLE_REGISTRAR | ROLE_SET_PARENT) << 128n) | ROLE_REGISTRAR | ROLE_SET_PARENT;
+export const SUBNAME_ROLES = ROLE_UNREGISTER | ROLE_RENEW | ROLE_SET_SUBREGISTRY | ROLE_SET_RESOLVER | ROLE_CAN_TRANSFER;
 export const OWNER_RESOLVER_ROLES =
   ((ROLE_SET_ADDRESS | ROLE_SET_TEXT | ROLE_SET_DATA) << 128n) | ROLE_SET_ADDRESS | ROLE_SET_TEXT | ROLE_SET_DATA;
 
@@ -30,6 +43,13 @@ export const registrarAbi = parseAbi([
 ]);
 
 export const registryAbi = parseAbi([
+  "struct Grant { address account; uint256 roleBitmap; }",
+  "function initialize(Grant[] grants)",
+  "function register(string label, address owner, address registry, address resolver, uint256 roleBitmap, uint64 expiry) returns (uint256)",
+  "function setParent(address parent, string label)",
+  "function getParent() view returns (address parent, string label)",
+  "function setResolver(uint256 anyId, address resolver)",
+  "function getSubregistry(string label) view returns (address)",
   "function getResolver(string label) view returns (address)",
   "function getOwner(uint256 anyId) view returns (address)",
   "function getExpiry(uint256 anyId) view returns (uint64)",
@@ -63,14 +83,23 @@ export const erc8004Abi = parseAbi([
   "event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)",
 ]);
 
-const ETH_NODE: Hex = "0x93cdeb708b7545dc668eb9280176169d1c33cfd8ed6f04690a0bcc88a93fc4ae";
-
 export const labelId = (label: string) => BigInt(keccak256(toHex(label)));
-export const nodeOf = (label: string) => keccak256(concat([ETH_NODE, keccak256(toHex(label))]));
+export const fleetName = (fleet = FLEET_LABEL) => `${fleet}.eth`;
+export const agentName = (label: string, fleet = FLEET_LABEL) => `${label}.${fleet}.eth`;
 
-export function dnsEncode(label: string): Hex {
-  const bytes = stringToBytes(label);
-  return concat([toHex(bytes.length, { size: 1 }), toHex(bytes), "0x03657468", "0x00"]);
+export function nodeOf(name: string): Hex {
+  return name
+    .split(".")
+    .reverse()
+    .reduce<Hex>((node, label) => keccak256(concat([node, keccak256(toHex(label))])), `0x${"0".repeat(64)}`);
+}
+
+export function dnsEncode(name: string): Hex {
+  const parts = name.split(".").map((label) => {
+    const bytes = stringToBytes(label);
+    return concat([toHex(bytes.length, { size: 1 }), toHex(bytes)]);
+  });
+  return concat([...parts, "0x00"]);
 }
 
 export function encodeMandate(maxNotional: bigint, maxRiskClass: number, expiry: bigint): Hex {
@@ -92,4 +121,14 @@ export function erc7930(chainId: number, address: Address): Hex {
 
 export function agentRegistrationKey(chainId: number, registry: Address, agentId: bigint) {
   return `agent-registration[${erc7930(chainId, registry)}][${agentId}]`;
+}
+
+export async function fleetRecords(client: PublicClient, ethRegistry: Address, label: string, fleet = FLEET_LABEL) {
+  const registry = await client.readContract({ address: ethRegistry, abi: registryAbi, functionName: "getSubregistry", args: [fleet] });
+  if (registry === zeroAddress) return { registry, resolver: zeroAddress as Address, owner: zeroAddress as Address };
+  const [resolver, owner] = await Promise.all([
+    client.readContract({ address: registry, abi: registryAbi, functionName: "getResolver", args: [label] }),
+    client.readContract({ address: registry, abi: registryAbi, functionName: "getOwner", args: [labelId(label)] }),
+  ]);
+  return { registry, resolver, owner };
 }

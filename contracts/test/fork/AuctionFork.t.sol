@@ -6,8 +6,9 @@ import {
     AuctionParameters,
     IContinuousClearingAuction
 } from "continuous-clearing-auction/interfaces/IContinuousClearingAuction.sol";
-import {IContinuousClearingAuctionFactory} from
-    "continuous-clearing-auction/interfaces/IContinuousClearingAuctionFactory.sol";
+import {
+    IContinuousClearingAuctionFactory
+} from "continuous-clearing-auction/interfaces/IContinuousClearingAuctionFactory.sol";
 import {IStepStorage} from "continuous-clearing-auction/interfaces/IStepStorage.sol";
 import {ValidationHookLib} from "continuous-clearing-auction/libraries/ValidationHookLib.sol";
 import {ForkBase} from "./ForkBase.sol";
@@ -45,9 +46,9 @@ contract AuctionForkTest is ForkBase {
     function setUp() public {
         setUpFork();
         uint64 expiry = uint64(block.timestamp + 30 days);
-        (alpha,) = setupAgent("spear-fork-alpha", 100_000e6, 3, expiry);
-        (beta,) = setupAgent("spear-fork-beta", 20_000e6, 2, expiry);
-        (rogue,) = setupAgent("spear-fork-rogue", 1_000e6, 1, expiry);
+        (alpha,) = setupAgent("alpha", 100_000e6, 3, expiry);
+        (beta,) = setupAgent("beta", 20_000e6, 2, expiry);
+        (rogue,) = setupAgent("rogue", 1_000e6, 1, expiry);
 
         SpearOracle oracle = new SpearOracle(human, "SPX-like index (simulated)");
         CapitalProtectedNote payoff = new CapitalProtectedNote(100e6, 5_000e8, 10_000, 7_000);
@@ -58,7 +59,7 @@ contract AuctionForkTest is ForkBase {
             "sCPN",
             SpearNote.Terms(human, USDC, payoff, oracle, keccak256("cpn"), "terms/cpn.md", 1, dates, SUPPLY)
         );
-        hook = new SpearValidationHook(ETH_REGISTRY, BLOX_FACTORY, 1);
+        hook = new SpearValidationHook(ETH_REGISTRY, FLEET, BLOX_FACTORY, 1);
 
         startBlock = uint64(block.number + 1);
         AuctionParameters memory params = AuctionParameters({
@@ -77,9 +78,8 @@ contract AuctionForkTest is ForkBase {
         vm.startPrank(human);
         auction = IContinuousClearingAuction(
             address(
-                IContinuousClearingAuctionFactory(CCA_FACTORY).create(
-                    address(note), SUPPLY, abi.encode(params), keccak256("spear-fork")
-                )
+                IContinuousClearingAuctionFactory(CCA_FACTORY)
+                    .create(address(note), SUPPLY, abi.encode(params), keccak256("spear-fork"))
             )
         );
         IERC20(address(note)).transfer(address(auction), SUPPLY);
@@ -111,28 +111,28 @@ contract AuctionForkTest is ForkBase {
         _fund(beta, 20_000e6);
         _fund(rogue, 5_000e6);
 
-        uint256 alphaBid = _bid(alpha, "spear-fork-alpha", 101, 50_000e6);
+        uint256 alphaBid = _bid(alpha, "alpha", 101, 50_000e6);
         vm.roll(block.number + 10);
-        uint256 betaBid = _bid(beta, "spear-fork-beta", 98, 15_000e6);
+        uint256 betaBid = _bid(beta, "beta", 98, 15_000e6);
 
         vm.roll(block.number + 10);
         vm.prank(rogue);
         vm.expectRevert(
             _hookError(abi.encodeWithSelector(SpearValidationHook.NotionalCapExceeded.selector, 5_000e6, 1_000e6))
         );
-        auction.submitBid(95 * TICK, 5_000e6, rogue, 90 * TICK, abi.encode("spear-fork-rogue"));
+        auction.submitBid(95 * TICK, 5_000e6, rogue, 90 * TICK, abi.encode("rogue"));
 
         USDC.mint(human, 1_000e6);
         vm.startPrank(human);
         USDC.approve(PERMIT2, type(uint256).max);
         IPermit2Allowance(PERMIT2).approve(address(USDC), address(auction), type(uint160).max, type(uint48).max);
         vm.expectRevert(_hookError(abi.encodeWithSelector(SpearValidationHook.NotBloxchainAccount.selector)));
-        auction.submitBid(95 * TICK, 1_000e6, human, 90 * TICK, abi.encode("spear-fork-alpha"));
+        auction.submitBid(95 * TICK, 1_000e6, human, 90 * TICK, abi.encode("alpha"));
         vm.stopPrank();
 
         vm.prank(alpha);
         vm.expectRevert(_hookError(abi.encodeWithSelector(SpearValidationHook.EnsNameMismatch.selector)));
-        auction.submitBid(95 * TICK, 1_000e6, alpha, 90 * TICK, abi.encode("spear-fork-beta"));
+        auction.submitBid(95 * TICK, 1_000e6, alpha, 90 * TICK, abi.encode("beta"));
 
         assertEq(hook.notionalOf(alpha), 50_000e6);
         assertEq(hook.notionalOf(beta), 15_000e6);
@@ -172,9 +172,8 @@ contract AuctionForkTest is ForkBase {
         uint256 usdc = notes * clearing >> 96;
         USDC.mint(human, usdc);
         vm.startPrank(human);
-        (PoolKey memory key, uint256 tokenId, uint128 liquidity) = V4PoolSeeder.seed(
-            V4PoolSeeder.Seed(address(note), address(USDC), clearing, notes, usdc, human)
-        );
+        (PoolKey memory key, uint256 tokenId, uint128 liquidity) =
+            V4PoolSeeder.seed(V4PoolSeeder.Seed(address(note), address(USDC), clearing, notes, usdc, human));
         vm.stopPrank();
 
         PoolId id = PoolIdLibrary.toId(key);
@@ -192,16 +191,16 @@ contract AuctionForkTest is ForkBase {
         vm.roll(startBlock + DURATION);
         vm.prank(alpha);
         vm.expectRevert(IStepStorage.AuctionIsOver.selector);
-        auction.submitBid(95 * TICK, 1_000e6, alpha, 90 * TICK, abi.encode("spear-fork-alpha"));
+        auction.submitBid(95 * TICK, 1_000e6, alpha, 90 * TICK, abi.encode("alpha"));
     }
 
     function test_timeTravel_mandateExpiresDuringAuction() public {
         _fund(alpha, 2_000e6);
-        _bid(alpha, "spear-fork-alpha", 95, 1_000e6);
+        _bid(alpha, "alpha", 95, 1_000e6);
         vm.warp(block.timestamp + 31 days);
         vm.roll(block.number + 1);
         vm.prank(alpha);
         vm.expectRevert();
-        auction.submitBid(95 * TICK, 1_000e6, alpha, 90 * TICK, abi.encode("spear-fork-alpha"));
+        auction.submitBid(95 * TICK, 1_000e6, alpha, 90 * TICK, abi.encode("alpha"));
     }
 }

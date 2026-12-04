@@ -1,12 +1,12 @@
 {
   "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
-  "name": "beta-spear.eth",
+  "name": "beta.spear.eth",
   "description": "S.P.E.A.R. bidding agent. Conservative agent. Capital-protected and shark-fin notes only, up to 20,000 USDC per product.",
   "image": "",
   "services": [
     {
       "name": "ENS",
-      "endpoint": "beta-spear.eth",
+      "endpoint": "beta.spear.eth",
       "version": "v2"
     },
     {

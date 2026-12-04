@@ -1,6 +1,6 @@
 import { decodeAbiParameters, decodeErrorResult, encodeFunctionData, parseAbi, parseAbiParameters, type Abi, type Address, type Hex } from "viem";
 import { SEPOLIA, artifactAbi, publicClient } from "../../scripts/lib/env.js";
-import { MANDATE_KEY, decodeMandate, dnsEncode, nodeOf, profileAbi, registryAbi, resolverAbi } from "../../scripts/lib/ens.js";
+import { MANDATE_KEY, agentName, decodeMandate, dnsEncode, fleetRecords, nodeOf, profileAbi, resolverAbi } from "../../scripts/lib/ens.js";
 
 const errorsOnly = (abi: any[]) => abi.filter((item) => item.type === "error");
 
@@ -44,12 +44,13 @@ export function revertData(error: unknown): Hex | undefined {
 export type Mandate = { maxNotional: bigint; maxRiskClass: number; expiry: bigint };
 
 export async function readMandate(label: string): Promise<Mandate | undefined> {
-  const resolver = await publicClient.readContract({ address: SEPOLIA.ethRegistry, abi: registryAbi, functionName: "getResolver", args: [label] });
+  const { resolver } = await fleetRecords(publicClient, SEPOLIA.ethRegistry, label);
+  const name = agentName(label);
   const raw = await publicClient.readContract({
     address: resolver,
     abi: resolverAbi,
     functionName: "resolve",
-    args: [dnsEncode(label), encodeFunctionData({ abi: profileAbi, functionName: "data", args: [nodeOf(label), MANDATE_KEY] })],
+    args: [dnsEncode(name), encodeFunctionData({ abi: profileAbi, functionName: "data", args: [nodeOf(name), MANDATE_KEY] })],
   });
   return decodeMandate(decodeAbiParameters(parseAbiParameters("bytes"), raw)[0]);
 }

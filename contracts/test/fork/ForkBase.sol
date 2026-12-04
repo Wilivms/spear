@@ -60,6 +60,23 @@ interface IPermissionedResolver {
     function setText(bytes calldata name, string calldata key, string calldata value) external;
 }
 
+interface IUserRegistry is IEnsRegistryV2 {
+    function initialize(Grant[] calldata grants) external;
+
+    function register(
+        string calldata label,
+        address owner,
+        address registry,
+        address resolver,
+        uint256 roleBitmap,
+        uint64 expiry
+    ) external returns (uint256);
+
+    function setParent(address parent, string calldata label) external;
+
+    function unregister(uint256 anyId) external;
+}
+
 abstract contract ForkBase is Test {
     IMockUsdc constant USDC = IMockUsdc(0x240b0316Df57887DBBE58b586508b19e633a14aa);
     address constant PERMIT2 = 0x000000000022D473030F116dDEE9F6B43aC78BA3;
@@ -68,9 +85,16 @@ abstract contract ForkBase is Test {
     IEnsRegistryV2 constant ETH_REGISTRY = IEnsRegistryV2(0xD4eBcbBdF463C9c45784603Db0dDD499BC44A8B4);
     IVerifiableFactory constant VERIFIABLE_FACTORY = IVerifiableFactory(0xDa70306C98E97eCe36F997a21368e53298572991);
     address constant RESOLVER_IMPL = 0x115eb53F0c60696633855F90b138178Fb40b2b2C;
+    address constant USER_REGISTRY_IMPL = 0x9BD8a88719068D09ecee662f36C0E3856708366a;
     IBasicFactory constant BLOX_FACTORY = IBasicFactory(0xd0B7fb73518a6F02A06213c909EcB9F410C48Da8);
 
     uint256 constant RESOLVER_ROLES = ((1 | (1 << 4) | (1 << 24)) << 128) | (1 | (1 << 4) | (1 << 24));
+    uint256 constant FLEET_ROOT_ROLES = ((1 | (1 << 8)) << 128) | (1 | (1 << 8));
+    uint256 constant SUBNAME_ROLES = (1 << 12) | (1 << 16) | (1 << 20) | (1 << 24) | (1 << 28);
+    string constant FLEET = "spear-fork-fleet";
+    bytes32 constant ETH_NODE = 0x93cdeb708b7545dc668eb9280176169d1c33cfd8ed6f04690a0bcc88a93fc4ae;
+
+    IUserRegistry fleet;
 
     address human = makeAddr("human-owner");
     address broadcaster = makeAddr("broadcaster");
@@ -98,11 +122,22 @@ abstract contract ForkBase is Test {
         return IPermissionedResolver(VERIFIABLE_FACTORY.deployProxy(RESOLVER_IMPL, uint256(salt), init));
     }
 
-    function registerName(string memory label, IPermissionedResolver resolver) internal {
+    function deployFleet() internal returns (IUserRegistry registry) {
+        Grant[] memory grants = new Grant[](1);
+        grants[0] = Grant(human, FLEET_ROOT_ROLES);
+        bytes memory init = abi.encodeCall(IUserRegistry.initialize, (grants));
+        vm.prank(human);
+        registry =
+            IUserRegistry(VERIFIABLE_FACTORY.deployProxy(USER_REGISTRY_IMPL, uint256(keccak256(bytes(FLEET))), init));
+        registerName(FLEET, address(registry), address(0));
+        vm.prank(human);
+        registry.setParent(address(ETH_REGISTRY), FLEET);
+    }
+
+    function registerName(string memory label, address subregistry, address resolver) internal {
         uint64 duration = 365 days;
         bytes32 secret = keccak256(abi.encode(label, "secret"));
-        bytes32 commitment =
-            REGISTRAR.makeCommitment(label, human, secret, address(0), address(resolver), duration, bytes32(0));
+        bytes32 commitment = REGISTRAR.makeCommitment(label, human, secret, subregistry, resolver, duration, bytes32(0));
         (uint256 base, uint256 premium) = REGISTRAR.getRegisterPrice(label, duration, USDC);
         USDC.mint(human, base + premium);
         vm.startPrank(human);
@@ -110,20 +145,26 @@ abstract contract ForkBase is Test {
         REGISTRAR.commit(commitment);
         vm.warp(block.timestamp + 61);
         vm.roll(block.number + 5);
-        REGISTRAR.register(label, human, secret, address(0), address(resolver), duration, USDC, bytes32(0));
+        REGISTRAR.register(label, human, secret, subregistry, resolver, duration, USDC, bytes32(0));
         vm.stopPrank();
     }
 
+    function registerAgentName(string memory label, IPermissionedResolver resolver) internal {
+        if (address(fleet) == address(0)) fleet = deployFleet();
+        vm.prank(human);
+        fleet.register(label, human, address(0), address(resolver), SUBNAME_ROLES, uint64(block.timestamp + 365 days));
+    }
+
     function nodeOf(string memory label) internal pure returns (bytes32) {
-        return keccak256(
-            abi.encodePacked(
-                bytes32(0x93cdeb708b7545dc668eb9280176169d1c33cfd8ed6f04690a0bcc88a93fc4ae), keccak256(bytes(label))
-            )
-        );
+        bytes32 fleetNode = keccak256(abi.encodePacked(ETH_NODE, keccak256(bytes(FLEET))));
+        return keccak256(abi.encodePacked(fleetNode, keccak256(bytes(label))));
     }
 
     function dnsName(string memory label) internal pure returns (bytes memory) {
-        return abi.encodePacked(uint8(bytes(label).length), label, hex"03657468", hex"00");
+        return
+            abi.encodePacked(
+                uint8(bytes(label).length), label, uint8(bytes(FLEET).length), FLEET, hex"03657468", hex"00"
+            );
     }
 
     function mandate(uint256 maxNotional, uint8 maxRiskClass, uint64 expiry) internal pure returns (bytes memory) {
@@ -136,7 +177,7 @@ abstract contract ForkBase is Test {
     {
         account = cloneAccount();
         resolver = deployResolver(keccak256(bytes(label)));
-        registerName(label, resolver);
+        registerAgentName(label, resolver);
         bytes memory name = dnsName(label);
         vm.startPrank(human);
         resolver.setAddress(name, 60, abi.encodePacked(account));

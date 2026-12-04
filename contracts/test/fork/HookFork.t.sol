@@ -13,12 +13,12 @@ contract HookForkTest is ForkBase {
     IPermissionedResolver alphaResolver;
     uint64 expiry;
 
-    string constant ALPHA = "spear-fork-alpha";
+    string constant ALPHA = "alpha";
 
     function setUp() public {
         setUpFork();
         expiry = uint64(block.timestamp + 30 days);
-        hook = new SpearValidationHook(ETH_REGISTRY, BLOX_FACTORY, 2);
+        hook = new SpearValidationHook(ETH_REGISTRY, FLEET, BLOX_FACTORY, 2);
         hook.bindAuction(auction);
         (alpha, alphaResolver) = setupAgent(ALPHA, 1_000e6, 3, expiry);
     }
@@ -30,10 +30,11 @@ contract HookForkTest is ForkBase {
 
     function test_realEnsAndBloxchainState() public view {
         assertTrue(BLOX_FACTORY.isClone(alpha));
-        assertEq(ETH_REGISTRY.getResolver(ALPHA), address(alphaResolver));
+        assertEq(ETH_REGISTRY.getSubregistry(FLEET), address(fleet));
+        assertEq(fleet.getResolver(ALPHA), address(alphaResolver));
         assertEq(hook.nodeOf(ALPHA), nodeOf(ALPHA));
         assertEq(hook.dnsEncode(ALPHA), dnsName(ALPHA));
-        assertEq(ETH_REGISTRY.getOwner(uint256(keccak256(bytes(ALPHA)))), human);
+        assertEq(fleet.getOwner(uint256(keccak256(bytes(ALPHA)))), human);
     }
 
     function test_supportsInterface() public view {
@@ -55,7 +56,7 @@ contract HookForkTest is ForkBase {
     function test_revert_bindTwiceOrByStranger() public {
         vm.expectRevert(SpearValidationHook.AuctionAlreadyBound.selector);
         hook.bindAuction(address(1));
-        SpearValidationHook fresh = new SpearValidationHook(ETH_REGISTRY, BLOX_FACTORY, 2);
+        SpearValidationHook fresh = new SpearValidationHook(ETH_REGISTRY, FLEET, BLOX_FACTORY, 2);
         vm.prank(human);
         vm.expectRevert(SpearValidationHook.NotDeployer.selector);
         fresh.bindAuction(address(1));
@@ -78,7 +79,7 @@ contract HookForkTest is ForkBase {
 
     function test_revert_unregisteredName() public {
         vm.expectRevert(SpearValidationHook.EnsNameMismatch.selector);
-        _validate(1, alpha, alpha, abi.encode("spear-fork-nobody"));
+        _validate(1, alpha, alpha, abi.encode("nobody"));
     }
 
     function test_revert_nameOfAnotherAccount() public {
@@ -157,6 +158,28 @@ contract HookForkTest is ForkBase {
         _validate(1, alpha, alpha, abi.encode(ALPHA));
         vm.prank(human);
         alphaResolver.setAddress(dnsName(ALPHA), 60, abi.encodePacked(address(0)));
+        vm.expectRevert(SpearValidationHook.EnsNameMismatch.selector);
+        _validate(1, alpha, alpha, abi.encode(ALPHA));
+    }
+
+    function test_revert_noFleetRegistry() public {
+        SpearValidationHook orphan = new SpearValidationHook(ETH_REGISTRY, "spear-fork-no-fleet", BLOX_FACTORY, 2);
+        vm.expectRevert(SpearValidationHook.NoFleetRegistry.selector);
+        orphan.check(1, alpha, alpha, abi.encode(ALPHA));
+    }
+
+    function test_revert_nameOutsideFleet() public {
+        address outsider = cloneAccount();
+        IPermissionedResolver outsiderResolver = deployResolver(keccak256("spear-fork-outsider"));
+        registerName("spear-fork-outsider", address(0), address(outsiderResolver));
+        vm.expectRevert(SpearValidationHook.EnsNameMismatch.selector);
+        _validate(1, outsider, outsider, abi.encode("spear-fork-outsider"));
+    }
+
+    function test_humanRevokesAgentByUnregisteringSubname() public {
+        _validate(1, alpha, alpha, abi.encode(ALPHA));
+        vm.prank(human);
+        fleet.unregister(uint256(keccak256(bytes(ALPHA))));
         vm.expectRevert(SpearValidationHook.EnsNameMismatch.selector);
         _validate(1, alpha, alpha, abi.encode(ALPHA));
     }

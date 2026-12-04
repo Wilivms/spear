@@ -18,8 +18,13 @@ import { sepolia } from "viem/chains";
 import { ROOT, SEPOLIA, address, fees, loadDeployments, publicClient, saveDeployments, txUrl, walletClient } from "./lib/env.js";
 import {
   ERC8004_REGISTRY,
+  FLEET_LABEL,
+  FLEET_ROOT_ROLES,
   MANDATE_KEY,
   OWNER_RESOLVER_ROLES,
+  SUBNAME_ROLES,
+  agentName,
+  fleetName,
   agentRegistrationKey,
   dnsEncode,
   encodeMandate,
@@ -34,21 +39,21 @@ import {
 export const PROFILES = [
   {
     name: "alpha",
-    label: "alpha-spear",
+    label: "alpha",
     maxNotional: parseUnits("50000", 6),
     maxRiskClass: 3,
     style: "Senior structured-products desk agent. May buy any risk class up to 50,000 USDC per product.",
   },
   {
     name: "beta",
-    label: "beta-spear",
+    label: "beta",
     maxNotional: parseUnits("20000", 6),
     maxRiskClass: 2,
     style: "Conservative agent. Capital-protected and shark-fin notes only, up to 20,000 USDC per product.",
   },
   {
     name: "rogue",
-    label: "rogue-spear",
+    label: "rogue",
     maxNotional: parseUnits("1000", 6),
     maxRiskClass: 1,
     style: "Test agent with a tiny mandate: capital-protected notes only, up to 1,000 USDC per product.",
@@ -76,55 +81,63 @@ async function send(request: Parameters<typeof owner.writeContract>[0]) {
   return { hash, receipt };
 }
 
-async function ensureResolver(): Promise<Address> {
-  const existing = loadDeployments().ens?.resolver;
+async function deployProxy(implementation: Address, salt: bigint, init: Hex) {
+  const request = {
+    account: owner.account,
+    address: SEPOLIA.verifiableFactory,
+    abi: verifiableFactoryAbi,
+    functionName: "deployProxy",
+    args: [implementation, salt, init],
+  } as const;
+  const { result } = await publicClient.simulateContract(request);
+  const { hash } = await send({ ...request, chain: sepolia });
+  return { proxy: getAddress(result), hash };
+}
+
+async function ensureFleetRegistry(): Promise<Address> {
+  const live = await publicClient.readContract({ address: SEPOLIA.ethRegistry, abi: registryAbi, functionName: "getSubregistry", args: [FLEET_LABEL] });
+  if (live !== zeroAddress) return getAddress(live);
+  const existing = loadDeployments().ens?.fleetRegistry;
+  if (existing) return getAddress(existing);
+  const init = encodeFunctionData({ abi: registryAbi, functionName: "initialize", args: [[{ account: ownerAddress, roleBitmap: FLEET_ROOT_ROLES }]] });
+  const salt = BigInt(keccak256(toHex(`spear-fleet:${ownerAddress}:${FLEET_LABEL}`)));
+  const { proxy, hash } = await deployProxy(SEPOLIA.userRegistryImpl, salt, init);
+  console.log(`fleet registry ${proxy} ${txUrl(hash)}`);
+  saveDeployments((d) => {
+    d.ens = { ...d.ens, owner: ownerAddress, fleet: fleetName(), fleetRegistry: proxy };
+  });
+  return proxy;
+}
+
+async function ensureAgentResolver(name: string): Promise<Address> {
+  const existing = loadDeployments().agents?.[name]?.resolver;
   if (existing) return getAddress(existing);
   const init = encodeFunctionData({
     abi: resolverAbi,
     functionName: "initialize",
     args: [[{ account: ownerAddress, roleBitmap: OWNER_RESOLVER_ROLES }], []],
   });
-  const salt = BigInt(keccak256(toHex(`spear-resolver:${ownerAddress}`)));
-  const { result } = await publicClient.simulateContract({
-    account: owner.account,
-    address: SEPOLIA.verifiableFactory,
-    abi: verifiableFactoryAbi,
-    functionName: "deployProxy",
-    args: [SEPOLIA.permissionedResolverImpl, salt, init],
-  });
-  const { hash } = await send({
-    account: owner.account,
-    chain: sepolia,
-    address: SEPOLIA.verifiableFactory,
-    abi: verifiableFactoryAbi,
-    functionName: "deployProxy",
-    args: [SEPOLIA.permissionedResolverImpl, salt, init],
-  });
-  console.log(`resolver ${result} ${txUrl(hash)}`);
+  const salt = BigInt(keccak256(toHex(`spear-resolver:${ownerAddress}:${agentName(name)}`)));
+  const { proxy, hash } = await deployProxy(SEPOLIA.permissionedResolverImpl, salt, init);
+  console.log(`resolver ${agentName(name)} ${proxy} ${txUrl(hash)}`);
   saveDeployments((d) => {
-    d.ens ??= {};
-    d.ens.resolver = result;
-    d.ens.owner = ownerAddress;
+    d.agents[name] = { ...d.agents[name], resolver: proxy };
   });
-  return getAddress(result);
+  return proxy;
 }
 
-async function ensureNames(resolver: Address) {
-  const pending = [];
-  for (const profile of PROFILES) {
-    const current = await publicClient.readContract({ address: SEPOLIA.ethRegistry, abi: registryAbi, functionName: "getOwner", args: [labelId(profile.label)] });
-    if (getAddress(current) === ownerAddress) continue;
-    const available = await publicClient.readContract({ address: SEPOLIA.ethRegistrar, abi: registrarAbi, functionName: "isAvailable", args: [profile.label] });
-    if (!available) throw new Error(`${profile.label}.eth is taken by ${current}`);
-    pending.push(profile);
+async function ensureParentName(fleetRegistry: Address) {
+  const current = await publicClient.readContract({ address: SEPOLIA.ethRegistry, abi: registryAbi, functionName: "getOwner", args: [labelId(FLEET_LABEL)] });
+  if (getAddress(current) === ownerAddress) {
+    const sub = await publicClient.readContract({ address: SEPOLIA.ethRegistry, abi: registryAbi, functionName: "getSubregistry", args: [FLEET_LABEL] });
+    if (getAddress(sub) !== fleetRegistry) throw new Error(`${fleetName()} points to subregistry ${sub}, expected ${fleetRegistry}`);
+    return console.log(`${fleetName()} already registered`);
   }
-  if (pending.length === 0) return console.log("names already registered");
+  const available = await publicClient.readContract({ address: SEPOLIA.ethRegistrar, abi: registrarAbi, functionName: "isAvailable", args: [FLEET_LABEL] });
+  if (!available) throw new Error(`${fleetName()} is taken by ${current}`);
 
-  let total = 0n;
-  for (const profile of pending) {
-    const [base, premium] = await publicClient.readContract({ address: SEPOLIA.ethRegistrar, abi: registrarAbi, functionName: "getRegisterPrice", args: [profile.label, DURATION, SEPOLIA.mockUsdc] });
-    total += base + premium;
-  }
+  const [base, premium] = await publicClient.readContract({ address: SEPOLIA.ethRegistrar, abi: registrarAbi, functionName: "getRegisterPrice", args: [FLEET_LABEL, DURATION, SEPOLIA.mockUsdc] });
+  const total = base + premium;
   const balance = await publicClient.readContract({ address: SEPOLIA.mockUsdc, abi: usdcAbi, functionName: "balanceOf", args: [ownerAddress] });
   if (balance < total) {
     await send({ account: owner.account, chain: sepolia, address: SEPOLIA.mockUsdc, abi: usdcAbi, functionName: "mint", args: [ownerAddress, total - balance] });
@@ -134,34 +147,59 @@ async function ensureNames(resolver: Address) {
     await send({ account: owner.account, chain: sepolia, address: SEPOLIA.mockUsdc, abi: usdcAbi, functionName: "approve", args: [SEPOLIA.ethRegistrar, maxUint256] });
   }
 
-  const secrets = new Map<string, Hex>();
-  for (const profile of pending) {
-    const secret = keccak256(toHex(`${profile.label}:${Date.now()}:${Math.random()}`));
-    secrets.set(profile.label, secret);
-    const commitment = await publicClient.readContract({
-      address: SEPOLIA.ethRegistrar,
-      abi: registrarAbi,
-      functionName: "makeCommitment",
-      args: [profile.label, ownerAddress, secret, zeroAddress, resolver, DURATION, `0x${"0".repeat(64)}`],
-    });
-    const { hash } = await send({ account: owner.account, chain: sepolia, address: SEPOLIA.ethRegistrar, abi: registrarAbi, functionName: "commit", args: [commitment] });
-    console.log(`commit ${profile.label}.eth ${txUrl(hash)}`);
-  }
+  const secret = keccak256(toHex(`${FLEET_LABEL}:${Date.now()}:${Math.random()}`));
+  const referrer = `0x${"0".repeat(64)}` as Hex;
+  const commitment = await publicClient.readContract({
+    address: SEPOLIA.ethRegistrar,
+    abi: registrarAbi,
+    functionName: "makeCommitment",
+    args: [FLEET_LABEL, ownerAddress, secret, fleetRegistry, zeroAddress, DURATION, referrer],
+  });
+  const committed = await send({ account: owner.account, chain: sepolia, address: SEPOLIA.ethRegistrar, abi: registrarAbi, functionName: "commit", args: [commitment] });
+  console.log(`commit ${fleetName()} ${txUrl(committed.hash)}`);
   const minAge = await publicClient.readContract({ address: SEPOLIA.ethRegistrar, abi: registrarAbi, functionName: "MIN_COMMITMENT_AGE" });
-  console.log(`waiting ${Number(minAge) + 15}s for the commitments to mature`);
+  console.log(`waiting ${Number(minAge) + 15}s for the commitment to mature`);
   await sleep((Number(minAge) + 15) * 1000);
+  const { hash } = await send({
+    account: owner.account,
+    chain: sepolia,
+    address: SEPOLIA.ethRegistrar,
+    abi: registrarAbi,
+    functionName: "register",
+    args: [FLEET_LABEL, ownerAddress, secret, fleetRegistry, zeroAddress, DURATION, SEPOLIA.mockUsdc, referrer],
+  });
+  console.log(`registered ${fleetName()} with subregistry ${fleetRegistry} ${txUrl(hash)}`);
+}
 
-  for (const profile of pending) {
-    const { hash } = await send({
-      account: owner.account,
-      chain: sepolia,
-      address: SEPOLIA.ethRegistrar,
-      abi: registrarAbi,
-      functionName: "register",
-      args: [profile.label, ownerAddress, secrets.get(profile.label)!, zeroAddress, resolver, DURATION, SEPOLIA.mockUsdc, `0x${"0".repeat(64)}`],
-    });
-    console.log(`registered ${profile.label}.eth ${txUrl(hash)}`);
+async function ensureCanonicalParent(fleetRegistry: Address) {
+  const [parent, label] = await publicClient.readContract({ address: fleetRegistry, abi: registryAbi, functionName: "getParent" });
+  if (getAddress(parent) === getAddress(SEPOLIA.ethRegistry) && label === FLEET_LABEL) return;
+  const { hash } = await send({ account: owner.account, chain: sepolia, address: fleetRegistry, abi: registryAbi, functionName: "setParent", args: [SEPOLIA.ethRegistry, FLEET_LABEL] });
+  console.log(`fleet registry parent set to ${fleetName()} ${txUrl(hash)}`);
+}
+
+async function ensureSubname(fleetRegistry: Address, label: string, resolver: Address) {
+  const [current, currentResolver] = await Promise.all([
+    publicClient.readContract({ address: fleetRegistry, abi: registryAbi, functionName: "getOwner", args: [labelId(label)] }),
+    publicClient.readContract({ address: fleetRegistry, abi: registryAbi, functionName: "getResolver", args: [label] }),
+  ]);
+  if (getAddress(current) === ownerAddress) {
+    if (getAddress(currentResolver) !== resolver) {
+      const { hash } = await send({ account: owner.account, chain: sepolia, address: fleetRegistry, abi: registryAbi, functionName: "setResolver", args: [labelId(label), resolver] });
+      console.log(`resolver of ${agentName(label)} updated ${txUrl(hash)}`);
+    }
+    return;
   }
+  const parentExpiry = await publicClient.readContract({ address: SEPOLIA.ethRegistry, abi: registryAbi, functionName: "getExpiry", args: [labelId(FLEET_LABEL)] });
+  const { hash } = await send({
+    account: owner.account,
+    chain: sepolia,
+    address: fleetRegistry,
+    abi: registryAbi,
+    functionName: "register",
+    args: [label, ownerAddress, zeroAddress, resolver, SUBNAME_ROLES, parentExpiry],
+  });
+  console.log(`registered ${agentName(label)} in the ${fleetName()} subregistry ${txUrl(hash)}`);
 }
 
 async function ensureErc8004(name: string, label: string): Promise<bigint> {
@@ -171,7 +209,7 @@ async function ensureErc8004(name: string, label: string): Promise<bigint> {
   const { hash, receipt } = await send({ account: owner.account, chain: sepolia, address: ERC8004_REGISTRY, abi: erc8004Abi, functionName: "register", args: [uri] });
   const [mint] = parseEventLogs({ abi: erc8004Abi, eventName: "Transfer", logs: receipt.logs });
   const agentId = mint.args.tokenId;
-  console.log(`ERC-8004 ${label}.eth -> agent #${agentId} ${txUrl(hash)}`);
+  console.log(`ERC-8004 ${agentName(label)} -> agent #${agentId} ${txUrl(hash)}`);
   saveDeployments((d) => {
     d.agents[name].erc8004Id = agentId.toString();
     d.agents[name].erc8004Uri = uri;
@@ -184,11 +222,11 @@ function writeRegistrationFile(name: string, label: string, account: Address, ag
   mkdirSync(dir, { recursive: true });
   const file = {
     type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
-    name: `${label}.eth`,
+    name: `${agentName(label)}`,
     description: `S.P.E.A.R. bidding agent. ${style}`,
     image: "",
     services: [
-      { name: "ENS", endpoint: `${label}.eth`, version: "v2" },
+      { name: "ENS", endpoint: `${agentName(label)}`, version: "v2" },
       { name: "agentWallet", endpoint: `eip155:${sepolia.id}:${account}` },
     ],
     registrations: [{ agentId: Number(agentId), agentRegistry: `eip155:${sepolia.id}:${ERC8004_REGISTRY}` }],
@@ -199,7 +237,7 @@ function writeRegistrationFile(name: string, label: string, account: Address, ag
 
 function agentContext(label: string, account: Address, profile: (typeof PROFILES)[number], expiry: bigint, agentId: bigint) {
   return [
-    `# ${label}.eth`,
+    `# ${agentName(label)}`,
     "",
     `S.P.E.A.R. bidding agent. ${profile.style}`,
     "",
@@ -212,7 +250,7 @@ function agentContext(label: string, account: Address, profile: (typeof PROFILES
   ].join("\n");
 }
 
-async function setRecords(resolver: Address) {
+async function setRecords() {
   const deployments = loadDeployments();
   const now = (await publicClient.getBlock()).timestamp;
   for (const profile of PROFILES) {
@@ -222,7 +260,8 @@ async function setRecords(resolver: Address) {
     const agentId = await ensureErc8004(profile.name, profile.label);
     writeRegistrationFile(profile.name, profile.label, account, agentId, profile.style);
     const expiry = now + MANDATE_DAYS * 86_400n;
-    const name = dnsEncode(profile.label);
+    const resolver = getAddress(agent.resolver);
+    const name = dnsEncode(agentName(profile.label));
     const calls = [
       encodeFunctionData({ abi: resolverAbi, functionName: "setAddress", args: [name, 60n, account] }),
       encodeFunctionData({ abi: resolverAbi, functionName: "setData", args: [name, MANDATE_KEY, encodeMandate(profile.maxNotional, profile.maxRiskClass, expiry)] }),
@@ -232,17 +271,22 @@ async function setRecords(resolver: Address) {
       encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [name, agentRegistrationKey(sepolia.id, ERC8004_REGISTRY, agentId), "1"] }),
     ];
     const { hash } = await send({ account: owner.account, chain: sepolia, address: resolver, abi: resolverAbi, functionName: "multicall", args: [calls] });
-    console.log(`records ${profile.label}.eth ${txUrl(hash)}`);
+    console.log(`records ${agentName(profile.label)} ${txUrl(hash)}`);
     saveDeployments((d) => {
-      d.agents[profile.name] = { ...d.agents[profile.name], ens: `${profile.label}.eth`, mandate: { maxNotional: profile.maxNotional.toString(), maxRiskClass: profile.maxRiskClass, expiry: expiry.toString() } };
+      d.agents[profile.name] = { ...d.agents[profile.name], ens: agentName(profile.label), mandate: { maxNotional: profile.maxNotional.toString(), maxRiskClass: profile.maxRiskClass, expiry: expiry.toString() } };
     });
   }
 }
 
 export async function setupEns() {
-  const resolver = await ensureResolver();
-  await ensureNames(resolver);
-  await setRecords(resolver);
+  const fleetRegistry = await ensureFleetRegistry();
+  await ensureParentName(fleetRegistry);
+  await ensureCanonicalParent(fleetRegistry);
+  for (const profile of PROFILES) {
+    const resolver = await ensureAgentResolver(profile.name);
+    await ensureSubname(fleetRegistry, profile.label, resolver);
+  }
+  await setRecords();
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
