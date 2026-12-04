@@ -35,9 +35,9 @@ export function address(role: Role): Address {
 }
 
 export const rpcUrl = () =>
-  process.env.SPEAR_RPC_URL ?? process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
+  process.env.SPEAR_RPC_URL ?? process.env.SEPOLIA_RPC_URL ?? "https://sepolia.rpc.thirdweb.com";
 
-const FALLBACK_RPCS = ["https://ethereum-sepolia-rpc.publicnode.com", "https://sepolia.gateway.tenderly.co"];
+const FALLBACK_RPCS = ["https://sepolia.rpc.thirdweb.com", "https://ethereum-sepolia-rpc.publicnode.com", "https://sepolia.gateway.tenderly.co"];
 
 const transport = () =>
   fallback(
