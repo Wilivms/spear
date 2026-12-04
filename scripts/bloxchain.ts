@@ -46,6 +46,9 @@ const KEYS = Object.keys(GOVERNED) as (keyof typeof GOVERNED)[];
 function targetsFor(key: keyof typeof GOVERNED, deployments: Record<string, any>): Address[] {
   if (key === "usdcApprove") return [getAddress(SEPOLIA.mockUsdc)];
   if (key === "permit2Approve") return [getAddress(SEPOLIA.permit2)];
+  if (key === "redeemNote") {
+    return Object.values<any>(deployments.products ?? {}).filter((p) => p.auction).map((p) => getAddress(p.note));
+  }
   return Object.values<any>(deployments.products ?? {})
     .map((product) => product.auction)
     .filter(Boolean)

@@ -11,11 +11,20 @@ export type Schedule = {
   timeScale: number;
 };
 
-export function deployProducts(schedule: Schedule) {
+export function deployProducts(schedule: Schedule, attempts = 3): Record<string, any> {
+  try {
+    return deployOnce(schedule);
+  } catch (error) {
+    if (attempts <= 1 || !(error instanceof Error) || !/script failed/.test(error.message)) throw error;
+    return deployProducts(schedule, attempts - 1);
+  }
+}
+
+function deployOnce(schedule: Schedule) {
   const out = resolve(ROOT, "deployments", `products-${Date.now()}.tmp.json`);
   const result = spawnSync(
     "forge",
-    ["script", "script/Deploy.s.sol", "--rpc-url", rpcUrl(), "--broadcast", "--slow", "--gas-estimate-multiplier", process.env.SPEAR_GAS_MULTIPLIER ?? "1000"],
+    ["script", "script/Deploy.s.sol", "--rpc-url", rpcUrl(), "--broadcast", "--slow", "--no-storage-caching", "--gas-estimate-multiplier", process.env.SPEAR_GAS_MULTIPLIER ?? "1000"],
     {
       cwd: resolve(ROOT, "contracts"),
       stdio: ["ignore", "pipe", "pipe"],

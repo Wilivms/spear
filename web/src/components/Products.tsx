@@ -1,0 +1,132 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import type { Address } from "viem";
+import { ACCENT, PRODUCT_ORDER, etherscan, short, type Feed, type ProductKey } from "@/lib/feed";
+import { PAYOFFS } from "@/lib/payoff";
+import { fieldSize, setScene } from "@/lib/field";
+import { payoff, payoffAxes } from "@/lib/shapes";
+import { auctionPhase, readAuction, type AuctionLive } from "@/lib/chain";
+
+function useLive(feed: Feed | null) {
+  const [live, setLive] = useState<Partial<Record<ProductKey, AuctionLive>>>({});
+  useEffect(() => {
+    if (!feed) return;
+    let alive = true;
+    const refresh = async () => {
+      for (const key of PRODUCT_ORDER) {
+        const p = feed.products[key];
+        if (!p?.auction) continue;
+        const state = await readAuction(p.auction as Address, p.note as Address).catch(() => undefined);
+        if (alive && state) setLive((prev) => ({ ...prev, [key]: state }));
+      }
+    };
+    refresh();
+    const id = setInterval(refresh, 24_000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [feed]);
+  return live;
+}
+
+export function Products({ feed }: { feed: Feed | null }) {
+  const anchor = useRef<HTMLDivElement>(null);
+  const items = useRef<(HTMLElement | null)[]>([]);
+  const [active, setActive] = useState(0);
+  const live = useLive(feed);
+  const shapes = useMemo(() => Object.fromEntries(PRODUCT_ORDER.map((k) => [k, payoff(k, fieldSize())])), []);
+  const { toX, toY } = payoffAxes();
+
+  useEffect(() => {
+    const show = (index: number) => {
+      const key = PRODUCT_ORDER[index];
+      setActive(index);
+      setScene({ kind: "shape", color: ACCENT[key], points: shapes[key], anchor: () => anchor.current?.getBoundingClientRect() ?? null });
+    };
+    const triggers = items.current.map((el, index) =>
+      ScrollTrigger.create({ trigger: el, start: "top 55%", end: "bottom 55%", onEnter: () => show(index), onEnterBack: () => show(index) }),
+    );
+    return () => triggers.forEach((t) => t.kill());
+  }, [shapes]);
+
+  const activeKey = PRODUCT_ORDER[active];
+  const spec = PAYOFFS[activeKey];
+
+  return (
+    <section className="products" aria-label="The three notes">
+      <div className="products-list">
+        {PRODUCT_ORDER.map((key, index) => {
+          const product = feed?.products[key];
+          const state = live[key];
+          return (
+            <article
+              key={key}
+              ref={(el) => {
+                items.current[index] = el;
+              }}
+              className={`product ${index === active ? "is-active" : ""}`}
+              style={{ "--accent": ACCENT[key] } as React.CSSProperties}
+            >
+              <span className="product-index">{String(index + 1).padStart(2, "0")}</span>
+              <h2 className="product-name">{product?.name ?? PAYOFFS[key].key}</h2>
+              <ul className="product-summary">
+                {PAYOFFS[key].summary.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+              <dl className="product-facts">
+                <div>
+                  <dt>Risk class</dt>
+                  <dd className="doto">{product?.riskClass ?? "–"}</dd>
+                </div>
+                <div>
+                  <dt>Clearing price</dt>
+                  <dd className="doto">{state ? state.clearing.toFixed(2) : "–"}</dd>
+                </div>
+                <div>
+                  <dt>Raised, USDC</dt>
+                  <dd className="doto">{state ? Math.round(state.raised).toLocaleString("en-US") : "–"}</dd>
+                </div>
+              </dl>
+              <p className="product-status">{auctionPhase(state)}</p>
+              {product?.auction && (
+                <p className="product-links">
+                  <a href={etherscan("address", product.auction)} target="_blank" rel="noreferrer">Auction {short(product.auction)}</a>
+                  <a href={etherscan("address", product.note)} target="_blank" rel="noreferrer">Note {short(product.note)}</a>
+                  <a href={product.termsUrl} target="_blank" rel="noreferrer">Term sheet</a>
+                </p>
+              )}
+            </article>
+          );
+        })}
+      </div>
+      <div className="products-visual" style={{ "--accent": ACCENT[activeKey] } as React.CSSProperties}>
+        <div className="plot">
+          <div ref={anchor} className="plot-area" aria-hidden="true" />
+          {spec.marks.map((mark) => (
+            <span
+              key={mark.label}
+              className="plot-mark"
+              style={mark.x !== undefined ? { left: `${toX(mark.x) * 100}%`, top: "2%" } : { left: "70%", top: `${toY(mark.y!) * 100 - 5}%` }}
+            >
+              {mark.label}
+            </span>
+          ))}
+          {spec.hitLabel && <span className="plot-legend">dashed: {spec.hitLabel}</span>}
+          <span className="plot-axis plot-axis-x">final level / initial</span>
+          <span className="plot-axis plot-axis-y">USDC per note</span>
+        </div>
+        <div className="progress">
+          <span className="doto">{String(active + 1).padStart(2, "0")}</span>
+          <span className="progress-bar">
+            <span style={{ transform: `scaleX(${(active + 1) / PRODUCT_ORDER.length})` }} />
+          </span>
+          <span className="doto">{String(PRODUCT_ORDER.length).padStart(2, "0")}</span>
+        </div>
+      </div>
+    </section>
+  );
+}

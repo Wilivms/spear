@@ -46,6 +46,7 @@ export const GOVERNED = {
   usdcApprove: { signature: "approve(address,uint256)", operation: "SPEAR_USDC_APPROVE" },
   permit2Approve: { signature: "approve(address,address,uint160,uint48)", operation: "SPEAR_PERMIT2_APPROVE" },
   submitBid: { signature: "submitBid(uint256,uint128,address,uint256,bytes)", operation: "SPEAR_SUBMIT_BID" },
+  redeemNote: { signature: "redeem(uint256)", operation: "SPEAR_NOTE_REDEEM" },
 } as const;
 
 export const FORBIDDEN = {

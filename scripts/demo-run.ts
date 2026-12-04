@@ -1,0 +1,210 @@
+import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
+import { encodeAbiParameters, getAddress, parseAbi, parseAbiParameters, type Address } from "viem";
+import { DEPLOYMENTS_PATH, ROOT, SEPOLIA, address, loadDeployments, publicClient, rpcUrl, saveDeployments, sendAs, txUrl } from "./lib/env.js";
+import { provisionAgents } from "./bloxchain.js";
+import { deployProducts } from "./deploy-products.js";
+import { governedCall } from "./blox-smoke.js";
+import { auctionAbi, oracleAbi } from "../agents/src/chain.js";
+import { logger, runAgents } from "../agents/src/run.js";
+import { PROFILES } from "../agents/src/profiles.js";
+import { YEAR_SECONDS } from "../agents/src/pricer.js";
+import { simulatePath } from "./lib/fixings.js";
+import { q96ToUsdc } from "../agents/src/bid.js";
+
+const BLOCK_SECONDS = 12;
+const SUPPLY_NOTES = 1_000n;
+const ESCROW_PER_NOTE_USDC: Record<string, bigint> = { cpn: 200n, fin: 135n, kirc: 110n };
+
+const usdcAbi = parseAbi(["function mint(address to, uint256 amount)", "function approve(address spender, uint256 amount) returns (bool)"]);
+const noteAbi = parseAbi([
+  "function fund(uint256 amount)",
+  "function escrow() view returns (uint256)",
+  "function settle()",
+  "function settled() view returns (bool)",
+  "function fullPayoffPerNote() view returns (uint256)",
+  "function redemptionPerNote() view returns (uint256)",
+  "function withdrawExcess() returns (uint256)",
+  "function balanceOf(address) view returns (uint256)",
+  "function maturity() view returns (uint64)",
+]);
+const fixingAbi = parseAbi(["function recordFixing(uint64 date, uint256 level)", "function hasFixing(uint64 date) view returns (bool)"]);
+
+const arg = (name: string, fallback: number) => Number(process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1] ?? fallback);
+const flag = (name: string) => process.argv.includes(`--${name}`);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function waitFor(label: string, ready: () => Promise<boolean>, log: (e: Record<string, unknown>) => void) {
+  if (await ready()) return;
+  log({ step: "wait", reason: label });
+  while (!(await ready())) await sleep(15_000);
+}
+
+const blockAtLeast = (target: bigint) => async () => (await publicClient.getBlockNumber()) >= target;
+const timeAtLeast = (target: bigint) => async () => (await publicClient.getBlock()).timestamp >= target;
+
+function setDemo(update: (demo: Record<string, any>) => void) {
+  saveDeployments((d) => {
+    d.demo ??= {};
+    update(d.demo);
+  });
+}
+
+async function deployStep(log: (e: Record<string, unknown>) => void) {
+  const startDelay = arg("start-delay", 10);
+  const auctionBlocks = arg("auction-blocks", 250);
+  const gap = arg("gap", 900);
+  const spacing = arg("spacing", 1200);
+  const auctionSeconds = (startDelay + auctionBlocks) * BLOCK_SECONDS;
+  const firstObservationDelay = auctionSeconds + gap;
+  const maturityOffset = firstObservationDelay + 2 * spacing;
+  const timeScale = Math.round((arg("horizon-years", 1) * YEAR_SECONDS) / maturityOffset);
+  const fresh = deployProducts({ auctionStartDelayBlocks: startDelay, auctionBlocks, firstObservationDelay, observationSpacing: spacing, timeScale });
+  const dates = Object.values<any>(fresh.products).flatMap((p) => p.observationDates.map(Number));
+  const path = simulatePath(BigInt(fresh.initialLevel), Number(fresh.strikeDate), dates, arg("vol", 0.2), timeScale, arg("seed", 2026));
+  setDemo((demo) => {
+    for (const key of Object.keys(demo)) delete demo[key];
+    Object.assign(demo, { startedAt: new Date().toISOString(), timeScale, vol: arg("vol", 0.2), seed: arg("seed", 2026), path, steps: {} });
+  });
+  log({ step: "deploy", reason: `3 notes and 3 auctions deployed, maturity in ${Math.round(maturityOffset / 60)} min, time scale ${timeScale}x`, products: fresh.products, path });
+}
+
+async function fundEscrow(key: string, note: Address, log: (e: Record<string, unknown>) => void) {
+  const target = SUPPLY_NOTES * ESCROW_PER_NOTE_USDC[key] * 1_000_000n;
+  const escrow = await publicClient.readContract({ address: note, abi: noteAbi, functionName: "escrow" });
+  if (escrow >= target) return;
+  const missing = target - escrow;
+  await sendAs("DEPLOYER", { address: SEPOLIA.mockUsdc, abi: usdcAbi, functionName: "mint", args: [address("DEPLOYER"), missing] });
+  await sendAs("DEPLOYER", { address: SEPOLIA.mockUsdc, abi: usdcAbi, functionName: "approve", args: [note, missing] });
+  const { hash } = await sendAs("DEPLOYER", { address: note, abi: noteAbi, functionName: "fund", args: [missing] });
+  log({ agent: "issuer", product: key, step: "escrow", reason: `escrow funded to ${Number(target) / 1e6} USDC (${ESCROW_PER_NOTE_USDC[key]} per note)`, tx: txUrl(hash) });
+}
+
+async function closeAuction(key: string, auction: Address, log: (e: Record<string, unknown>) => void) {
+  const read = (functionName: string, args: unknown[] = []) => publicClient.readContract({ address: auction, abi: auctionAbi, functionName, args } as any) as Promise<any>;
+  await sendAs("DEPLOYER", { address: auction, abi: auctionAbi, functionName: "checkpoint" }).catch(() => undefined);
+  const [clearingPrice, graduated, nextBidId] = await Promise.all([read("clearingPrice"), read("isGraduated"), read("nextBidId")]);
+  const bids: Record<string, unknown>[] = [];
+  for (let id = 0n; id < BigInt(nextBidId); id++) {
+    let bid = await read("bids", [id]);
+    if (BigInt(bid.exitedBlock) === 0n) {
+      await sendAs("DEPLOYER", { address: auction, abi: auctionAbi, functionName: "exitBid", args: [id] }).catch((e) =>
+        log({ product: key, step: "exit", ok: false, reason: `bid ${id}: ${String(e.shortMessage ?? e.message).split("\n")[0]}` }),
+      );
+      bid = await read("bids", [id]);
+    }
+    if (BigInt(bid.tokensFilled) > 0n) {
+      await sendAs("DEPLOYER", { address: auction, abi: auctionAbi, functionName: "claimTokens", args: [id] }).catch(() => undefined);
+    }
+    bids.push({ id, owner: bid.owner, maxPrice: bid.maxPrice, tokensFilled: bid.tokensFilled });
+  }
+  for (const functionName of ["sweepCurrency", "sweepUnsoldTokens"]) {
+    await sendAs("DEPLOYER", { address: auction, abi: auctionAbi, functionName }).catch(() => undefined);
+  }
+  log({ product: key, step: "auction-closed", reason: `${bids.length} bid(s), clearing ${q96ToUsdc(BigInt(clearingPrice)).toFixed(2)} USDC/note, graduated ${graduated}`, clearingPrice, bids });
+  return BigInt(clearingPrice);
+}
+
+function seedPool(key: string, note: Address, priceQ96: bigint, log: (e: Record<string, unknown>) => void) {
+  const result = spawnSync(
+    "forge",
+    ["script", "script/SeedPool.s.sol", "--rpc-url", rpcUrl(), "--broadcast", "--slow", "--no-storage-caching", "--gas-estimate-multiplier", process.env.SPEAR_GAS_MULTIPLIER ?? "1000"],
+    {
+      cwd: resolve(ROOT, "contracts"),
+      encoding: "utf8",
+      env: { ...process.env, POOL_NOTE: note, POOL_PRICE_Q96: priceQ96.toString(), POOL_NOTE_AMOUNT: (100n * 10n ** 18n).toString() },
+    },
+  );
+  const pick = (name: string) => result.stdout?.match(new RegExp(`${name}=(\\S+)`))?.[1];
+  if (result.status !== 0 || !pick("POOL_ID")) {
+    log({ product: key, step: "pool", ok: false, reason: "v4 pool seeding failed" });
+    return undefined;
+  }
+  const pool = { poolId: pick("POOL_ID"), positionId: pick("POSITION_ID"), liquidity: pick("LIQUIDITY"), usdc: pick("USDC_AMOUNT") };
+  log({ product: key, step: "pool", ok: true, reason: `Uniswap v4 pool note/USDC seeded at the clearing price, position #${pool.positionId}`, ...pool });
+  return pool;
+}
+
+const newRunId = () => `${DEPLOYMENTS_PATH.endsWith("sepolia.json") ? "sepolia" : "fork"}-demo-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+
+async function main() {
+  if (flag("fresh") || !loadDeployments().demo?.path) {
+    const runId = newRunId();
+    await deployStep(logger(runId).log);
+    setDemo((demo) => (demo.runId = runId));
+  }
+  const runId = loadDeployments().demo.runId ?? newRunId();
+  setDemo((demo) => (demo.runId = runId));
+  const { log } = logger(runId);
+  const steps = () => loadDeployments().demo.steps as Record<string, any>;
+  const mark = (name: string, value: unknown = true) => setDemo((demo) => (demo.steps[name] = value));
+
+  await provisionAgents();
+  const d = loadDeployments();
+  const products = Object.entries<any>(d.products).filter(([, p]) => p.auction);
+
+  for (const [key, p] of products) await fundEscrow(key, getAddress(p.note), log);
+
+  if (!steps().bids) {
+    const start = products.reduce((m, [, p]) => (BigInt(p.auctionStartBlock) > m ? BigInt(p.auctionStartBlock) : m), 0n);
+    await waitFor(`auctions start at block ${start}`, blockAtLeast(start), log);
+    await runAgents({ runId });
+    mark("bids");
+  }
+
+  const end = products.reduce((m, [, p]) => (BigInt(p.auctionEndBlock) > m ? BigInt(p.auctionEndBlock) : m), 0n);
+  await waitFor(`auctions end at block ${end}`, blockAtLeast(end), log);
+  for (const [key, p] of products) {
+    if (steps()[`closed-${key}`]) continue;
+    const clearing = await closeAuction(key, getAddress(p.auction), log);
+    mark(`closed-${key}`, clearing.toString());
+  }
+  if (!flag("skip-pool")) {
+    for (const [key, p] of products) {
+      if (steps()[`pool-${key}`]) continue;
+      const pool = seedPool(key, getAddress(p.note), BigInt(steps()[`closed-${key}`]), log);
+      if (pool) mark(`pool-${key}`, pool);
+    }
+  }
+
+  const path = loadDeployments().demo.path as Record<string, string>;
+  for (const [date, level] of Object.entries(path).sort(([a], [b]) => Number(a) - Number(b))) {
+    const hasFixing = await publicClient.readContract({ address: getAddress(d.oracle), abi: fixingAbi, functionName: "hasFixing", args: [BigInt(date)] });
+    if (hasFixing) continue;
+    await waitFor(`observation ${new Date(Number(date) * 1000).toISOString()}`, timeAtLeast(BigInt(date)), log);
+    const { hash } = await sendAs("FIXING_AGENT", { address: getAddress(d.oracle), abi: fixingAbi, functionName: "recordFixing", args: [BigInt(date), BigInt(level)] });
+    log({ agent: "oracle", step: "fixing", reason: `fixing ${(Number(level) / 1e8).toFixed(2)} (${((Number(level) / Number(d.initialLevel)) * 100).toFixed(2)}% of initial)`, date, level, tx: txUrl(hash) });
+  }
+
+  for (const [key, p] of products) {
+    const note = getAddress(p.note);
+    const maturity = await publicClient.readContract({ address: note, abi: noteAbi, functionName: "maturity" });
+    await waitFor(`${key} maturity`, timeAtLeast(BigInt(maturity)), log);
+    if (!(await publicClient.readContract({ address: note, abi: noteAbi, functionName: "settled" }))) {
+      const { hash } = await sendAs("DEPLOYER", { address: note, abi: noteAbi, functionName: "settle" });
+      const [full, paid] = await Promise.all([
+        publicClient.readContract({ address: note, abi: noteAbi, functionName: "fullPayoffPerNote" }),
+        publicClient.readContract({ address: note, abi: noteAbi, functionName: "redemptionPerNote" }),
+      ]);
+      log({ product: key, step: "settle", reason: `payoff ${(Number(full) / 1e6).toFixed(4)} USDC/note, paid ${(Number(paid) / 1e6).toFixed(4)}`, full, paid, tx: txUrl(hash) });
+    }
+    for (const profile of PROFILES) {
+      const account = getAddress(d.agents[profile.name].account);
+      const balance = await publicClient.readContract({ address: note, abi: noteAbi, functionName: "balanceOf", args: [account] });
+      if (balance === 0n) continue;
+      const result = await governedCall(profile.role, account, "redeemNote", note, encodeAbiParameters(parseAbiParameters("uint256"), [balance]));
+      log({ agent: profile.name, product: key, step: "redeem", ok: result.ok, reason: result.ok ? `redeemed ${Number(balance) / 1e18} notes` : result.reason, tx: result.tx });
+    }
+    if (!steps()[`excess-${key}`]) {
+      const { hash } = await sendAs("DEPLOYER", { address: note, abi: noteAbi, functionName: "withdrawExcess" });
+      log({ agent: "issuer", product: key, step: "withdraw-excess", reason: "issuer withdrew the escrow above what the remaining notes are owed", tx: txUrl(hash) });
+      mark(`excess-${key}`);
+    }
+  }
+  log({ step: "done", reason: "demo cycle complete: issue, auction, bids, fixings, settlement, redemption" });
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message.split("\n").slice(0, 3).join("\n") : error);
+  process.exit(1);
+});

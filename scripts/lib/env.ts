@@ -101,3 +101,12 @@ export async function waitForCode(target: Address, timeoutMs = 90_000) {
   }
   throw new Error(`no code at ${target} after ${timeoutMs / 1000}s`);
 }
+
+export async function sendAs(role: Role, request: Record<string, unknown>) {
+  const client = walletClient(role);
+  const { request: simulated } = await publicClient.simulateContract({ ...(request as any), account: client.account });
+  const hash = await client.writeContract({ ...(simulated as any), ...(await fees()) });
+  const receipt = await publicClient.waitForTransactionReceipt({ hash });
+  if (receipt.status !== "success") throw new Error(`reverted: ${txUrl(hash)}`);
+  return { hash, receipt };
+}

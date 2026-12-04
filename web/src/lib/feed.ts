@@ -1,0 +1,66 @@
+export type FeedEvent = {
+  ts: string;
+  step: string;
+  agent?: string;
+  product?: string;
+  ok?: boolean;
+  reason?: string;
+  tx?: string;
+  hash?: string;
+  [key: string]: unknown;
+};
+
+export type FeedProduct = {
+  key: string;
+  name: string;
+  termSheet: string;
+  termsUrl: string;
+  note: string;
+  payoff: string;
+  hook: string;
+  auction?: string;
+  riskClass: number;
+  observationDates: number[];
+  auctionStartBlock?: number;
+  auctionEndBlock?: number;
+};
+
+export type FeedAgent = { name: string; ens: string; account: string; erc8004Id: string };
+
+export type Feed = {
+  network: string;
+  exportedAt: string;
+  issuer: string;
+  oracle: string;
+  initialLevel: number;
+  strikeDate: number;
+  timeScale: number;
+  demo?: { runId: string; startedAt: string; vol: number; path: Record<string, string>; steps: Record<string, unknown> };
+  products: Record<string, FeedProduct>;
+  agents: Record<string, FeedAgent>;
+  events: FeedEvent[];
+};
+
+export const PRODUCT_ORDER = ["cpn", "kirc", "fin"] as const;
+export type ProductKey = (typeof PRODUCT_ORDER)[number];
+
+export const ACCENT: Record<ProductKey, string> = {
+  cpn: "#C9A36A",
+  kirc: "#D9534A",
+  fin: "#5FB8B0",
+};
+
+export const etherscan = (kind: "tx" | "address", value: string) => `https://sepolia.etherscan.io/${kind}/${value}`;
+
+export const short = (value: string) => `${value.slice(0, 6)}…${value.slice(-4)}`;
+
+export async function loadFeed(): Promise<Feed> {
+  const response = await fetch("/data/feed.json", { cache: "no-store" });
+  return response.json();
+}
+
+export function txHash(event: FeedEvent): string | undefined {
+  if (typeof event.hash === "string") return event.hash;
+  if (typeof event.tx === "string") return event.tx.split("/").at(-1);
+  return undefined;
+}
