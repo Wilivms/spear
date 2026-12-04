@@ -110,7 +110,7 @@ export function Passport({ feed }: { feed: Feed }) {
 
   return (
     <section className="live-block">
-      <h2 className="live-heading">3 · Agent passport</h2>
+      <h2 className="live-heading">4 · Agent passport</h2>
       <form
         className="live-form is-inline"
         onSubmit={(e) => {

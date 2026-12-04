@@ -1164,6 +1164,105 @@ pre {
   color: #7fbf7a;
 }
 
+.fleet-lede {
+  margin: -12px 0 28px;
+  font-family: var(--font-mono), monospace;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.fleet-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.fleet-card {
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--line);
+  padding: 22px 22px 18px;
+  min-height: 220px;
+}
+
+.fleet-card.is-accepted {
+  border-top-color: #7fbf7a;
+}
+
+.fleet-card.is-refused {
+  border-top-color: var(--reject);
+}
+
+.fleet-card.is-abstained {
+  border-top-color: #d9b45a;
+}
+
+.fleet-name {
+  font-size: clamp(20px, 1.8vw, 26px);
+  letter-spacing: -0.01em;
+  margin-bottom: 18px;
+}
+
+.fleet-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: var(--font-mono), monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ash);
+}
+
+.fleet-entry.is-main {
+  font-size: 15px;
+  color: var(--bone);
+}
+
+.fleet-kind {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+}
+
+.fleet-entry:not(.is-main) .fleet-kind {
+  font-weight: 400;
+}
+
+.fleet-kind.is-accepted {
+  color: #7fbf7a;
+}
+
+.fleet-kind.is-refused {
+  color: var(--reject);
+}
+
+.fleet-kind.is-abstained {
+  color: #d9b45a;
+}
+
+.fleet-reason {
+  word-break: break-word;
+}
+
+.fleet-meta {
+  font-size: 12px;
+  color: var(--ash);
+}
+
+.fleet-earlier {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@media (max-width: 900px) {
+  .fleet-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .live-bad {
   color: var(--reject);
 }

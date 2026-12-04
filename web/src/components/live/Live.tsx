@@ -8,6 +8,7 @@ import { pickTarget, targets, type LiveTarget } from "@/lib/live";
 import { TryToBid } from "./TryToBid";
 import { LiveAuction } from "./LiveAuction";
 import { Passport } from "./Passport";
+import { FleetBoard } from "./FleetBoard";
 
 export function Live() {
   const [feed, setFeed] = useState<Feed | null>(null);
@@ -71,6 +72,7 @@ export function Live() {
           <LiveAuction target={target} feed={feed} />
         </>
       )}
+      {feed && <FleetBoard feed={feed} />}
       {feed && <Passport feed={feed} />}
     </main>
   );
