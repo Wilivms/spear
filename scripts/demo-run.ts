@@ -147,7 +147,7 @@ export async function closeAuction(key: string, auction: Address, log: (e: Recor
   return BigInt(clearingPrice);
 }
 
-function seedPool(key: string, note: Address, priceQ96: bigint, poolNotes: bigint, log: (e: Record<string, unknown>) => void) {
+function seedPool(key: string, note: Address, priceQ96: bigint, poolNotes: bigint, log: (e: Record<string, unknown>) => void, attempts = 3): Record<string, string | undefined> | undefined {
   const result = spawnSync(
     "forge",
     ["script", "script/SeedPool.s.sol", "--rpc-url", rpcUrl(), "--broadcast", "--slow", "--no-storage-caching", "--gas-estimate-multiplier", process.env.SPEAR_GAS_MULTIPLIER ?? "1000"],
@@ -159,7 +159,9 @@ function seedPool(key: string, note: Address, priceQ96: bigint, poolNotes: bigin
   );
   const pick = (name: string) => result.stdout?.match(new RegExp(`${name}=(\\S+)`))?.[1];
   if (result.status !== 0 || !pick("POOL_ID")) {
-    log({ product: key, step: "pool", ok: false, reason: "v4 pool seeding failed" });
+    if (attempts > 1) return seedPool(key, note, priceQ96, poolNotes, log, attempts - 1);
+    const detail = `${result.stdout ?? ""}\n${result.stderr ?? ""}`.split("\n").filter((l) => /Error|error|revert|fail/i.test(l)).slice(-4).join(" | ");
+    log({ product: key, step: "pool", ok: false, reason: `v4 pool seeding failed: ${detail.slice(0, 300)}` });
     return undefined;
   }
   const pool = { poolId: pick("POOL_ID"), positionId: pick("POSITION_ID"), liquidity: pick("LIQUIDITY"), usdc: pick("USDC_AMOUNT") };
