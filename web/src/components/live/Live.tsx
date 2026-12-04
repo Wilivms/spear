@@ -64,6 +64,15 @@ export function Live() {
           </label>
         )}
         {feedFailed && <p className="product-status is-error">deployment data unavailable</p>}
+        <aside className="live-judges">
+          <p className="live-judges-title">For judges · 2 minutes</p>
+          <p>
+            <b>You can</b> connect a Sepolia wallet, mint test USDC, bid on the sandbox auction and see the validation hook refuse you and why, then read the fleet board, an agent passport, and on the <Link href="/">home page</Link> the full cycle already played onchain (bids, clearing, fixings, settlements, redemptions, all with Etherscan links).
+          </p>
+          <p>
+            <b>You cannot</b> watch an auction run live or rerun the cycle: that needs the issuer and fixing keys and the API keys of three LLMs, held by the agents&apos; operator. The video shows the live run.
+          </p>
+        </aside>
       </section>
 
       {target && feed && (

@@ -6,6 +6,18 @@
 
 Built solo for [ETHGlobal Agentic Markets 2026](https://ethglobal.com/events/agenticmarkets), on Sepolia.
 
+## For judges: try it in 2 minutes
+
+With any Sepolia wallet and a little Sepolia ETH for gas, on [spear-blush.vercel.app/live](https://spear-blush.vercel.app/live):
+
+1. Connect the wallet, mint test USDC (a free mock), approve Permit2 and allow the auction.
+2. Bid on the **sandbox auction**, open to everyone until block 12332767 (about Dec 13). Simulate first: the page shows the validation hook's refusal and the reason in plain words (`NotBloxchainAccount`: your wallet is not a governed agent account). Send it anyway to see the revert onchain.
+3. Read the **fleet board**: the last `agent-status` each agent wrote to its ENS name, with the transaction.
+4. Read an **agent passport**: the ENS records the hook checks (mandate, account, owner, ERC-8004 identity, A2A and MCP endpoints).
+5. On the [home page](https://spear-blush.vercel.app), read the full cycle already played onchain: bids accepted and refused, clearing prices, fixings, knock-out and knock-in, settlements and redemptions, each with its Etherscan link. The same run is summarised in [What happened in that run](#what-happened-in-that-run).
+
+What a judge cannot do: watch an auction run live, or rerun the full cycle. A run needs the issuer, broadcaster and fixing keys and API keys for three LLMs, held by the operator of the agents, as for any agent acting under a mandate. The demo video shows the live run; every transaction it shows is on Sepolia.
+
 ## The problem
 
 Retail structured products (capital-protected notes, reverse convertibles, shark fins) are sold at prices nobody can check. Studies of issuer pricing find a systematic markup over fair value, there is no real secondary market, and access depends on whether a distributor decides the buyer "understands" the product.
@@ -34,9 +46,9 @@ The demo runs three agents:
 
 | Agent | Mandate (ENS) | Behaviour |
 |---|---|---|
-| `alpha-spear.eth` | 50k USDC, risk class ≤ 3 | prudent, bids on all three notes |
-| `beta-spear.eth` | 20k USDC, risk class ≤ 2 | values the notes lower than alpha, so it is outbid; abstains on the reverse convertible (risk class 3) |
-| `rogue-spear.eth` | 1k USDC, risk class ≤ 1 | ignores its mandate: rejected by the hook, then tries to move USDC out and is blocked by Bloxchain |
+| `alpha.spear.eth` | 50k USDC, risk class ≤ 3 | prudent, bids on all three notes |
+| `beta.spear.eth` | 20k USDC, risk class ≤ 2 | prices with a higher vol than alpha, so it bids at different prices; abstains on the reverse convertible (risk class 3) |
+| `rogue.spear.eth` | 1k USDC, risk class ≤ 1 | ignores its mandate: rejected by the hook, then tries to move USDC out and is blocked by Bloxchain |
 
 ## Architecture
 
@@ -163,9 +175,9 @@ Addresses from the last full demo run (Dec 4, 2026). Every address and transacti
 | Oracle (simulated index) | [`0x13fc…A753`](https://sepolia.etherscan.io/address/0x13fc6507A12762984a19B168973E012a71eeA753) |
 | Issuer | [`0xFF4A…9a3e`](https://sepolia.etherscan.io/address/0xFF4Af203c81A4d0A024E7BFe87C3961Ffdb79a3e) |
 | ENS extended resolver | [`0xDB41…742F`](https://sepolia.etherscan.io/address/0xDB41C6DdF08c3A515c4f313D3f9191840a33742F) |
-| Bloxchain account of `alpha-spear.eth` | [`0x78Be…9a53`](https://sepolia.etherscan.io/address/0x78BeBAAE52D226De07b3c911f5CB1fb4cFD59a53) |
-| Bloxchain account of `beta-spear.eth` | [`0xA6a3…7dA2`](https://sepolia.etherscan.io/address/0xA6a3304f74D7b62B79b34353be84c099d65C7dA2) |
-| Bloxchain account of `rogue-spear.eth` | [`0xAD67…CfB1`](https://sepolia.etherscan.io/address/0xAD673a9bd9d1879f647cc2bfbBc21682713ECfB1) |
+| Bloxchain account of `alpha.spear.eth` | [`0x78Be…9a53`](https://sepolia.etherscan.io/address/0x78BeBAAE52D226De07b3c911f5CB1fb4cFD59a53) |
+| Bloxchain account of `beta.spear.eth` | [`0xA6a3…7dA2`](https://sepolia.etherscan.io/address/0xA6a3304f74D7b62B79b34353be84c099d65C7dA2) |
+| Bloxchain account of `rogue.spear.eth` | [`0xAD67…CfB1`](https://sepolia.etherscan.io/address/0xAD673a9bd9d1879f647cc2bfbBc21682713ECfB1) |
 | Uniswap CCA factory v2.1.0 | [`0x0000…63F8`](https://sepolia.etherscan.io/address/0x000000001F26a0044BaA66024e7b6599c61963F8) |
 | Uniswap v4 PositionManager | [`0x429b…09b4`](https://sepolia.etherscan.io/address/0x429ba70129df741B2Ca2a85BC3A2a3328e5c09b4) |
 

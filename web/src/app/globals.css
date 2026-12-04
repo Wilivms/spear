@@ -1220,6 +1220,49 @@ pre {
   color: #7fbf7a;
 }
 
+.live-closed {
+  max-width: 760px;
+  font-family: var(--font-mono), monospace;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ash);
+}
+
+.live-closed a {
+  color: var(--bone);
+}
+
+.live-judges {
+  margin-top: 28px;
+  max-width: 760px;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--bone);
+  font-family: var(--font-mono), monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ash);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.live-judges b {
+  color: var(--bone);
+  font-weight: 700;
+}
+
+.live-judges a {
+  color: var(--bone);
+}
+
+.live-judges-title {
+  color: var(--bone);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 12px;
+}
+
 .fleet-lede {
   margin: -12px 0 28px;
   font-family: var(--font-mono), monospace;
