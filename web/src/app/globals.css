@@ -175,8 +175,31 @@ html:not(.has-cursor) .cursor {
   }
 }
 
+.hero-acronym {
+  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5ch;
+  font-family: var(--font-mono), monospace;
+  font-size: clamp(13px, 1.2vw, 17px);
+  letter-spacing: 0.02em;
+  color: var(--ash);
+  animation: fade 1.2s 0.35s var(--ease) both;
+}
+
+.hero-acronym b {
+  color: var(--bone);
+  font-weight: 700;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
 .hero-sub {
-  margin-top: 32px;
+  margin-top: 20px;
   max-width: 34ch;
   font-family: var(--font-mono), monospace;
   font-size: 14px;

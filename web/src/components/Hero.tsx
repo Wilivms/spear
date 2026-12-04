@@ -5,6 +5,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { fieldSize, setScene } from "@/lib/field";
 import { spear } from "@/lib/shapes";
 
+const ACRONYM = ["Structured", "Products", "Exchange", "for", "Agents", "with", "Rules"];
+
 export function Hero() {
   const anchor = useRef<HTMLDivElement>(null);
   const section = useRef<HTMLElement>(null);
@@ -33,6 +35,13 @@ export function Hero() {
           <span className="mask"><span className="hero-line">Structured products,</span></span>
           <span className="mask"><span className="hero-line">sold <em>sub hasta</em>.</span></span>
         </h1>
+        <p className="hero-acronym" aria-label="S.P.E.A.R.: Structured Products Exchange for Agents with Rules">
+          {ACRONYM.map((word) => (
+            <span key={word} className={/^[A-Z]/.test(word) ? "is-initial" : undefined}>
+              {/^[A-Z]/.test(word) ? <><b>{word[0]}</b>{word.slice(1)}</> : word}
+            </span>
+          ))}
+        </p>
         <p className="hero-sub">An onchain auction where only verified, mandated agents may bid.</p>
       </div>
       <div ref={anchor} className="hero-visual" aria-hidden="true" />
