@@ -6,6 +6,8 @@ import { AGENT_ROLE, selectorOf } from "./lib/blox.js";
 import {
   ACCOUNTS_DOMAIN,
   CONSENT_TYPES,
+  PAYMENT_PREFERENCE_KEY,
+  paymentPreference,
   ERC8004_REGISTRY,
   accountProofKey,
   accountsKey,
@@ -80,6 +82,8 @@ async function main() {
         resolveRecord(resolver, agent.ens, encodeFunctionData({ abi: profileAbi, functionName: "data", args: [node, key] })),
       ),
     );
+    const preferenceRaw = await resolveRecord(resolver, agent.ens, encodeFunctionData({ abi: profileAbi, functionName: "data", args: [node, PAYMENT_PREFERENCE_KEY] }));
+    const preference = decodeAbiParameters(parseAbiParameters("bytes"), preferenceRaw)[0];
     const listed = decodeAccounts(decodeAbiParameters(parseAbiParameters("bytes"), accountsRaw)[0]);
     const proof = decodeAbiParameters(parseAbiParameters("bytes"), proofRaw)[0];
     const keyVerified =
@@ -130,6 +134,7 @@ async function main() {
     expect(getAddress(bloxOwner) === owner, `${name}: Bloxchain account not owned by HUMAN_OWNER`);
     expect(!writers[0] && !writers[1], `${name}: the agent can write its own ENS records`);
     expect(listed.includes(address(role)) && listed.includes(account), `${name}: ENSIP-28 accounts list incomplete`);
+    expect(preference.toLowerCase() === paymentPreference(sepolia.id, [getAddress(SEPOLIA.mockUsdc)]).toLowerCase(), `${name}: ENSIP-31 payment preference is not Sepolia USDC`);
     expect(keyVerified, `${name}: ENSIP-28 consent proof of the agent key does not verify`);
     expect(statusDelegated, `${name}: the account cannot publish ${STATUS_KEY}`);
     expect(ownerCanWrite, `${name}: HUMAN_OWNER cannot write the mandate`);
@@ -148,6 +153,7 @@ async function main() {
       expires: mandate ? new Date(Number(mandate.expiry) * 1000).toISOString().slice(0, 16) : "-",
       "agent writes mandate": writers.some(Boolean),
       "agent writes status": statusDelegated,
+      "ENSIP-31": preference.length > 2 ? "USDC" : "-",
       "ENSIP-28 key": keyVerified ? "verified" : "invalid",
       "ENSIP-28 account": accountProof.length > 2 ? "proof" : "unverified",
       erc8004: `#${agent.erc8004Id}`,

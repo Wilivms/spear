@@ -21,6 +21,8 @@ import { ROOT, SEPOLIA, account, address, type Role, fees, loadDeployments, publ
 import {
   ACCOUNTS_DOMAIN,
   CONSENT_TYPES,
+  PAYMENT_PREFERENCE_KEY,
+  paymentPreference,
   ERC8004_REGISTRY,
   FLEET_LABEL,
   accountProofKey,
@@ -294,6 +296,7 @@ async function setRecords() {
       encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [name, "agent-context", agentContext(profile.label, account, profile, expiry, agentId)] }),
       encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [name, "agent-endpoint[web]", "https://github.com/Wilivms/spear"] }),
       encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [name, agentRegistrationKey(sepolia.id, ERC8004_REGISTRY, agentId), "1"] }),
+      encodeFunctionData({ abi: resolverAbi, functionName: "setData", args: [name, PAYMENT_PREFERENCE_KEY, paymentPreference(sepolia.id, [getAddress(SEPOLIA.mockUsdc)])] }),
       encodeFunctionData({ abi: resolverAbi, functionName: "setData", args: [name, accountsKey(sepolia.id), encodeAccounts([agentKey, account])] }),
       encodeFunctionData({ abi: resolverAbi, functionName: "setData", args: [name, "accounts-chains", encodeAbiParameters(parseAbiParameters("uint256"), [BigInt(sepolia.id)])] }),
       encodeFunctionData({ abi: resolverAbi, functionName: "setData", args: [name, accountProofKey(sepolia.id, agentKey), encodeAccountProof(proofExpiry, consent)] }),

@@ -165,3 +165,6 @@ export function encodeAccountProof(expiresAt: bigint, signature: Hex): Hex {
 export function consentMessage(name: string, accountChainId: number, account: Address, expiresAt: bigint) {
   return { node: nodeOf(name), accountChainId: BigInt(accountChainId), account, expiresAt };
 }
+
+export const PAYMENT_PREFERENCE_KEY = "payment-preference";
+export const paymentPreference = (chainId: number, tokens: Address[]) => concat(tokens.map((token) => erc7930(chainId, token)));
