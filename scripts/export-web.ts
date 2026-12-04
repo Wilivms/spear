@@ -49,6 +49,7 @@ function main() {
     timeScale: d.timeScale ?? d.demo?.timeScale ?? 1,
     demo: d.demo ? { runId: d.demo.runId, startedAt: d.demo.startedAt, vol: d.demo.vol, path: d.demo.path, steps: d.demo.steps } : undefined,
     products,
+    sandbox: d.sandbox,
     agents,
     events,
   };
