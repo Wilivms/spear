@@ -23,6 +23,9 @@ export type FeedProduct = {
   observationDates: number[];
   auctionStartBlock?: number;
   auctionEndBlock?: number;
+  auctionNotes?: number;
+  floorUsdc?: number;
+  expectedDemandUsdc?: number;
 };
 
 export type FeedAgent = { name: string; ens: string; account: string; erc8004Id: string };
@@ -73,3 +76,20 @@ export function txHash(event: FeedEvent): string | undefined {
   if (typeof event.tx === "string") return event.tx.split("/").at(-1);
   return undefined;
 }
+
+export function fairValues(feed: Feed, product: string): number[] {
+  const priced = feed.events.filter((e) => e.step === "price" && e.product === product && e.agent);
+  const bidders = new Set(feed.events.filter((e) => e.step === "bid" && e.product === product && e.ok).map((e) => e.agent));
+  const pick = bidders.size ? priced.filter((e) => bidders.has(e.agent)) : priced;
+  const latest = new Map<string, number>();
+  for (const e of pick) {
+    const value = (e.valuation as { fairValue?: number } | undefined)?.fairValue;
+    if (typeof value === "number") latest.set(e.agent!, value);
+  }
+  return [...latest.values()].sort((a, b) => a - b);
+}
+
+export const pct = (value: number, reference: number) => {
+  const gap = (value / reference - 1) * 100;
+  return `${gap >= 0 ? "+" : "−"}${Math.abs(gap).toFixed(1)}%`;
+};

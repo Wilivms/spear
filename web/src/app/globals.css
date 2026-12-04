@@ -297,6 +297,33 @@ html:not(.has-cursor) .cursor {
   font-size: 30px;
 }
 
+.price-ladder {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.price-ladder dt {
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  color: var(--ash);
+  margin-bottom: 6px;
+}
+
+.price-ladder dd {
+  font-size: 22px;
+}
+
+.price-ladder .gap {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  color: var(--accent);
+}
+
 .product-status,
 .product-links {
   font-family: var(--font-mono), monospace;
@@ -742,5 +769,11 @@ pre {
 
   * {
     transition: none !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .price-ladder {
+    grid-template-columns: 1fr 1fr;
   }
 }

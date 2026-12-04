@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { Address } from "viem";
-import { ACCENT, PRODUCT_NAME, PRODUCT_ORDER, etherscan, short, type Feed, type ProductKey } from "@/lib/feed";
+import { ACCENT, PRODUCT_NAME, PRODUCT_ORDER, etherscan, fairValues, pct, short, type Feed, type ProductKey } from "@/lib/feed";
 import { PAYOFFS } from "@/lib/payoff";
 import { fieldSize, setScene } from "@/lib/field";
 import { payoff, payoffAxes } from "@/lib/shapes";
@@ -33,6 +33,31 @@ function useLive(feed: Feed | null) {
     };
   }, [feed]);
   return { live, failed };
+}
+
+function PriceLadder({ feed, productKey, clearing }: { feed: Feed | null; productKey: ProductKey; clearing?: number }) {
+  const floor = feed?.products[productKey]?.floorUsdc;
+  const fair = feed ? fairValues(feed, productKey) : [];
+  const fairMid = fair.length ? fair.reduce((a, b) => a + b, 0) / fair.length : undefined;
+  const fairLabel = fair.length ? (fair.length > 1 ? `${fair[0].toFixed(1)}–${fair.at(-1)!.toFixed(1)}` : fair[0].toFixed(2)) : "–";
+  return (
+    <dl className="price-ladder">
+      <div>
+        <dt>Floor</dt>
+        <dd className="doto">{floor !== undefined ? floor.toFixed(2) : "–"}</dd>
+      </div>
+      <div>
+        <dt>Clearing</dt>
+        <dd className="doto">{clearing !== undefined ? clearing.toFixed(2) : "–"}</dd>
+        {clearing !== undefined && floor !== undefined && <span className="gap">{pct(clearing, floor)} vs floor</span>}
+      </div>
+      <div>
+        <dt>Fair value, bidding agents</dt>
+        <dd className="doto">{fairLabel}</dd>
+        {clearing !== undefined && fairMid !== undefined && <span className="gap">clearing {pct(clearing, fairMid)} vs fair value</span>}
+      </div>
+    </dl>
+  );
 }
 
 export function Products({ feed, feedFailed }: { feed: Feed | null; feedFailed: boolean }) {
@@ -86,14 +111,15 @@ export function Products({ feed, feedFailed }: { feed: Feed | null; feedFailed: 
                   <dd className="doto">{product?.riskClass ?? "–"}</dd>
                 </div>
                 <div>
-                  <dt>Clearing price</dt>
-                  <dd className="doto">{state ? state.clearing.toFixed(2) : "–"}</dd>
+                  <dt>Notes offered</dt>
+                  <dd className="doto">{product?.auctionNotes ?? "–"}</dd>
                 </div>
                 <div>
                   <dt>Raised, USDC</dt>
                   <dd className="doto">{state ? Math.round(state.raised).toLocaleString("en-US") : "–"}</dd>
                 </div>
               </dl>
+              <PriceLadder feed={feed} productKey={key} clearing={state?.clearing} />
               <p className={`product-status ${feedFailed || (failed[key] && !state) ? "is-error" : ""}`}>
                 {feedFailed ? "deployment data unavailable" : auctionPhase(state, failed[key])}
               </p>
