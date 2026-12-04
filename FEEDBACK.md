@@ -23,3 +23,7 @@ S.P.E.A.R. sells tokenized structured notes through CCA v2.1.0 on Sepolia, gates
 - A Permit2 walkthrough for bidders: the currency is pulled from `msg.sender` through Permit2 *before* the hook runs, so a smart account must approve Permit2 and set a Permit2 allowance for the auction first.
 - An example of decoding `ValidationHookCallFailed` inner errors in a frontend.
 - How unsold supply and partially filled bids are settled after `endBlock` (`sweepUnsoldTokens`, `sweepCurrency`, `claimTokens`, in which order and by whom).
+
+## Beyond Uniswap: one gap we found in Bloxchain
+
+Not Uniswap feedback, but it shaped the same flow. Bloxchain's `BasicAccount` has no ERC-1271 `isValidSignature`, so the account each agent bids from cannot sign a consent proof (ENSIP-28), a permit or a Permit2 signature transfer. We kept the official clone, because the auction hook trusts `isClone`, and wrote the missing piece as an upstream proposal with tests: [`proposals/bloxchain-erc1271`](proposals/bloxchain-erc1271). The PR text is ready; it has not been sent yet.

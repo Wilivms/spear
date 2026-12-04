@@ -80,7 +80,9 @@ The demo runs three agents:
 - `spear.eth` is registered in ENSv2 with its own subregistry: the fleet. Each agent is `label.spear.eth` in that subregistry, with its own resolver: [`ens.ts`](scripts/ens.ts)
 - The mandate is a binary **data record** (`spear.mandate`), read onchain by the hook through `resolve(name, data(node, key))`: [`SpearValidationHook.sol`](contracts/src/SpearValidationHook.sol). Only the principal can write it.
 - Enhanced Access Control: the agent's account may write one record, `agent-status`, and it does after every decision. Removing the subname from the fleet revokes the agent.
-- Agent records: `agent-context`, `agent-endpoint[a2a]`, `agent-endpoint[mcp]`, ENSIP-31 `payment-preference` (Sepolia USDC), ENSIP-28 `accounts` with a consent proof for the agent key, and the ENSIP-25 record linking each name to its ERC-8004 identity (agents #11565–11567)
+- Agent records: `agent-context`, `agent-endpoint[a2a]`, `agent-endpoint[mcp]`, ENSIP-31 `payment-preference` (Sepolia USDC), ENSIP-28 `accounts` (see below), and the ENSIP-25 record linking each name to its ERC-8004 identity (agents #11565–11567)
+
+**ENSIP-28 and the Bloxchain account.** Each name lists two accounts: the agent key, with a consent proof that verifies, and the Bloxchain account the agent actually bids from, without a verifiable proof. ENSIP-28 checks a smart account's consent through ERC-1271, and Bloxchain's audited `BasicAccount` does not implement `isValidSignature`. We kept the official clone, because the hook trusts an account through the factory's `isClone`, and wrote the extension upstream needs: [`proposals/bloxchain-erc1271`](proposals/bloxchain-erc1271) (contract, 11 tests, PR text for PracticalParticle/Bloxchain-Protocol, not sent yet).
 
 **Bloxchain**
 - One governed account per agent, cloned from the Bloxchain factory, with roles and function whitelists set through guarded batches: [`bloxchain.ts`](scripts/bloxchain.ts), [`blox.ts`](scripts/lib/blox.ts)
@@ -207,6 +209,7 @@ The front ([`web/`](web/)) never holds a key. It is read-only, except on `/live`
 - **Testnet only**, with a mock USDC.
 - **Compressed time.** The products mature in hours, not years. A `timeScale` maps demo seconds to years for pricing, so fair values stay meaningful.
 - The pricer is a plain GBM Monte Carlo with flat vol and rate: no smile, no credit risk of the issuer.
+- The Bloxchain account listed in ENSIP-28 has no verifiable consent proof until Bloxchain accounts support ERC-1271 (see the proposal above).
 - The A2A endpoint answers questions about the agent; it does not take orders. Bidding is done by the agent process, not over A2A.
 - Three LLMs voting reduces translation errors, it does not remove them. That is why the onchain check exists.
 - The v4 pool is seeded by the issuer with a small amount. The Uniswap Liquidity Launcher path (auction proceeds straight into the pool) does not work with CCA v2.1.0 on Sepolia today, see [`docs/feasibility.md`](docs/feasibility.md).

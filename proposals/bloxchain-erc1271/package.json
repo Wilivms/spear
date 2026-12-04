@@ -1,0 +1,9 @@
+{
+  "name": "bloxchain-erc1271",
+  "private": true,
+  "description": "Proposal: ERC-1271 for Bloxchain accounts",
+  "devDependencies": {
+    "@openzeppelin/contracts": "5.6.1",
+    "@openzeppelin/contracts-upgradeable": "5.6.1"
+  }
+}
