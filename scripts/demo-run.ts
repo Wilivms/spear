@@ -9,7 +9,7 @@ import { auctionAbi, oracleAbi } from "../agents/src/chain.js";
 import { logger, runAgents } from "../agents/src/run.js";
 import { PROFILES } from "../agents/src/profiles.js";
 import { YEAR_SECONDS } from "../agents/src/pricer.js";
-import { simulatePath } from "./lib/fixings.js";
+import { DEMO_PATH_BPS, scriptedPath, simulatePath } from "./lib/fixings.js";
 import { q96ToUsdc } from "../agents/src/bid.js";
 
 const BLOCK_SECONDS = 12;
@@ -63,10 +63,13 @@ async function deployStep(log: (e: Record<string, unknown>) => void) {
   const timeScale = Math.round((arg("horizon-years", 1) * YEAR_SECONDS) / maturityOffset);
   const fresh = deployProducts({ auctionStartDelayBlocks: startDelay, auctionBlocks, firstObservationDelay, observationSpacing: spacing, timeScale });
   const dates = Object.values<any>(fresh.products).flatMap((p) => p.observationDates.map(Number));
-  const path = simulatePath(BigInt(fresh.initialLevel), Number(fresh.strikeDate), dates, arg("vol", 0.2), timeScale, arg("seed", 2026));
+  const random = flag("random-path");
+  const path = random
+    ? simulatePath(BigInt(fresh.initialLevel), Number(fresh.strikeDate), dates, arg("vol", 0.2), timeScale, arg("seed", 2026))
+    : scriptedPath(BigInt(fresh.initialLevel), dates);
   setDemo((demo) => {
     for (const key of Object.keys(demo)) delete demo[key];
-    Object.assign(demo, { startedAt: new Date().toISOString(), timeScale, vol: arg("vol", 0.2), seed: arg("seed", 2026), path, steps: {} });
+    Object.assign(demo, { startedAt: new Date().toISOString(), timeScale, pathKind: random ? "simulated" : "scripted", ...(random ? { vol: arg("vol", 0.2), seed: arg("seed", 2026) } : { pathBps: DEMO_PATH_BPS }), path, steps: {} });
   });
   log({ step: "deploy", reason: `3 notes and 3 auctions deployed, maturity in ${Math.round(maturityOffset / 60)} min, time scale ${timeScale}x`, products: fresh.products, path });
 }

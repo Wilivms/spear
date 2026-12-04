@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { simulatePath } from "./fixings.js";
+import { DEMO_PATH_BPS, scriptedPath, simulatePath } from "./fixings.js";
 
 const initial = 5_000n * 10n ** 8n;
 const strike = 1_800_000_000;
@@ -23,5 +23,21 @@ describe("simulatePath", () => {
     };
     expect(spread(1)).toBeLessThan(0.1);
     expect(spread(12)).toBeGreaterThan(spread(1));
+  });
+});
+
+describe("scriptedPath", () => {
+  it("knocks out the shark fin, then knocks in the reverse convertible and ends below strike", () => {
+    const dates = [strike + 3600, strike + 4200, strike + 4800, strike + 4800];
+    const path = scriptedPath(initial, dates);
+    const levels = Object.values(path).map((level) => Number(BigInt(level) * 10_000n / initial));
+    expect(levels).toEqual(DEMO_PATH_BPS);
+    expect(levels[0]).toBeGreaterThanOrEqual(13_000);
+    expect(Math.min(...levels)).toBeLessThanOrEqual(6_000);
+    expect(levels.at(-1)!).toBeLessThan(10_000);
+  });
+
+  it("refuses a schedule with a different number of observations", () => {
+    expect(() => scriptedPath(initial, [strike + 1, strike + 2])).toThrow();
   });
 });

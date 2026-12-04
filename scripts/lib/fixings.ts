@@ -13,3 +13,11 @@ export function simulatePath(initialLevel: bigint, strikeDate: number, dates: nu
   }
   return path;
 }
+
+export const DEMO_PATH_BPS = [13_200, 5_500, 8_000];
+
+export function scriptedPath(initialLevel: bigint, dates: number[], levelsBps: number[] = DEMO_PATH_BPS) {
+  const unique = [...new Set(dates)].sort((a, b) => a - b);
+  if (unique.length !== levelsBps.length) throw new Error(`${unique.length} observation dates but ${levelsBps.length} scripted levels`);
+  return Object.fromEntries(unique.map((date, i) => [date, ((initialLevel * BigInt(levelsBps[i])) / 10_000n).toString()]));
+}

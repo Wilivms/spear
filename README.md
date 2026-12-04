@@ -28,7 +28,7 @@ Letting AI agents buy them does not fix this by itself. An agent can misread a t
    **The LLM never computes a price.** It only translates. A wrong translation is caught by the onchain check, not trusted.
 5. Each auction offers about 2.5 times fewer notes than the mandate-compliant agents can buy at par ([`sizing.ts`](scripts/lib/sizing.ts)), with a floor at 90 USDC, well below the agents' fair values (~102). Demand exceeds supply, so the clearing price rises above the floor toward fair value.
 6. When the auction ends, a **Uniswap v4 pool** is seeded at the clearing price and becomes the note's secondary market.
-7. Fixings are posted by a dedicated oracle key, the note settles, and the agents redeem through their governed accounts.
+7. Fixings are posted by a dedicated oracle key, the note settles, and the agents redeem through their governed accounts. Demo fixing path chosen to exercise the barriers; trusted oracle on testnet: 132% (the shark fin knocks out, rebate 105), then 55% (the reverse convertible knocks in), then 80% at maturity (below strike: the reverse convertible pays 88, the capital-protected note 100).
 
 The demo runs three agents:
 
@@ -173,7 +173,7 @@ The front ([`web/`](web/)) is read-only: it reads the chain through public RPCs 
 
 ## Limits
 
-- **The underlying is simulated.** Fixings come from a seeded GBM path posted by our own oracle key. A real product would need a real index feed.
+- **The underlying is simulated.** The demo fixing path is chosen to exercise the barriers (`--random-path` uses a seeded GBM path instead) and is posted by our own oracle key: a trusted oracle on testnet. A real product would need a real index feed.
 - **Testnet only**, with a mock USDC.
 - **Compressed time.** The products mature in hours, not years. A `timeScale` maps demo seconds to years for pricing, so fair values stay meaningful.
 - The pricer is a plain GBM Monte Carlo with flat vol and rate: no smile, no credit risk of the issuer.
