@@ -79,7 +79,8 @@ Addresses and interfaces: see `docs/feasibility.md`. Auction currency = ENS **Mo
 - [x] Live run 4 (Dec 4, 08:40–11:00 UTC): sized auctions (112 / 112 / 80 notes, floor 90), clearing 100 / 100 / 102, v4 pools #42920–42922, settled 100 / 100 / 108, alpha redeemed every note. Hashes in the README.
 
 ## Phase 5 — Front (Next.js, one page)
-- [x] Read-only: **no private key in the front, ever.** Reads chain state through the public Sepolia RPC and agent decisions from committed log files (`agents/logs/*.jsonl` exported to `web/public/data/`). All transactions come from scripts, never from the site.
+- [x] Read-only everywhere except `/live`: **no private key in the front or on a server, ever.** Pages read chain state through the public Sepolia RPC and agent decisions from committed log files (`agents/logs/*.jsonl` exported to `web/public/data/`). The agents' transactions come from scripts, never from the site.
+- [x] `/live` is the only page where a wallet connects. The visitor's own browser wallet signs (mint test USDC, approve Permit2, submitBid); the site only builds the calls and simulates them first. Nothing is signed or relayed by the site.
 - [x] Follow `docs/DESIGN.md` (dark, particle canvas, GSAP + ScrollTrigger + Lenis, Geist / Instrument Serif / Geist Mono / Doto).
 - [x] App lives in `web/` so it can be deployed on Vercel with root directory `web` (Claude in the chat handles the Vercel deployment).
 - [x] Product cards (term sheet, risk class, auction status, clearing price), live bids with agent ENS names, accepted/rejected with the revert reason, each agent's reasoning (fair value, verification result, vote).
