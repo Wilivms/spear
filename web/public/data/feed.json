@@ -1,6 +1,6 @@
 {
  "network": "sepolia",
- "exportedAt": "2026-12-04T10:02:08.697Z",
+ "exportedAt": "2026-12-04T13:21:54.318Z",
  "chainId": 11155111,
  "issuer": "0xFF4Af203c81A4d0A024E7BFe87C3961Ffdb79a3e",
  "oracle": "0x13fc6507A12762984a19B168973E012a71eeA753",
@@ -38,7 +38,10 @@
     "positionId": "42922",
     "liquidity": "403980197480180",
     "usdc": "4079999999"
-   }
+   },
+   "excess-cpn": true,
+   "excess-fin": true,
+   "excess-kirc": true
   }
  },
  "products": {
@@ -1262,6 +1265,114 @@
    "ts": "2026-12-04T10:02:03.781Z",
    "step": "wait",
    "reason": "observation 2026-12-04T10:17:24.000Z"
+  },
+  {
+   "ts": "2026-12-04T13:18:33.509Z",
+   "agent": "alpha",
+   "step": "top-up",
+   "reason": "test USDC topped up to 60000",
+   "tx": "https://sepolia.etherscan.io/tx/0xb9e74f13c73ebb30445d35654d1ecfd09f1086c27659bea893bb2be35b549326"
+  },
+  {
+   "ts": "2026-12-04T13:18:54.023Z",
+   "agent": "oracle",
+   "step": "fixing",
+   "reason": "fixing 5035.54 (100.71% of initial)",
+   "date": "1796379444",
+   "level": "503554303170",
+   "tx": "https://sepolia.etherscan.io/tx/0x5b276f2e920b5805c8804096e4bf60a6f414c10820cf325a7908659e2215ffff"
+  },
+  {
+   "ts": "2026-12-04T13:19:05.047Z",
+   "agent": "oracle",
+   "step": "fixing",
+   "reason": "fixing 4748.27 (94.97% of initial)",
+   "date": "1796380644",
+   "level": "474826672125",
+   "tx": "https://sepolia.etherscan.io/tx/0x4b5ba3d1cb298e1582a40830c5ff8209ff349f884b17bbda9a60aaca29f7ad09"
+  },
+  {
+   "ts": "2026-12-04T13:19:16.509Z",
+   "product": "cpn",
+   "step": "settle",
+   "reason": "payoff 100.0000 USDC/note, paid 100.0000",
+   "full": "100000000",
+   "paid": "100000000",
+   "tx": "https://sepolia.etherscan.io/tx/0x3be4e31883c75817c4d4296137fe7c91545f797ddfcc2432ceb08faab045fdab"
+  },
+  {
+   "ts": "2026-12-04T13:19:27.884Z",
+   "agent": "alpha",
+   "product": "cpn",
+   "step": "redeem",
+   "ok": true,
+   "reason": "redeemed 112 notes",
+   "tx": "https://sepolia.etherscan.io/tx/0xd06a79dd9c00de35abdbfd946a7609db50a4274d50d4fa76939d55d7d4359711"
+  },
+  {
+   "ts": "2026-12-04T13:19:39.080Z",
+   "agent": "issuer",
+   "product": "cpn",
+   "step": "withdraw-excess",
+   "reason": "issuer withdrew the escrow above what the remaining notes are owed",
+   "tx": "https://sepolia.etherscan.io/tx/0x3d569a3cf94b87480b490024505c40a49eb7054967b040a13427b8adb8db17f6"
+  },
+  {
+   "ts": "2026-12-04T13:20:03.031Z",
+   "product": "fin",
+   "step": "settle",
+   "reason": "payoff 100.0000 USDC/note, paid 100.0000",
+   "full": "100000000",
+   "paid": "100000000",
+   "tx": "https://sepolia.etherscan.io/tx/0x99c9e17550c2dd1c605331aba966659c86f49319065800896fa326ed92362f6a"
+  },
+  {
+   "ts": "2026-12-04T13:20:18.795Z",
+   "agent": "alpha",
+   "product": "fin",
+   "step": "redeem",
+   "ok": true,
+   "reason": "redeemed 112 notes",
+   "tx": "https://sepolia.etherscan.io/tx/0x83ad139957fbe46e17aaec579f360faf44ee8e67c75fa6d0a54c2e070ce01dcf"
+  },
+  {
+   "ts": "2026-12-04T13:20:30.030Z",
+   "agent": "issuer",
+   "product": "fin",
+   "step": "withdraw-excess",
+   "reason": "issuer withdrew the escrow above what the remaining notes are owed",
+   "tx": "https://sepolia.etherscan.io/tx/0x2347b26344e70347dffeb4764b1434d55b24da558664ff0b437c149eb000a1cc"
+  },
+  {
+   "ts": "2026-12-04T13:20:37.575Z",
+   "product": "kirc",
+   "step": "settle",
+   "reason": "payoff 108.0000 USDC/note, paid 108.0000",
+   "full": "108000000",
+   "paid": "108000000",
+   "tx": "https://sepolia.etherscan.io/tx/0xf1a70d1ad4154baf813105597bfa00428fd0be06567c08a10dcc36e6568c2578"
+  },
+  {
+   "ts": "2026-12-04T13:21:15.343Z",
+   "agent": "alpha",
+   "product": "kirc",
+   "step": "redeem",
+   "ok": true,
+   "reason": "redeemed 80 notes",
+   "tx": "https://sepolia.etherscan.io/tx/0x83561f38e633473a5977a55ceaaa0f269622014ea3177717eafae9280858dd05"
+  },
+  {
+   "ts": "2026-12-04T13:21:31.115Z",
+   "agent": "issuer",
+   "product": "kirc",
+   "step": "withdraw-excess",
+   "reason": "issuer withdrew the escrow above what the remaining notes are owed",
+   "tx": "https://sepolia.etherscan.io/tx/0xd55452ac885bebec0b758d4f7a326679a8b2e1c1f669b5c0ef36b397b81648b7"
+  },
+  {
+   "ts": "2026-12-04T13:21:31.117Z",
+   "step": "done",
+   "reason": "demo cycle complete: issue, auction, bids, fixings, settlement, redemption"
   }
  ]
 }

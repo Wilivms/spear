@@ -2,47 +2,68 @@
   "chainId": 11155111,
   "initialLevel": 500000000000,
   "issuer": "0xFF4Af203c81A4d0A024E7BFe87C3961Ffdb79a3e",
-  "oracle": "0xE50Ac83116B3484A402838d365bC224c1b727456",
+  "oracle": "0x13fc6507A12762984a19B168973E012a71eeA753",
   "products": {
     "cpn": {
-      "hook": "0xFd5c35fA9De0f6e52305b2D288d49FF22c400e40",
-      "note": "0x1150c0FbF3B1bbF580bC10A89C266a01fdCa9D4B",
+      "auction": "0x16F44B46af3f1a55A52373828B257B7BEA6B2bBe",
+      "auctionEndBlock": 12268790,
+      "auctionNotes": 112,
+      "auctionStartBlock": 12268540,
+      "floorUsdc": 90,
+      "hook": "0xDB05c4dFEc79AC0702b662cff4D34C32eBd09544",
+      "note": "0xE3ee7FD7D94A9fA257ec858633de108b12AAa676",
       "observationDates": [
-        1796600952
+        1796380644
       ],
-      "payoff": "0xca5A07E236f3F3CE0421fA0E0C400aA14136306D",
+      "payoff": "0x9291E411596422d242BA729194568A4C1f108653",
+      "poolNotes": 40,
       "riskClass": 1,
       "termsFile": "contracts/terms/capital-protected-note.md",
-      "termsHash": "0x3ddf57f3e24416f88d5bea9ea0d4b428851f30e871366eaad2f94f27518630c2"
+      "termsHash": "0x3ddf57f3e24416f88d5bea9ea0d4b428851f30e871366eaad2f94f27518630c2",
+      "expectedDemandUsdc": 28000
     },
     "fin": {
-      "hook": "0x03B2245CaC5a15843652742D4749522b28227A61",
-      "note": "0xfbB371F87687D019Ea674820e65068f4C41Ba1A8",
+      "auction": "0xAA90Db3501c9B1c75c8184a00b36079E7D399593",
+      "auctionEndBlock": 12268790,
+      "auctionNotes": 112,
+      "auctionStartBlock": 12268540,
+      "floorUsdc": 90,
+      "hook": "0x729cCbdB2C348aBE3f3838A0655ECefd2e49a998",
+      "note": "0x058ae806D331D48214Aa04CC526E75D5DCB037FE",
       "observationDates": [
-        1796428152,
-        1796514552,
-        1796600952
+        1796378244,
+        1796379444,
+        1796380644
       ],
-      "payoff": "0x2DD3E0834785eb0a11D1A94454e59c8a8b73bAE2",
+      "payoff": "0x55B60e4fd9a3Da0674949B790d4e1d1f3495C035",
+      "poolNotes": 40,
       "riskClass": 2,
       "termsFile": "contracts/terms/shark-fin-note.md",
-      "termsHash": "0x8381f19e20e5646857add0c9c4536046b5ef300409d5dca1a8982dfd7b264437"
+      "termsHash": "0x8381f19e20e5646857add0c9c4536046b5ef300409d5dca1a8982dfd7b264437",
+      "expectedDemandUsdc": 28000
     },
     "kirc": {
-      "hook": "0x03EAD4d3d85BD678f15e11ed143137C2293E9389",
-      "note": "0xdDcd17f261b00E0d1D5923B8852d9d1B0f46A6bE",
+      "auction": "0xD08447409879716fA1127c99d88b85380D25FA4E",
+      "auctionEndBlock": 12268790,
+      "auctionNotes": 80,
+      "auctionStartBlock": 12268540,
+      "floorUsdc": 90,
+      "hook": "0x4d55A7a1C45F7Ec6687a7378231a129642cC5fa3",
+      "note": "0x535Fe00E1bc0D8Fb2Bf6A9458b713965E5c3608a",
       "observationDates": [
-        1796428152,
-        1796514552,
-        1796600952
+        1796378244,
+        1796379444,
+        1796380644
       ],
-      "payoff": "0x6E8B401e13a2719BC54FD376e919A3e1F23B5Be0",
+      "payoff": "0x10f231033Dfc915bd606181C38e9889F327fBFa4",
+      "poolNotes": 40,
       "riskClass": 3,
       "termsFile": "contracts/terms/knock-in-reverse-convertible.md",
-      "termsHash": "0x0171ed259caa5af12cae307d9325362447e71e13595b61919bab42fd9264cff5"
+      "termsHash": "0x0171ed259caa5af12cae307d9325362447e71e13595b61919bab42fd9264cff5",
+      "expectedDemandUsdc": 20000
     }
   },
-  "strikeDate": 1796341752,
+  "strikeDate": 1796373624,
   "agents": {
     "alpha": {
       "account": "0x78BeBAAE52D226De07b3c911f5CB1fb4cFD59a53",
@@ -84,5 +105,254 @@
   "ens": {
     "resolver": "0xDB41C6DdF08c3A515c4f313D3f9191840a33742F",
     "owner": "0xAde10bBDC5D3D8bE374E30eb505Bebf527EA3925"
+  },
+  "history": [
+    {
+      "oracle": "0xE50Ac83116B3484A402838d365bC224c1b727456",
+      "strikeDate": 1796341752,
+      "products": {
+        "cpn": {
+          "hook": "0xFd5c35fA9De0f6e52305b2D288d49FF22c400e40",
+          "note": "0x1150c0FbF3B1bbF580bC10A89C266a01fdCa9D4B",
+          "observationDates": [
+            1796600952
+          ],
+          "payoff": "0xca5A07E236f3F3CE0421fA0E0C400aA14136306D",
+          "riskClass": 1,
+          "termsFile": "contracts/terms/capital-protected-note.md",
+          "termsHash": "0x3ddf57f3e24416f88d5bea9ea0d4b428851f30e871366eaad2f94f27518630c2"
+        },
+        "fin": {
+          "hook": "0x03B2245CaC5a15843652742D4749522b28227A61",
+          "note": "0xfbB371F87687D019Ea674820e65068f4C41Ba1A8",
+          "observationDates": [
+            1796428152,
+            1796514552,
+            1796600952
+          ],
+          "payoff": "0x2DD3E0834785eb0a11D1A94454e59c8a8b73bAE2",
+          "riskClass": 2,
+          "termsFile": "contracts/terms/shark-fin-note.md",
+          "termsHash": "0x8381f19e20e5646857add0c9c4536046b5ef300409d5dca1a8982dfd7b264437"
+        },
+        "kirc": {
+          "hook": "0x03EAD4d3d85BD678f15e11ed143137C2293E9389",
+          "note": "0xdDcd17f261b00E0d1D5923B8852d9d1B0f46A6bE",
+          "observationDates": [
+            1796428152,
+            1796514552,
+            1796600952
+          ],
+          "payoff": "0x6E8B401e13a2719BC54FD376e919A3e1F23B5Be0",
+          "riskClass": 3,
+          "termsFile": "contracts/terms/knock-in-reverse-convertible.md",
+          "termsHash": "0x0171ed259caa5af12cae307d9325362447e71e13595b61919bab42fd9264cff5"
+        }
+      }
+    },
+    {
+      "oracle": "0x5dF3C7105Cb8f8B53c9A1d981FeD6087256dA765",
+      "strikeDate": 1796365536,
+      "products": {
+        "cpn": {
+          "auction": "0x74bA371830D9C2bA5EBf1e87f1dCd975B26DF89F",
+          "auctionEndBlock": 12268177,
+          "auctionStartBlock": 12267927,
+          "hook": "0x456066EE66ef91169F74f0dD7530f2495BCec51a",
+          "note": "0x1776aC05FD79dF1C5400CC44132728244a451541",
+          "observationDates": [
+            1796372556
+          ],
+          "payoff": "0x6139d3970F851C44c55F6A5d1E17f22A3b3291fE",
+          "riskClass": 1,
+          "termsFile": "contracts/terms/capital-protected-note.md",
+          "termsHash": "0x3ddf57f3e24416f88d5bea9ea0d4b428851f30e871366eaad2f94f27518630c2"
+        },
+        "fin": {
+          "auction": "0x48d24532187a435A3707348AE4f9120c0b079300",
+          "auctionEndBlock": 12268177,
+          "auctionStartBlock": 12267927,
+          "hook": "0x663d1019Cc84e5d5D236A4Ba122DD97Ff35A688F",
+          "note": "0x3de914AB84b02858a5f61Bd6c73F000D241dE8c6",
+          "observationDates": [
+            1796370156,
+            1796371356,
+            1796372556
+          ],
+          "payoff": "0x8a1B19F1D4aA25A2FE72458D491C8870A77CbF58",
+          "riskClass": 2,
+          "termsFile": "contracts/terms/shark-fin-note.md",
+          "termsHash": "0x8381f19e20e5646857add0c9c4536046b5ef300409d5dca1a8982dfd7b264437"
+        },
+        "kirc": {
+          "auction": "0xb28b543F4483e85fd1eCe3Ed3845027A9FBD6983",
+          "auctionEndBlock": 12268177,
+          "auctionStartBlock": 12267927,
+          "hook": "0xb5A3c2928fF3969d31B8437f009f5d442d654A9C",
+          "note": "0x0BbF31906A3c5961663da88678f0cfFc286281DF",
+          "observationDates": [
+            1796370156,
+            1796371356,
+            1796372556
+          ],
+          "payoff": "0x4cA8a0aDc0828d760Fd57F0554b542E3cbB97FBd",
+          "riskClass": 3,
+          "termsFile": "contracts/terms/knock-in-reverse-convertible.md",
+          "termsHash": "0x0171ed259caa5af12cae307d9325362447e71e13595b61919bab42fd9264cff5"
+        }
+      }
+    },
+    {
+      "oracle": "0x00847a7819B92eb8Af69EdE50f0863BAeDC89f24",
+      "strikeDate": 1796370096,
+      "products": {
+        "cpn": {
+          "auction": "0x8697B5975058b2933A97f8A8f048124df5223C0d",
+          "auctionEndBlock": 12268527,
+          "auctionStartBlock": 12268277,
+          "hook": "0x2f2e9c728c59B38B298712CC3C9Ff21aF64679c4",
+          "note": "0x70901B177c84ee778df568dd89F1ab4E18F2b490",
+          "observationDates": [
+            1796377116
+          ],
+          "payoff": "0xB2a8218565294568F8F364Eea4A42D6f17f2cF1F",
+          "riskClass": 1,
+          "termsFile": "contracts/terms/capital-protected-note.md",
+          "termsHash": "0x3ddf57f3e24416f88d5bea9ea0d4b428851f30e871366eaad2f94f27518630c2"
+        },
+        "fin": {
+          "auction": "0xf724960624Efc522140b71fA094AaF4a08D74bd8",
+          "auctionEndBlock": 12268527,
+          "auctionStartBlock": 12268277,
+          "hook": "0xDd635De7F83add54428B09Ee1538BBDd03b280c1",
+          "note": "0x229860D1a71028fff337035f5573b7dbd12E3A09",
+          "observationDates": [
+            1796374716,
+            1796375916,
+            1796377116
+          ],
+          "payoff": "0x883651292F6e935a9EA4c3996DE317E10e05bD33",
+          "riskClass": 2,
+          "termsFile": "contracts/terms/shark-fin-note.md",
+          "termsHash": "0x8381f19e20e5646857add0c9c4536046b5ef300409d5dca1a8982dfd7b264437"
+        },
+        "kirc": {
+          "auction": "0x4977a586A47b971eBE764acE415f95BF9A2E5664",
+          "auctionEndBlock": 12268527,
+          "auctionStartBlock": 12268277,
+          "hook": "0x5b669C12EB983C9e9459EDDb66f27c6af8088e01",
+          "note": "0x5f4020F092E9ec09509Cdd546Be114a8796F396d",
+          "observationDates": [
+            1796374716,
+            1796375916,
+            1796377116
+          ],
+          "payoff": "0xb1FC8f7219D1F4814B82dE8b64F60AC22524E5d6",
+          "riskClass": 3,
+          "termsFile": "contracts/terms/knock-in-reverse-convertible.md",
+          "termsHash": "0x0171ed259caa5af12cae307d9325362447e71e13595b61919bab42fd9264cff5"
+        }
+      }
+    },
+    {
+      "oracle": "0x87700D73915412f060F985f7d6D7530C86041db5",
+      "strikeDate": 1796371332,
+      "products": {
+        "cpn": {
+          "auction": "0xcDCc8344F578440085bFF861ed53135a8472BD77",
+          "auctionEndBlock": 12268616,
+          "auctionStartBlock": 12268366,
+          "hook": "0xf8387CA90b498479546E6B254eFd20bA51340031",
+          "note": "0xf1594318eA26BC47b7E88793D20aD93Ed8D475F6",
+          "observationDates": [
+            1796378352
+          ],
+          "payoff": "0x15D4641cf114E0511A39524256be0c958Aca49a6",
+          "riskClass": 1,
+          "termsFile": "contracts/terms/capital-protected-note.md",
+          "termsHash": "0x3ddf57f3e24416f88d5bea9ea0d4b428851f30e871366eaad2f94f27518630c2"
+        },
+        "fin": {
+          "auction": "0xD1134dc5E6A660a350e5e6c51Fb71255971EB75B",
+          "auctionEndBlock": 12268616,
+          "auctionStartBlock": 12268366,
+          "hook": "0x802e430a62e150A69d76676784293bC92b82045e",
+          "note": "0xe6b7eB5E021D3180aBfEcd526c8cda2149622bBf",
+          "observationDates": [
+            1796375952,
+            1796377152,
+            1796378352
+          ],
+          "payoff": "0x83136b89a6B493329D6330Ce3c39833CC2B615A9",
+          "riskClass": 2,
+          "termsFile": "contracts/terms/shark-fin-note.md",
+          "termsHash": "0x8381f19e20e5646857add0c9c4536046b5ef300409d5dca1a8982dfd7b264437"
+        },
+        "kirc": {
+          "auction": "0x3BB586A6A8eE123FCA7bC3BFC9Cfe0A08c81b726",
+          "auctionEndBlock": 12268616,
+          "auctionStartBlock": 12268366,
+          "hook": "0xefcdf9c4eAE5b7Dc41D54E4F249Cc163009352D2",
+          "note": "0x8F6CdaFed27BbA5e68dF1BA049a49800A892D474",
+          "observationDates": [
+            1796375952,
+            1796377152,
+            1796378352
+          ],
+          "payoff": "0xD22bE49f459E2a6229E457CcbA383d62Bb951a5B",
+          "riskClass": 3,
+          "termsFile": "contracts/terms/knock-in-reverse-convertible.md",
+          "termsHash": "0x0171ed259caa5af12cae307d9325362447e71e13595b61919bab42fd9264cff5"
+        }
+      }
+    }
+  ],
+  "oracleOwner": "0x86F7E90aFE4BF46179244103443ea47f345521e7",
+  "timeScale": 4492,
+  "schedule": {
+    "auctionStartDelayBlocks": 60,
+    "auctionBlocks": 250,
+    "firstObservationDelay": 4620,
+    "observationSpacing": 1200,
+    "timeScale": 4492
+  },
+  "demo": {
+    "startedAt": "2026-12-04T08:47:00.708Z",
+    "timeScale": 4492,
+    "vol": 0.2,
+    "seed": 2026,
+    "path": {
+      "1796378244": "458668165195",
+      "1796379444": "503554303170",
+      "1796380644": "474826672125"
+    },
+    "steps": {
+      "bids": true,
+      "closed-cpn": "7922816251426433700",
+      "closed-fin": "7922816251426433700",
+      "closed-kirc": "8081272576454962374",
+      "pool-cpn": {
+        "poolId": "0x243ffc6e6e1bb8944a4ddec93abb7fb78431a37e3ec09c05968b142fd6a3df90",
+        "positionId": "42920",
+        "liquidity": "399999999915145",
+        "usdc": "3999999999"
+      },
+      "pool-fin": {
+        "poolId": "0x67cbc8a3860291a495b35f86b75973074e73fdfa143807f636d45143f00fc517",
+        "positionId": "42921",
+        "liquidity": "399999999900002",
+        "usdc": "3999999999"
+      },
+      "pool-kirc": {
+        "poolId": "0x86d0e851813b26890b342bad39fd4e0840571043d44cbd56c6d56af4791eaffd",
+        "positionId": "42922",
+        "liquidity": "403980197480180",
+        "usdc": "4079999999"
+      },
+      "excess-cpn": true,
+      "excess-fin": true,
+      "excess-kirc": true
+    },
+    "runId": "sepolia-demo-2026-12-04T08-40-24-095Z"
   }
 }
