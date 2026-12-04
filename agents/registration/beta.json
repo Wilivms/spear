@@ -10,6 +10,11 @@
       "version": "v2"
     },
     {
+      "name": "A2A",
+      "endpoint": "https://spear-blush.vercel.app/agents/beta.json",
+      "version": "0.3.0"
+    },
+    {
       "name": "agentWallet",
       "endpoint": "eip155:11155111:0xA6a3304f74D7b62B79b34353be84c099d65C7dA2"
     }

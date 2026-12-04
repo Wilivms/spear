@@ -10,6 +10,11 @@
       "version": "v2"
     },
     {
+      "name": "A2A",
+      "endpoint": "https://spear-blush.vercel.app/agents/rogue.json",
+      "version": "0.3.0"
+    },
+    {
       "name": "agentWallet",
       "endpoint": "eip155:11155111:0xAD673a9bd9d1879f647cc2bfbBc21682713ECfB1"
     }
