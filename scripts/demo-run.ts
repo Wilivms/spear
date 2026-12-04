@@ -189,9 +189,8 @@ async function main() {
   const products = Object.entries<any>(d.products).filter(([, p]) => p.auction);
 
   for (const [key, p] of products) await fundEscrow(key, getAddress(p.note), log);
-  await topUpAgents(products.length, log);
-
   if (!steps().bids) {
+    await topUpAgents(products.length, log);
     const start = products.reduce((m, [, p]) => (BigInt(p.auctionStartBlock) > m ? BigInt(p.auctionStartBlock) : m), 0n);
     await waitFor(`auctions start at block ${start}`, blockAtLeast(start), log);
     await runAgents({ runId });
