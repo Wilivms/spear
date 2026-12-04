@@ -86,6 +86,36 @@ The demo runs three agents:
 - Every agent action goes through `executeAsAgent` (signed meta-tx, relayed by a broadcaster); inner failures are decoded from the receipt, not assumed
 - The hook calls `isClone` on the Bloxchain factory and checks that the account's owner is the ENS name's owner
 
+<!-- verify:start -->
+## Where to verify each integration
+
+**Uniswap**
+
+- Validation hook entry point called by the CCA: [`SpearValidationHook.sol#L57`](https://github.com/Wilivms/spear/blob/main/contracts/src/SpearValidationHook.sol#L57)
+- Every check of a bid (Bloxchain clone, ENS owner, mandate, cap): [`SpearValidationHook.sol#L65`](https://github.com/Wilivms/spear/blob/main/contracts/src/SpearValidationHook.sol#L65)
+- CCA created through the v2.1.0 factory: [`Deploy.s.sol#L190`](https://github.com/Wilivms/spear/blob/main/contracts/script/Deploy.s.sol#L190)
+- Auction parameters: floor, tick, hook, schedule: [`Deploy.s.sol#L174`](https://github.com/Wilivms/spear/blob/main/contracts/script/Deploy.s.sol#L174)
+- Exit of bids filled at the clearing price (checkpoint hints): [`demo-run.ts#L101`](https://github.com/Wilivms/spear/blob/main/scripts/demo-run.ts#L101)
+- v4 pool initialized at the clearing price: [`V4PoolSeeder.sol#L53`](https://github.com/Wilivms/spear/blob/main/contracts/src/libraries/V4PoolSeeder.sol#L53)
+- Full-range position minted through PositionManager: [`V4PoolSeeder.sol#L71`](https://github.com/Wilivms/spear/blob/main/contracts/src/libraries/V4PoolSeeder.sol#L71)
+- Fork test of the full lifecycle on the real factory: [`AuctionFork.t.sol#L169`](https://github.com/Wilivms/spear/blob/main/contracts/test/fork/AuctionFork.t.sol#L169)
+
+**ENS**
+
+- Hook resolves the name and reads the mandate data record: [`SpearValidationHook.sol#L111`](https://github.com/Wilivms/spear/blob/main/contracts/src/SpearValidationHook.sol#L111)
+- Mandate written as a data record by the principal: [`ens.ts#L228`](https://github.com/Wilivms/spear/blob/main/scripts/ens.ts#L228)
+- Agent text records (ENSIP-26, ENSIP-25): [`ens.ts#L230`](https://github.com/Wilivms/spear/blob/main/scripts/ens.ts#L230)
+
+**Bloxchain**
+
+- Governed account cloned from the Bloxchain factory: [`blox.ts#L71`](https://github.com/Wilivms/spear/blob/main/scripts/lib/blox.ts#L71)
+- Function whitelist (approve, bid, redeem) per target: [`blox.ts#L45`](https://github.com/Wilivms/spear/blob/main/scripts/lib/blox.ts#L45)
+- Guard batch that registers functions and whitelists targets: [`bloxchain.ts#L70`](https://github.com/Wilivms/spear/blob/main/scripts/bloxchain.ts#L70)
+- Agent role: may only sign meta-transactions: [`bloxchain.ts#L107`](https://github.com/Wilivms/spear/blob/main/scripts/bloxchain.ts#L107)
+- Every agent action goes through a signed meta-transaction: [`blox.ts#L161`](https://github.com/Wilivms/spear/blob/main/scripts/lib/blox.ts#L161)
+- Hook refuses any bidder that is not a Bloxchain clone: [`SpearValidationHook.sol#L71`](https://github.com/Wilivms/spear/blob/main/contracts/src/SpearValidationHook.sol#L71)
+<!-- verify:end -->
+
 ## Deployed contracts (Sepolia)
 
 Addresses from the last full demo run (Dec 4, 2026). Every address and transaction below is on Sepolia.
@@ -124,7 +154,7 @@ Addresses from the last full demo run (Dec 4, 2026). Every address and transacti
 
 The full decision log of the agents is in [`agents/logs/sepolia-demo-2026-12-04T08-40-24-095Z.jsonl`](agents/logs/sepolia-demo-2026-12-04T08-40-24-095Z.jsonl). The site at [spear-blush.vercel.app](https://spear-blush.vercel.app) reads it, and the auctions live from Sepolia.
 
-## Run it
+## Setup and run
 
 ```bash
 npm install
