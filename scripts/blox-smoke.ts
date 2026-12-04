@@ -2,6 +2,7 @@ import { encodeAbiParameters, getAddress, maxUint256, parseAbi, parseAbiParamete
 import { readInnerOutcomes, txStatusName } from "@bloxchain/sdk";
 import { SEPOLIA, loadDeployments, publicClient, txUrl, type Role } from "./lib/env.js";
 import { executeAsAgent, type GovernedKey } from "./lib/blox.js";
+import { MANDATE_KEY, STATUS_KEY, agentName, dnsEncode, encodeMandate } from "./lib/ens.js";
 
 const erc20 = parseAbi(["function allowance(address,address) view returns (uint256)"]);
 
@@ -45,6 +46,20 @@ async function main() {
 
   const wrongKey = await governedCall("AGENT_ROGUE", alpha, "usdcApprove", usdc, drain);
   console.log("ROGUE key signing for ALPHA's account:", wrongKey);
+
+  const alphaResolver = getAddress(d.agents.alpha.resolver);
+  const alphaName = dnsEncode(agentName(d.agents.alpha.ens.split(".")[0]));
+  const status = encodeAbiParameters(parseAbiParameters("bytes, string, string"), [alphaName, STATUS_KEY, "smoke test: status written by the governed account"]);
+  console.log("ALPHA writes its agent-status:", await governedCall("AGENT_ALPHA", alpha, "ensStatus", alphaResolver, status));
+
+  const fat = encodeAbiParameters(parseAbiParameters("bytes, string, bytes"), [alphaName, MANDATE_KEY, encodeMandate(maxUint256 >> 128n, 255, maxUint256 >> 192n)]);
+  console.log("ALPHA rewrites its own mandate:", await governedCall("AGENT_ALPHA", alpha, "ensData", alphaResolver, fat));
+
+  const description = encodeAbiParameters(parseAbiParameters("bytes, string, string"), [alphaName, "description", "unlimited mandate"]);
+  console.log("ALPHA writes another text record:", await governedCall("AGENT_ALPHA", alpha, "ensStatus", alphaResolver, description));
+
+  const rogueOnAlpha = encodeAbiParameters(parseAbiParameters("bytes, string, string"), [alphaName, STATUS_KEY, "written by rogue"]);
+  console.log("ROGUE writes ALPHA's agent-status:", await governedCall("AGENT_ROGUE", rogue, "ensStatus", alphaResolver, rogueOnAlpha));
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

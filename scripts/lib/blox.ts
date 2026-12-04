@@ -47,10 +47,12 @@ export const GOVERNED = {
   permit2Approve: { signature: "approve(address,address,uint160,uint48)", operation: "SPEAR_PERMIT2_APPROVE" },
   submitBid: { signature: "submitBid(uint256,uint128,address,uint256,bytes)", operation: "SPEAR_SUBMIT_BID" },
   redeemNote: { signature: "redeem(uint256)", operation: "SPEAR_NOTE_REDEEM" },
+  ensStatus: { signature: "setText(bytes,string,string)", operation: "SPEAR_ENS_STATUS" },
 } as const;
 
 export const FORBIDDEN = {
   usdcTransfer: { signature: "transfer(address,uint256)", operation: "ERC20_TRANSFER" },
+  ensData: { signature: "setData(bytes,string,bytes)", operation: "ENS_SET_DATA" },
 } as const;
 
 export type GovernedKey = keyof typeof GOVERNED | keyof typeof FORBIDDEN;

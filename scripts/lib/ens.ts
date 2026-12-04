@@ -68,6 +68,8 @@ export const resolverAbi = parseAbi([
   "function setText(bytes name, string key, string value)",
   "function resolve(bytes name, bytes data) view returns (bytes)",
   "function hasRootRoles(uint256 roleBitmap, address account) view returns (bool)",
+  "function hasRoles(uint256 resource, uint256 roleBitmap, address account) view returns (bool)",
+  "function grantSetterRoles(bytes setter, address account) returns (bool)",
 ]);
 
 export const profileAbi = parseAbi([
@@ -83,6 +85,7 @@ export const erc8004Abi = parseAbi([
   "event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)",
 ]);
 
+export const keyResource = (key: string) => BigInt(keccak256(toHex(key)));
 export const labelId = (label: string) => BigInt(keccak256(toHex(label)));
 export const fleetName = (fleet = FLEET_LABEL) => `${fleet}.eth`;
 export const agentName = (label: string, fleet = FLEET_LABEL) => `${label}.${fleet}.eth`;

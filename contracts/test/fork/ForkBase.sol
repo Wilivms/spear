@@ -58,6 +58,12 @@ interface IPermissionedResolver {
     function setData(bytes calldata name, string calldata key, bytes calldata value) external;
 
     function setText(bytes calldata name, string calldata key, string calldata value) external;
+
+    function grantSetterRoles(bytes calldata setter, address account) external returns (bool);
+
+    function text(bytes32 node, string calldata key) external view returns (string memory);
+
+    function resolve(bytes calldata name, bytes calldata data) external view returns (bytes memory);
 }
 
 interface IUserRegistry is IEnsRegistryV2 {
@@ -183,5 +189,14 @@ abstract contract ForkBase is Test {
         resolver.setAddress(name, 60, abi.encodePacked(account));
         resolver.setData(name, "spear.mandate", mandate(maxNotional, maxRiskClass, expiry));
         vm.stopPrank();
+    }
+
+    function readText(IPermissionedResolver resolver, string memory label, string memory key)
+        internal
+        view
+        returns (string memory)
+    {
+        bytes memory call = abi.encodeCall(IPermissionedResolver.text, (nodeOf(label), key));
+        return abi.decode(resolver.resolve(dnsName(label), call), (string));
     }
 }

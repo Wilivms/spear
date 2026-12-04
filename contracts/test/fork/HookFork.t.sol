@@ -183,4 +183,42 @@ contract HookForkTest is ForkBase {
         vm.expectRevert(SpearValidationHook.EnsNameMismatch.selector);
         _validate(1, alpha, alpha, abi.encode(ALPHA));
     }
+
+    function _delegateStatus() internal {
+        bytes memory setter = abi.encodeCall(IPermissionedResolver.setText, (dnsName(ALPHA), "agent-status", ""));
+        vm.prank(human);
+        alphaResolver.grantSetterRoles(setter, alpha);
+    }
+
+    function test_agentWritesOnlyItsStatus() public {
+        _delegateStatus();
+        vm.prank(alpha);
+        alphaResolver.setText(dnsName(ALPHA), "agent-status", "bid 10000 USDC at max 101.00 on Capital-Protected Note");
+        assertEq(
+            readText(alphaResolver, ALPHA, "agent-status"), "bid 10000 USDC at max 101.00 on Capital-Protected Note"
+        );
+
+        bytes memory fat = mandate(type(uint128).max, 255, type(uint64).max);
+        vm.prank(alpha);
+        vm.expectRevert();
+        alphaResolver.setData(dnsName(ALPHA), "spear.mandate", fat);
+        vm.prank(alpha);
+        vm.expectRevert();
+        alphaResolver.setText(dnsName(ALPHA), "description", "unlimited mandate");
+        vm.prank(alpha);
+        vm.expectRevert();
+        alphaResolver.setAddress(dnsName(ALPHA), 60, abi.encodePacked(alpha));
+
+        _validate(1_000e6, alpha, alpha, abi.encode(ALPHA));
+        vm.expectRevert(abi.encodeWithSelector(SpearValidationHook.NotionalCapExceeded.selector, 1_000e6 + 1, 1_000e6));
+        _validate(1, alpha, alpha, abi.encode(ALPHA));
+    }
+
+    function test_agentCannotGrantItselfMore() public {
+        _delegateStatus();
+        bytes memory setter = abi.encodeCall(IPermissionedResolver.setData, (dnsName(ALPHA), "spear.mandate", ""));
+        vm.prank(alpha);
+        vm.expectRevert();
+        alphaResolver.grantSetterRoles(setter, alpha);
+    }
 }

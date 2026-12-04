@@ -4,8 +4,10 @@ import { encodeAbiParameters, getAddress, keccak256, parseAbi, parseAbiParameter
 import { DEPLOYMENTS_PATH, ROOT, SEPOLIA, loadDeployments, publicClient } from "../../scripts/lib/env.js";
 import { governedCall } from "../../scripts/blox-smoke.js";
 import { auctionState, hookAbi, oracleAbi, readMandate } from "./chain.js";
+import { STATUS_KEY } from "../../scripts/lib/ens.js";
 import { ensureAllowances, planBid, submitBid, type Product } from "./bid.js";
 import { PROFILES, type AgentProfile } from "./profiles.js";
+import { publishStatus, statusText } from "./status.js";
 import { observationTimes, price } from "./pricer.js";
 import { verify, payoffAbi, noteAbi } from "./verify.js";
 import { vote } from "./vote.js";
@@ -86,13 +88,27 @@ async function actAsAgent(profile: AgentProfile, key: string, product: any, dsl:
   ]);
   const plan = planBid({ profile, product: target, fairValue: valuation.fairValue, mandate, usedNotional, nowSeconds: now, auction: state });
   log({ agent: profile.name, product: key, step: "plan", reason: plan.action === "bid" ? `bid ${Number(plan.amount) / 1e6} USDC at max ${plan.maxPriceUsdc.toFixed(2)}${plan.ignoresMandate ? " (ignores its mandate)" : ""}` : plan.reason, plan, mandate });
-  if (plan.action !== "bid" || dryRun) return;
+  if (dryRun) return;
+  if (plan.action !== "bid") return announce(profile, account, key, statusText(key, { action: "abstain", reason: plan.reason }), log);
 
   const approvals = await ensureAllowances(profile, account, target.auction, plan.amount);
   if (approvals.length) log({ agent: profile.name, product: key, step: "approve", reason: `${approvals.length} governed approval(s)`, txs: approvals });
   const result = await submitBid(profile, account, target, plan);
   const { reason, ...details } = result;
   log({ agent: profile.name, product: key, step: "bid", ok: result.accepted, reason: result.accepted ? `accepted, bid #${result.bidId}` : `rejected: ${reason}`, ...details });
+  const text = statusText(key, { action: "bid", amountUsdc: Number(plan.amount) / 1e6, maxPriceUsdc: plan.maxPriceUsdc, accepted: result.accepted, reason });
+  await announce(profile, account, key, text, log);
+}
+
+async function announce(profile: AgentProfile, account: Address, key: string, text: string, log: ReturnType<typeof logger>["log"]) {
+  const resolver = loadDeployments().agents[profile.name].resolver;
+  if (!resolver) return;
+  try {
+    const tx = await publishStatus(profile, account, getAddress(resolver), text);
+    log({ agent: profile.name, product: key, step: "status", ok: true, reason: `${STATUS_KEY} = "${text}"`, status: text, tx });
+  } catch (error) {
+    log({ agent: profile.name, product: key, step: "status", ok: false, reason: error instanceof Error ? error.message.split("\n")[0] : String(error), status: text });
+  }
 }
 
 export async function runAgents(options: { products?: string[]; agents?: string[]; dryRun?: boolean; clock?: Clock; runId?: string } = {}) {

@@ -22,7 +22,10 @@ import {
   FLEET_ROOT_ROLES,
   MANDATE_KEY,
   OWNER_RESOLVER_ROLES,
+  ROLE_SET_TEXT,
+  STATUS_KEY,
   SUBNAME_ROLES,
+  keyResource,
   agentName,
   fleetName,
   agentRegistrationKey,
@@ -278,6 +281,20 @@ async function setRecords() {
   }
 }
 
+async function ensureStatusDelegation() {
+  const deployments = loadDeployments();
+  for (const profile of PROFILES) {
+    const agent = deployments.agents[profile.name];
+    const resolver = getAddress(agent.resolver);
+    const account = getAddress(agent.account);
+    const delegated = await publicClient.readContract({ address: resolver, abi: resolverAbi, functionName: "hasRoles", args: [keyResource(STATUS_KEY), ROLE_SET_TEXT, account] });
+    if (delegated) continue;
+    const setter = encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [dnsEncode(agentName(profile.label)), STATUS_KEY, ""] });
+    const { hash } = await send({ account: owner.account, chain: sepolia, address: resolver, abi: resolverAbi, functionName: "grantSetterRoles", args: [setter, account] });
+    console.log(`${agentName(profile.label)}: account ${account} may write "${STATUS_KEY}" only ${txUrl(hash)}`);
+  }
+}
+
 export async function setupEns() {
   const fleetRegistry = await ensureFleetRegistry();
   await ensureParentName(fleetRegistry);
@@ -287,6 +304,7 @@ export async function setupEns() {
     await ensureSubname(fleetRegistry, profile.label, resolver);
   }
   await setRecords();
+  await ensureStatusDelegation();
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

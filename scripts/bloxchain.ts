@@ -43,8 +43,12 @@ const OWNER: Role = "HUMAN_OWNER";
 const BROADCASTER: Role = "BROADCASTER";
 const KEYS = Object.keys(GOVERNED) as (keyof typeof GOVERNED)[];
 
-function targetsFor(key: keyof typeof GOVERNED, deployments: Record<string, any>): Address[] {
+function targetsFor(key: keyof typeof GOVERNED, deployments: Record<string, any>, name: string): Address[] {
   if (key === "usdcApprove") return [getAddress(SEPOLIA.mockUsdc)];
+  if (key === "ensStatus") {
+    const resolver = deployments.agents?.[name]?.resolver;
+    return resolver ? [getAddress(resolver)] : [];
+  }
   if (key === "permit2Approve") return [getAddress(SEPOLIA.permit2)];
   if (key === "redeemNote") {
     return Object.values<any>(deployments.products ?? {}).filter((p) => p.auction).map((p) => getAddress(p.note));
@@ -86,7 +90,7 @@ async function ensureGuard(name: string, blox: Address) {
     const current = supported.includes(selector.toLowerCase())
       ? (await reader.getFunctionWhitelistTargets(selector, address(OWNER))).map((t) => t.toLowerCase())
       : [];
-    for (const target of targetsFor(key, deployments)) {
+    for (const target of targetsFor(key, deployments, name)) {
       if (!current.includes(target.toLowerCase())) {
         actions.push({
           actionType: GuardConfigActionType.ADD_TARGET_TO_WHITELIST,

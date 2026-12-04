@@ -8,6 +8,9 @@ import {
   MANDATE_KEY,
   ROLE_SET_ADDRESS,
   ROLE_SET_DATA,
+  ROLE_SET_TEXT,
+  STATUS_KEY,
+  keyResource,
   agentRegistrationKey,
   decodeMandate,
   FLEET_LABEL,
@@ -77,6 +80,7 @@ async function main() {
         publicClient.readContract({ address: resolver, abi: resolverAbi, functionName: "hasRootRoles", args: [ROLE_SET_DATA | ROLE_SET_ADDRESS, who] }),
       ),
     );
+    const statusDelegated = await publicClient.readContract({ address: resolver, abi: resolverAbi, functionName: "hasRoles", args: [keyResource(STATUS_KEY), ROLE_SET_TEXT, account] });
     const ownerCanWrite = await publicClient.readContract({ address: resolver, abi: resolverAbi, functionName: "hasRootRoles", args: [ROLE_SET_DATA, owner] });
 
     const rbac = new RuntimeRBAC(publicClient, undefined, account, sepolia, owner);
@@ -96,6 +100,7 @@ async function main() {
     expect(isClone, `${name}: account is not an official Bloxchain clone`);
     expect(getAddress(bloxOwner) === owner, `${name}: Bloxchain account not owned by HUMAN_OWNER`);
     expect(!writers[0] && !writers[1], `${name}: the agent can write its own ENS records`);
+    expect(statusDelegated, `${name}: the account cannot publish ${STATUS_KEY}`);
     expect(ownerCanWrite, `${name}: HUMAN_OWNER cannot write the mandate`);
     expect(mandate !== undefined, `${name}: no mandate record`);
     expect(registration === "1", `${name}: ENSIP-25 record missing`);
@@ -110,7 +115,8 @@ async function main() {
       "cap USDC": mandate ? Number(mandate.maxNotional / 10n ** 6n) : "-",
       risk: mandate?.maxRiskClass ?? "-",
       expires: mandate ? new Date(Number(mandate.expiry) * 1000).toISOString().slice(0, 16) : "-",
-      "agent writes ENS": writers.some(Boolean),
+      "agent writes mandate": writers.some(Boolean),
+      "agent writes status": statusDelegated,
       erc8004: `#${agent.erc8004Id}`,
       auctions: bidTargets.length,
       ...Object.fromEntries(Object.entries(preflight).map(([k, v]) => [`hook ${k}`, v])),

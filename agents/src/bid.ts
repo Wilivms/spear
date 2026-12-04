@@ -61,7 +61,7 @@ export function planBid(params: {
   return { action: "bid", maxPriceQ96, maxPriceUsdc: q96ToUsdc(maxPriceQ96), amount, ignoresMandate: !profile.respectsMandate };
 }
 
-async function governed(profile: AgentProfile, account: Address, key: GovernedKey, target: Address, params: Hex) {
+export async function governed(profile: AgentProfile, account: Address, key: GovernedKey, target: Address, params: Hex) {
   const { hash, receipt, rejection } = await executeAsAgent({ blox: account, agent: profile.role, broadcaster: "BROADCASTER", target, key, executionParams: params });
   if (rejection || !receipt) throw new Error(`${key} rejected: ${rejection?.errorName ?? "no receipt"}`);
   const outcome = readInnerOutcomes(receipt, { address: account })[0];
