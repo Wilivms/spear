@@ -1,6 +1,6 @@
 {
  "network": "sepolia",
- "exportedAt": "2026-12-04T08:57:27.337Z",
+ "exportedAt": "2026-12-04T10:02:08.697Z",
  "chainId": 11155111,
  "issuer": "0xFF4Af203c81A4d0A024E7BFe87C3961Ffdb79a3e",
  "oracle": "0x13fc6507A12762984a19B168973E012a71eeA753",
@@ -17,7 +17,28 @@
    "1796380644": "474826672125"
   },
   "steps": {
-   "bids": true
+   "bids": true,
+   "closed-cpn": "7922816251426433700",
+   "closed-fin": "7922816251426433700",
+   "closed-kirc": "8081272576454962374",
+   "pool-cpn": {
+    "poolId": "0x243ffc6e6e1bb8944a4ddec93abb7fb78431a37e3ec09c05968b142fd6a3df90",
+    "positionId": "42920",
+    "liquidity": "399999999915145",
+    "usdc": "3999999999"
+   },
+   "pool-fin": {
+    "poolId": "0x67cbc8a3860291a495b35f86b75973074e73fdfa143807f636d45143f00fc517",
+    "positionId": "42921",
+    "liquidity": "399999999900002",
+    "usdc": "3999999999"
+   },
+   "pool-kirc": {
+    "poolId": "0x86d0e851813b26890b342bad39fd4e0840571043d44cbd56c6d56af4791eaffd",
+    "positionId": "42922",
+    "liquidity": "403980197480180",
+    "usdc": "4079999999"
+   }
   }
  },
  "products": {
@@ -1149,6 +1170,98 @@
    "ts": "2026-12-04T08:57:03.091Z",
    "step": "end",
    "reason": "/Users/zion/Desktop/ETHGLOBAL/spear/agents/logs/sepolia-demo-2026-12-04T08-40-24-095Z.jsonl"
+  },
+  {
+   "ts": "2026-12-04T09:52:27.895Z",
+   "product": "cpn",
+   "step": "auction-closed",
+   "reason": "1 bid(s), clearing 100.00 USDC/note, graduated true",
+   "clearingPrice": "7922816251426433700",
+   "bids": [
+    {
+     "id": "0",
+     "owner": "0x78BeBAAE52D226De07b3c911f5CB1fb4cFD59a53",
+     "maxPrice": "7922816251426433700",
+     "tokensFilled": "112000000000000000000"
+    }
+   ]
+  },
+  {
+   "ts": "2026-12-04T09:53:30.934Z",
+   "product": "fin",
+   "step": "auction-closed",
+   "reason": "1 bid(s), clearing 100.00 USDC/note, graduated true",
+   "clearingPrice": "7922816251426433700",
+   "bids": [
+    {
+     "id": "0",
+     "owner": "0x78BeBAAE52D226De07b3c911f5CB1fb4cFD59a53",
+     "maxPrice": "7922816251426433700",
+     "tokensFilled": "112000000000000000000"
+    }
+   ]
+  },
+  {
+   "ts": "2026-12-04T09:54:42.101Z",
+   "product": "kirc",
+   "step": "auction-closed",
+   "reason": "1 bid(s), clearing 102.00 USDC/note, graduated true",
+   "clearingPrice": "8081272576454962374",
+   "bids": [
+    {
+     "id": "0",
+     "owner": "0x78BeBAAE52D226De07b3c911f5CB1fb4cFD59a53",
+     "maxPrice": "8081272576454962374",
+     "tokensFilled": "80000000000000000000"
+    }
+   ]
+  },
+  {
+   "ts": "2026-12-04T09:57:01.887Z",
+   "product": "cpn",
+   "step": "pool",
+   "ok": true,
+   "reason": "Uniswap v4 pool note/USDC seeded at the clearing price, position #42920",
+   "poolId": "0x243ffc6e6e1bb8944a4ddec93abb7fb78431a37e3ec09c05968b142fd6a3df90",
+   "positionId": "42920",
+   "liquidity": "399999999915145",
+   "usdc": "3999999999"
+  },
+  {
+   "ts": "2026-12-04T09:59:37.493Z",
+   "product": "fin",
+   "step": "pool",
+   "ok": true,
+   "reason": "Uniswap v4 pool note/USDC seeded at the clearing price, position #42921",
+   "poolId": "0x67cbc8a3860291a495b35f86b75973074e73fdfa143807f636d45143f00fc517",
+   "positionId": "42921",
+   "liquidity": "399999999900002",
+   "usdc": "3999999999"
+  },
+  {
+   "ts": "2026-12-04T10:01:38.333Z",
+   "product": "kirc",
+   "step": "pool",
+   "ok": true,
+   "reason": "Uniswap v4 pool note/USDC seeded at the clearing price, position #42922",
+   "poolId": "0x86d0e851813b26890b342bad39fd4e0840571043d44cbd56c6d56af4791eaffd",
+   "positionId": "42922",
+   "liquidity": "403980197480180",
+   "usdc": "4079999999"
+  },
+  {
+   "ts": "2026-12-04T10:02:03.234Z",
+   "agent": "oracle",
+   "step": "fixing",
+   "reason": "fixing 4586.68 (91.73% of initial)",
+   "date": "1796378244",
+   "level": "458668165195",
+   "tx": "https://sepolia.etherscan.io/tx/0x1bd7f6f4a7ae448cd5ea10f2ccaba72cb1604f95a64dc875454bb395cc8c52f7"
+  },
+  {
+   "ts": "2026-12-04T10:02:03.781Z",
+   "step": "wait",
+   "reason": "observation 2026-12-04T10:17:24.000Z"
   }
  ]
 }
