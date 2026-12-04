@@ -2,19 +2,38 @@ import { spawnSync } from "node:child_process";
 import { DEPLOYMENTS_PATH, ROOT, redact } from "./env.js";
 
 const FEED = "web/public/data/feed.json";
+const TIMEOUT_MS = 60_000;
 
-const run = (cmd: string, args: string[]) => {
-  const result = spawnSync(cmd, args, { cwd: ROOT, encoding: "utf8" });
-  return { ok: result.status === 0, out: redact(`${result.stdout ?? ""}${result.stderr ?? ""}`.trim()) };
+type Log = (e: Record<string, unknown>) => void;
+
+const run = (cwd: string, cmd: string, args: string[]) => {
+  const result = spawnSync(cmd, args, { cwd, encoding: "utf8", timeout: TIMEOUT_MS, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } });
+  const out = redact(`${result.stdout ?? ""}${result.stderr ?? ""}${result.error ? ` ${result.error.message}` : ""}`.trim());
+  return { ok: result.status === 0, out, last: out.split("\n").at(-1) ?? "" };
 };
 
-export function publishFeed(label: string, log: (e: Record<string, unknown>) => void, push = DEPLOYMENTS_PATH.endsWith("sepolia.json")) {
-  const exported = run("npx", ["tsx", "scripts/export-web.ts"]);
-  if (!exported.ok) return log({ step: "publish", ok: false, reason: `export failed: ${exported.out.split("\n").at(-1)}` });
-  if (!push) return log({ step: "publish", ok: true, reason: `feed exported (${label}), not pushed: not a Sepolia run` });
-  if (run("git", ["diff", "--quiet", "--", FEED]).ok) return log({ step: "publish", ok: true, reason: `feed unchanged (${label})` });
-  const committed = run("git", ["commit", "-m", `feed: ${label}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, "--", FEED]);
-  if (!committed.ok) return log({ step: "publish", ok: false, reason: `commit failed: ${committed.out.split("\n").at(-1)}` });
-  const pushed = run("git", ["push", "-q"]);
-  log({ step: "publish", ok: pushed.ok, reason: pushed.ok ? `feed pushed (${label}), Vercel redeploys in about a minute` : `push failed: ${pushed.out.split("\n").at(-1)}` });
+export function commitAndPush(label: string, log: Log, cwd = ROOT, file = FEED) {
+  try {
+    if (!run(cwd, "git", ["diff", "--quiet", "--", file]).ok) {
+      const committed = run(cwd, "git", ["commit", "-m", `feed: ${label}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, "--", file]);
+      if (!committed.ok) return log({ step: "publish", ok: false, reason: `commit failed (${label}), will retry at the next publish: ${committed.last}` });
+    }
+    const ahead = run(cwd, "git", ["rev-list", "--count", "@{u}..HEAD"]);
+    if (ahead.ok && Number(ahead.out) === 0) return log({ step: "publish", ok: true, reason: `feed already on GitHub (${label})` });
+    const pushed = run(cwd, "git", ["push", "-q"]);
+    log({ step: "publish", ok: pushed.ok, reason: pushed.ok ? `feed pushed (${label}), Vercel redeploys in about a minute` : `push failed (${label}), the run goes on and the next publish retries: ${pushed.last}` });
+  } catch (error) {
+    log({ step: "publish", ok: false, reason: `publish failed (${label}), the run goes on: ${redact(error instanceof Error ? error.message : String(error))}` });
+  }
+}
+
+export function publishFeed(label: string, log: Log, push = DEPLOYMENTS_PATH.endsWith("sepolia.json")) {
+  try {
+    const exported = run(ROOT, "npx", ["tsx", "scripts/export-web.ts"]);
+    if (!exported.ok) return log({ step: "publish", ok: false, reason: `export failed (${label}), the run goes on: ${exported.last}` });
+    if (!push) return log({ step: "publish", ok: true, reason: `feed exported (${label}), not pushed: not a Sepolia run` });
+    commitAndPush(label, log);
+  } catch (error) {
+    log({ step: "publish", ok: false, reason: `publish failed (${label}), the run goes on: ${redact(error instanceof Error ? error.message : String(error))}` });
+  }
 }
