@@ -29,6 +29,7 @@ type PassportData = {
   payment: ReturnType<typeof decodeErc7930List>;
   accounts: Address[];
   cardUrl: string;
+  mcpUrl: string;
   card?: any;
   erc8004?: { id: string; owner: Address };
   auctions: { name: string; amount: number; tx: string }[];
@@ -38,13 +39,14 @@ async function loadPassport(name: string, feed: Feed): Promise<PassportData> {
   const where = await locate(name);
   if (!where) throw new Error(`${name} has no resolver in ENSv2 on Sepolia`);
   const { resolver, owner } = where;
-  const [account, mandateRaw, status, paymentRaw, accountsRaw, cardUrl] = await Promise.all([
+  const [account, mandateRaw, status, paymentRaw, accountsRaw, cardUrl, mcpUrl] = await Promise.all([
     readAddr(resolver, name),
     readData(resolver, name, "spear.mandate"),
     readText(resolver, name, "agent-status"),
     readData(resolver, name, "payment-preference"),
     readData(resolver, name, "accounts[11155111]"),
     readText(resolver, name, "agent-endpoint[a2a]"),
+    readText(resolver, name, "agent-endpoint[mcp]"),
   ]);
   const blox = await bloxInfo(account);
   const card = cardUrl ? await fetch(cardUrl).then((r) => (r.ok ? r.json() : undefined)).catch(() => undefined) : undefined;
@@ -68,6 +70,7 @@ async function loadPassport(name: string, feed: Feed): Promise<PassportData> {
     payment: paymentRaw.length > 2 ? decodeErc7930List(paymentRaw) : [],
     accounts: accountsRaw.length > 2 ? decodeAccounts(accountsRaw) : [],
     cardUrl,
+    mcpUrl,
     card,
     erc8004,
     auctions,
@@ -189,6 +192,10 @@ export function Passport({ feed }: { feed: Feed }) {
                 "none"
               )}
             </dd>
+          </div>
+          <div>
+            <dt>MCP server (agent-endpoint[mcp])</dt>
+            <dd>{data.mcpUrl ? <code className="live-code">{data.mcpUrl}</code> : "none"}</dd>
           </div>
           <div>
             <dt>Past auctions</dt>

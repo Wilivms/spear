@@ -1146,3 +1146,9 @@ pre {
     flex-direction: column;
   }
 }
+
+.live-code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.85em;
+  word-break: break-all;
+}

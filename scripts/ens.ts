@@ -81,7 +81,8 @@ const AGENT_ROLES: Record<string, Role> = { alpha: "AGENT_ALPHA", beta: "AGENT_B
 const signerOf = (name: string) => account(AGENT_ROLES[name]);
 const RAW_BASE = "https://raw.githubusercontent.com/Wilivms/spear/main/";
 const SITE = process.env.SPEAR_SITE ?? "https://spear-blush.vercel.app";
-const cardUrl = (label: string) => `${SITE}/agents/${label}.json`;
+const cardUrl = (label: string) => `${SITE}/agents/${label}/.well-known/agent-card.json`;
+const mcpUrl = (label: string) => `${SITE}/api/agents/${label}/mcp`;
 
 const usdcAbi = parseAbi([
   "function mint(address to, uint256 amount)",
@@ -236,48 +237,6 @@ async function ensureErc8004(name: string, label: string): Promise<bigint> {
   return agentId;
 }
 
-function writeAgentCard(label: string, account: Address, agentKey: Address, profile: (typeof PROFILES)[number], expiry: bigint, agentId: bigint) {
-  const dir = resolve(ROOT, "web", "public", "agents");
-  mkdirSync(dir, { recursive: true });
-  const ens = agentName(label);
-  const card = {
-    protocolVersion: "0.3.0",
-    name: ens,
-    description: `S.P.E.A.R. bidding agent. ${profile.style} Identity, mandate and status live in ENS; its key can only act through a Bloxchain governed account.`,
-    url: `${SITE}/live?agent=${label}`,
-    version: "1.0.0",
-    provider: { organization: "S.P.E.A.R.", url: SITE },
-    documentationUrl: "https://github.com/Wilivms/spear",
-    capabilities: { streaming: false, pushNotifications: false },
-    defaultInputModes: ["application/json"],
-    defaultOutputModes: ["text/plain"],
-    skills: [
-      {
-        id: "bid-structured-notes",
-        name: "Bid on structured-note auctions",
-        description: `Reads a term sheet, prices it with a deterministic Monte Carlo engine and bids in Uniswap CCA auctions within its ENS mandate: ${profile.maxNotional / 10n ** 6n} USDC per product, risk class <= ${profile.maxRiskClass}, until ${new Date(Number(expiry) * 1000).toISOString()}.`,
-        tags: ["structured-products", "uniswap-cca", "ens-mandate"],
-      },
-      {
-        id: "publish-status",
-        name: "Publish its last decision",
-        description: `Writes its last bid decision to the ENS text record ${STATUS_KEY} of ${ens}, the only record it is allowed to write.`,
-        tags: ["ens", "status"],
-      },
-    ],
-    ens: {
-      name: ens,
-      principal: ownerAddress,
-      governedAccount: `eip155:${sepolia.id}:${account}`,
-      signingKey: `eip155:${sepolia.id}:${agentKey}`,
-      mandateRecord: MANDATE_KEY,
-      statusRecord: STATUS_KEY,
-      erc8004: `eip155:${sepolia.id}:${ERC8004_REGISTRY}#${agentId}`,
-    },
-  };
-  writeFileSync(resolve(dir, `${label}.json`), JSON.stringify(card, null, 2) + "\n");
-}
-
 function writeRegistrationFile(name: string, label: string, account: Address, agentId: bigint, style: string) {
   const dir = resolve(ROOT, "agents", "registration");
   mkdirSync(dir, { recursive: true });
@@ -289,6 +248,7 @@ function writeRegistrationFile(name: string, label: string, account: Address, ag
     services: [
       { name: "ENS", endpoint: `${agentName(label)}`, version: "v2" },
       { name: "A2A", endpoint: cardUrl(label), version: "0.3.0" },
+      { name: "MCP", endpoint: mcpUrl(label), version: "2025-11-25" },
       { name: "agentWallet", endpoint: `eip155:${sepolia.id}:${account}` },
     ],
     registrations: [{ agentId: Number(agentId), agentRegistry: `eip155:${sepolia.id}:${ERC8004_REGISTRY}` }],
@@ -326,7 +286,6 @@ async function setRecords() {
     const resolver = getAddress(agent.resolver);
     const name = dnsEncode(agentName(profile.label));
     const agentKey = getAddress(agent.agentKey);
-    writeAgentCard(profile.label, account, agentKey, profile, expiry, agentId);
     const proofExpiry = now + PROOF_DAYS * 86_400n;
     const signer = signerOf(profile.name);
     const consent = await signer.signTypedData({
@@ -341,6 +300,7 @@ async function setRecords() {
       encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [name, "description", `S.P.E.A.R. bidding agent. ${profile.style}`] }),
       encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [name, "agent-context", agentContext(profile.label, account, profile, expiry, agentId)] }),
       encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [name, "agent-endpoint[a2a]", cardUrl(profile.label)] }),
+      encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [name, "agent-endpoint[mcp]", mcpUrl(profile.label)] }),
       encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [name, agentRegistrationKey(sepolia.id, ERC8004_REGISTRY, agentId), "1"] }),
       encodeFunctionData({ abi: resolverAbi, functionName: "setData", args: [name, PAYMENT_PREFERENCE_KEY, paymentPreference(sepolia.id, [getAddress(SEPOLIA.mockUsdc)])] }),
       encodeFunctionData({ abi: resolverAbi, functionName: "setData", args: [name, accountsKey(sepolia.id), encodeAccounts([agentKey, account])] }),
