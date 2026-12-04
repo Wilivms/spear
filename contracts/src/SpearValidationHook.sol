@@ -4,7 +4,7 @@ pragma solidity ^0.8.26;
 import {ValidationHookIntrospection} from
     "continuous-clearing-auction/periphery/validationHooks/ValidationHookIntrospection.sol";
 import {IEnsRegistryV2, IEnsExtendedResolver, IEnsProfiles} from "./interfaces/IEnsV2.sol";
-import {IBasicFactory} from "./interfaces/IBasicFactory.sol";
+import {IBasicFactory, IBloxOwner} from "./interfaces/IBasicFactory.sol";
 
 contract SpearValidationHook is ValidationHookIntrospection {
     struct Mandate {
@@ -34,6 +34,7 @@ contract SpearValidationHook is ValidationHookIntrospection {
     error NotBloxchainAccount();
     error MissingEnsLabel();
     error EnsNameMismatch();
+    error PrincipalMismatch();
     error NoMandate();
     error MandateExpired(uint64 expiry);
     error RiskClassTooHigh(uint8 productRiskClass, uint8 maxRiskClass);
@@ -73,6 +74,9 @@ contract SpearValidationHook is ValidationHookIntrospection {
         IEnsExtendedResolver resolver = IEnsExtendedResolver(ethRegistry.getResolver(label));
         if (address(resolver) == address(0) || bytes(label).length == 0 || bytes(label).length > 255) {
             revert EnsNameMismatch();
+        }
+        if (ethRegistry.getOwner(uint256(keccak256(bytes(label)))) != IBloxOwner(sender).owner()) {
+            revert PrincipalMismatch();
         }
         bytes memory name = dnsEncode(label);
         bytes32 node = nodeOf(label);

@@ -33,6 +33,7 @@ contract HookForkTest is ForkBase {
         assertEq(ETH_REGISTRY.getResolver(ALPHA), address(alphaResolver));
         assertEq(hook.nodeOf(ALPHA), nodeOf(ALPHA));
         assertEq(hook.dnsEncode(ALPHA), dnsName(ALPHA));
+        assertEq(ETH_REGISTRY.getOwner(uint256(keccak256(bytes(ALPHA)))), human);
     }
 
     function test_supportsInterface() public view {
@@ -124,6 +125,32 @@ contract HookForkTest is ForkBase {
         vm.warp(expiry + 1);
         vm.expectRevert(abi.encodeWithSelector(SpearValidationHook.MandateExpired.selector, expiry));
         _validate(1, alpha, alpha, abi.encode(ALPHA));
+    }
+
+    function test_agentCannotEditItsOwnMandate() public {
+        bytes memory fat = mandate(type(uint128).max, 255, type(uint64).max);
+        vm.prank(alpha);
+        vm.expectRevert();
+        alphaResolver.setData(dnsName(ALPHA), "spear.mandate", fat);
+        vm.prank(makeAddr("agent-key"));
+        vm.expectRevert();
+        alphaResolver.setData(dnsName(ALPHA), "spear.mandate", fat);
+        vm.prank(alpha);
+        vm.expectRevert();
+        alphaResolver.setAddress(dnsName(ALPHA), 60, abi.encodePacked(alpha));
+        _validate(1_000e6, alpha, alpha, abi.encode(ALPHA));
+        vm.expectRevert(abi.encodeWithSelector(SpearValidationHook.NotionalCapExceeded.selector, 1_000e6 + 1, 1_000e6));
+        _validate(1, alpha, alpha, abi.encode(ALPHA));
+    }
+
+    function test_revert_nameOwnedBySomeoneElse() public {
+        address stranger = makeAddr("stranger");
+        vm.prank(stranger);
+        address strangerAccount = BLOX_FACTORY.cloneBlox(stranger, broadcaster, stranger, 1 days);
+        vm.prank(human);
+        alphaResolver.setAddress(dnsName(ALPHA), 60, abi.encodePacked(strangerAccount));
+        vm.expectRevert(SpearValidationHook.PrincipalMismatch.selector);
+        _validate(1, strangerAccount, strangerAccount, abi.encode(ALPHA));
     }
 
     function test_humanRevokesAgentByChangingAddr() public {

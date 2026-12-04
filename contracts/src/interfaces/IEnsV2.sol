@@ -3,6 +3,8 @@ pragma solidity ^0.8.26;
 
 interface IEnsRegistryV2 {
     function getResolver(string calldata label) external view returns (address);
+
+    function getOwner(uint256 anyId) external view returns (address);
 }
 
 interface IEnsExtendedResolver {

@@ -8,3 +8,7 @@ interface IBasicFactory {
         external
         returns (address cloneAddress);
 }
+
+interface IBloxOwner {
+    function owner() external view returns (address);
+}
