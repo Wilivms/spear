@@ -13,6 +13,7 @@ import { simulatePath } from "./lib/fixings.js";
 import { q96ToUsdc } from "../agents/src/bid.js";
 
 const BLOCK_SECONDS = 12;
+const MAX_UINT64 = (1n << 64n) - 1n;
 const ESCROW_PER_NOTE_USDC: Record<string, bigint> = { cpn: 200n, fin: 135n, kirc: 110n };
 
 const usdcAbi = parseAbi(["function mint(address to, uint256 amount)", "function approve(address spender, uint256 amount) returns (bool)", "function allowance(address owner, address spender) view returns (uint256)", "function balanceOf(address owner) view returns (uint256)"]);
@@ -96,7 +97,28 @@ async function fundEscrow(key: string, note: Address, log: (e: Record<string, un
   log({ agent: "issuer", product: key, step: "escrow", reason: `escrow funded to ${Number(target) / 1e6} USDC (${ESCROW_PER_NOTE_USDC[key]} per note)`, tx: txUrl(hash) });
 }
 
-async function closeAuction(key: string, auction: Address, log: (e: Record<string, unknown>) => void) {
+async function exitHints(read: (functionName: string, args?: unknown[]) => Promise<any>, bid: any): Promise<[bigint, bigint]> {
+  const maxPrice = BigInt(bid.maxPrice);
+  let block = BigInt(await read("lastCheckpointedBlock"));
+  let checkpoint = await read("checkpoints", [block]);
+  while (BigInt(checkpoint.clearingPrice) >= maxPrice && BigInt(checkpoint.prev) !== 0n) {
+    block = BigInt(checkpoint.prev);
+    checkpoint = await read("checkpoints", [block]);
+  }
+  let outbid = 0n;
+  let cursor = BigInt(checkpoint.next);
+  while (cursor !== 0n && cursor !== MAX_UINT64) {
+    const next = await read("checkpoints", [cursor]);
+    if (BigInt(next.clearingPrice) > maxPrice) {
+      outbid = cursor;
+      break;
+    }
+    cursor = BigInt(next.next);
+  }
+  return [block, outbid];
+}
+
+export async function closeAuction(key: string, auction: Address, log: (e: Record<string, unknown>) => void) {
   const read = (functionName: string, args: unknown[] = []) => publicClient.readContract({ address: auction, abi: auctionAbi, functionName, args } as any) as Promise<any>;
   await sendAs("DEPLOYER", { address: auction, abi: auctionAbi, functionName: "checkpoint" }).catch(() => undefined);
   const [clearingPrice, graduated, nextBidId] = await Promise.all([read("clearingPrice"), read("isGraduated"), read("nextBidId")]);
@@ -104,7 +126,11 @@ async function closeAuction(key: string, auction: Address, log: (e: Record<strin
   for (let id = 0n; id < BigInt(nextBidId); id++) {
     let bid = await read("bids", [id]);
     if (BigInt(bid.exitedBlock) === 0n) {
-      await sendAs("DEPLOYER", { address: auction, abi: auctionAbi, functionName: "exitBid", args: [id] }).catch((e) =>
+      const request =
+        BigInt(bid.maxPrice) > BigInt(clearingPrice) || !graduated
+          ? { functionName: "exitBid", args: [id] }
+          : { functionName: "exitPartiallyFilledBid", args: [id, ...(await exitHints(read, bid))] };
+      await sendAs("DEPLOYER", { address: auction, abi: auctionAbi, ...request }).catch((e) =>
         log({ product: key, step: "exit", ok: false, reason: `bid ${id}: ${String(e.shortMessage ?? e.message).split("\n")[0]}` }),
       );
       bid = await read("bids", [id]);
@@ -221,7 +247,9 @@ async function main() {
   log({ step: "done", reason: "demo cycle complete: issue, auction, bids, fixings, settlement, redemption" });
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message.split("\n").slice(0, 3).join("\n") : error);
-  process.exit(1);
-});
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message.split("\n").slice(0, 3).join("\n") : error);
+    process.exit(1);
+  });
+}
