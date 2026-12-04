@@ -35,7 +35,8 @@ const arg = (name: string, fallback: number) => Number(process.argv.find((a) => 
 const flag = (name: string) => process.argv.includes(`--${name}`);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function waitFor(label: string, ready: () => Promise<boolean>, log: (e: Record<string, unknown>) => void) {
+async function waitFor(label: string, check: () => Promise<boolean>, log: (e: Record<string, unknown>) => void) {
+  const ready = () => check().catch(() => false);
   if (await ready()) return;
   log({ step: "wait", reason: label });
   while (!(await ready())) await sleep(15_000);
