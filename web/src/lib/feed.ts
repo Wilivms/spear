@@ -93,3 +93,34 @@ export const pct = (value: number, reference: number) => {
   const gap = (value / reference - 1) * 100;
   return `${gap >= 0 ? "+" : "−"}${Math.abs(gap).toFixed(1)}%`;
 };
+
+export type Outcome = {
+  fixings: { date: number; ratio: number }[];
+  event?: { label: string; ratio: number; index: number };
+  final?: number;
+  paid?: number;
+  settleTx?: string;
+};
+
+const BARRIERS: Partial<Record<ProductKey, { label: string; hit: (ratio: number) => boolean }>> = {
+  fin: { label: "knocked out", hit: (r) => r >= 1.3 },
+  kirc: { label: "knocked in", hit: (r) => r <= 0.6 },
+};
+
+export function outcome(feed: Feed, key: ProductKey): Outcome {
+  const product = feed.products[key];
+  const initial = Number(feed.initialLevel);
+  const posted = new Map(feed.events.filter((e) => e.step === "fixing").map((e) => [Number(e.date), Number(e.level)]));
+  const dates = [...new Set((product?.observationDates ?? []).map(Number))].sort((a, b) => a - b);
+  const fixings = dates.filter((d) => posted.has(d)).map((date) => ({ date, ratio: posted.get(date)! / initial }));
+  const barrier = BARRIERS[key];
+  const index = barrier ? fixings.findIndex((f) => barrier.hit(f.ratio)) : -1;
+  const settle = feed.events.find((e) => e.step === "settle" && e.product === key);
+  return {
+    fixings,
+    event: barrier && index >= 0 ? { label: barrier.label, ratio: fixings[index].ratio, index } : undefined,
+    final: fixings.length === dates.length && fixings.length ? fixings.at(-1)!.ratio : undefined,
+    paid: settle ? Number(settle.paid) / 1e6 : undefined,
+    settleTx: settle ? txHash(settle) : undefined,
+  };
+}

@@ -431,6 +431,58 @@ html:not(.has-cursor) .cursor {
   color: var(--ash);
 }
 
+.plot-fixing {
+  position: absolute;
+  bottom: 8%;
+  width: 1px;
+  height: 6%;
+  background: var(--ash);
+}
+
+.plot-fixing.is-event {
+  height: 84%;
+  background: var(--accent);
+  opacity: 0.8;
+}
+
+.plot-fixing-label {
+  position: absolute;
+  bottom: -18px;
+  left: 0;
+  transform: translateX(-50%);
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  color: var(--ash);
+  white-space: nowrap;
+}
+
+.plot-fixing.is-event .plot-fixing-label {
+  bottom: auto;
+  top: -16px;
+  color: var(--accent);
+}
+
+.plot-settle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent);
+  transform: translate(-50%, -50%);
+}
+
+.plot-settle-label {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  color: var(--bone);
+  white-space: nowrap;
+}
+
 .progress {
   display: flex;
   align-items: center;

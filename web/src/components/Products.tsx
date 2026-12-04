@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { Address } from "viem";
-import { ACCENT, PRODUCT_NAME, PRODUCT_ORDER, etherscan, fairValues, pct, short, type Feed, type ProductKey } from "@/lib/feed";
+import { ACCENT, PRODUCT_NAME, PRODUCT_ORDER, etherscan, fairValues, outcome, pct, short, type Feed, type ProductKey } from "@/lib/feed";
 import { PAYOFFS } from "@/lib/payoff";
 import { fieldSize, setScene } from "@/lib/field";
 import { payoff, payoffAxes } from "@/lib/shapes";
@@ -82,6 +82,7 @@ export function Products({ feed, feedFailed }: { feed: Feed | null; feedFailed: 
 
   const activeKey = PRODUCT_ORDER[active];
   const spec = PAYOFFS[activeKey];
+  const result = feed ? outcome(feed, activeKey) : undefined;
 
   return (
     <section className="products" aria-label="The three notes">
@@ -147,6 +148,22 @@ export function Products({ feed, feedFailed }: { feed: Feed | null; feedFailed: 
             </span>
           ))}
           {spec.hitLabel && <span className="plot-legend">dashed: {spec.hitLabel}</span>}
+          {result?.fixings.map((f, i) => (
+            <span key={f.date} className={`plot-fixing ${result.event?.index === i ? "is-event" : ""}`} style={{ left: `${toX(f.ratio) * 100}%` }} title={`fixing ${i + 1}: ${(f.ratio * 100).toFixed(1)}%`}>
+              <span className="plot-fixing-label">{result.event?.index === i ? `${result.event.label} · ${(f.ratio * 100).toFixed(0)}%` : `${(f.ratio * 100).toFixed(0)}%`}</span>
+            </span>
+          ))}
+          {result?.final !== undefined && result.paid !== undefined && (
+            <a
+              className="plot-settle"
+              style={{ left: `${toX(result.final) * 100}%`, top: `${toY(result.paid) * 100}%` }}
+              href={result.settleTx ? etherscan("tx", result.settleTx) : undefined}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <span className="plot-settle-label">settled {result.paid.toFixed(2)} USDC/note</span>
+            </a>
+          )}
           <span className="plot-axis plot-axis-x">final level / initial</span>
           <span className="plot-axis plot-axis-y">USDC per note</span>
         </div>
