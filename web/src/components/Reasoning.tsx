@@ -1,6 +1,6 @@
 "use client";
 
-import { ACCENT, PRODUCT_ORDER, type Feed, type FeedEvent } from "@/lib/feed";
+import { ACCENT, PRODUCT_ORDER, productName, type Feed, type FeedEvent } from "@/lib/feed";
 
 type Translation = { provider: string; model: string; ms: number; dsl?: unknown; error?: string };
 
@@ -27,7 +27,7 @@ export function Reasoning({ feed }: { feed: Feed | null }) {
         const translations = (translate?.translations as Translation[] | undefined) ?? [];
         return (
           <article key={key} className="decision" style={{ "--accent": ACCENT[key] } as React.CSSProperties}>
-            <h3 className="decision-name">{product.name}</h3>
+            <h3 className="decision-name">{productName(key)}</h3>
             <div className="decision-grid">
               <div className="decision-block">
                 <h4>Translation vote</h4>

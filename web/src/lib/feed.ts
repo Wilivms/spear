@@ -44,6 +44,14 @@ export type Feed = {
 export const PRODUCT_ORDER = ["cpn", "kirc", "fin"] as const;
 export type ProductKey = (typeof PRODUCT_ORDER)[number];
 
+export const PRODUCT_NAME: Record<ProductKey, string> = {
+  cpn: "Capital-Protected Note",
+  kirc: "Knock-In Reverse Convertible",
+  fin: "Shark-Fin Note",
+};
+
+export const productName = (key: string) => PRODUCT_NAME[key as ProductKey] ?? key;
+
 export const ACCENT: Record<ProductKey, string> = {
   cpn: "#C9A36A",
   kirc: "#D9534A",

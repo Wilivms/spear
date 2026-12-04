@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { Address } from "viem";
-import { ACCENT, PRODUCT_ORDER, etherscan, short, type Feed, type ProductKey } from "@/lib/feed";
+import { ACCENT, PRODUCT_NAME, PRODUCT_ORDER, etherscan, short, type Feed, type ProductKey } from "@/lib/feed";
 import { PAYOFFS } from "@/lib/payoff";
 import { fieldSize, setScene } from "@/lib/field";
 import { payoff, payoffAxes } from "@/lib/shapes";
@@ -74,7 +74,7 @@ export function Products({ feed, feedFailed }: { feed: Feed | null; feedFailed: 
               style={{ "--accent": ACCENT[key] } as React.CSSProperties}
             >
               <span className="product-index">{String(index + 1).padStart(2, "0")}</span>
-              <h2 className="product-name">{product?.name ?? PAYOFFS[key].key}</h2>
+              <h2 className="product-name">{PRODUCT_NAME[key]}</h2>
               <ul className="product-summary">
                 {PAYOFFS[key].summary.map((line) => (
                   <li key={line}>{line}</li>

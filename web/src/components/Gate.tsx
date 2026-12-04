@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { etherscan, txHash, type Feed, type FeedEvent } from "@/lib/feed";
+import { etherscan, productName, txHash, type Feed, type FeedEvent } from "@/lib/feed";
 import { setScene } from "@/lib/field";
 
 type Row = { agent: string; ens: string; product: string; amount?: number; price?: number; ok: boolean; reason: string; tx?: string; kind: "bid" | "abstain" | "transfer" };
@@ -88,8 +88,8 @@ export function Gate({ feed }: { feed: Feed | null }) {
                 {row.kind === "transfer"
                   ? "tries to send USDC to an outside address"
                   : row.kind === "abstain"
-                    ? `${row.product}`
-                    : `${row.product}, ${row.amount?.toLocaleString("en-US") ?? "?"} USDC at ≤ ${row.price?.toFixed(2) ?? "?"}`}
+                    ? productName(row.product)
+                    : `${productName(row.product)}, ${row.amount?.toLocaleString("en-US") ?? "?"} USDC at ≤ ${row.price?.toFixed(2) ?? "?"}`}
               </span>
               <span className="feed-why">{row.reason}</span>
               {row.tx && (
