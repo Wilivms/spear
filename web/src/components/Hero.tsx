@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Link from "next/link";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { fieldSize, setScene } from "@/lib/field";
 import { spear } from "@/lib/shapes";
@@ -42,6 +43,7 @@ export function Hero() {
             </span>
           ))}
         </p>
+        <Link className="hero-live" href="/live">Try to bid · watch the auction live →</Link>
         <p className="hero-sub">An onchain auction where only verified, mandated agents may bid.</p>
       </div>
       <div ref={anchor} className="hero-visual" aria-hidden="true" />

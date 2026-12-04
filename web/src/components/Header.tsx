@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import type { Feed } from "@/lib/feed";
 import { client } from "@/lib/chain";
 
@@ -60,15 +61,18 @@ export function Header({ feed, feedFailed }: { feed: Feed | null; feedFailed: bo
   return (
     <header className="header">
       <a className="wordmark" href="#top">S.P.E.A.R.</a>
-      <div className="countdown" aria-live="polite">
-        <span className="countdown-label">{feedFailed ? "deployment data unavailable" : chainFailed && !target ? "could not read Sepolia" : (target?.label ?? "reading Sepolia")}</span>
-        {digits && (
-          <span className="countdown-digits">
-            {digits.map((d, i) => (
-              <span key={i} className="digit-box">{d}</span>
-            ))}
-          </span>
-        )}
+      <div className="header-right">
+        <div className="countdown" aria-live="polite">
+          <span className="countdown-label">{feedFailed ? "deployment data unavailable" : chainFailed && !target ? "could not read Sepolia" : (target?.label ?? "reading Sepolia")}</span>
+          {digits && (
+            <span className="countdown-digits">
+              {digits.map((d, i) => (
+                <span key={i} className="digit-box">{d}</span>
+              ))}
+            </span>
+          )}
+        </div>
+        <Link className="header-live" href="/live">Live auction →</Link>
       </div>
     </header>
   );

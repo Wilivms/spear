@@ -111,6 +111,46 @@ html:not(.has-cursor) .cursor {
   text-decoration: none;
 }
 
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.header-live {
+  font-family: var(--font-mono), monospace;
+  font-size: 12px;
+  color: var(--bone);
+  text-decoration: none;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 2px;
+}
+
+.hero-live {
+  display: inline-block;
+  margin-top: 28px;
+  padding: 12px 20px;
+  border: 1px solid var(--bone);
+  border-radius: 2px;
+  font-family: var(--font-mono), monospace;
+  font-size: 13px;
+  color: var(--bone);
+  text-decoration: none;
+  transition: background 0.3s var(--ease), color 0.3s var(--ease);
+  animation: fade 1.2s 0.5s var(--ease) both;
+}
+
+.hero-live:hover {
+  background: var(--bone);
+  color: var(--black);
+}
+
+@media (max-width: 640px) {
+  .header-right .countdown-label {
+    display: none;
+  }
+}
+
 .countdown {
   display: flex;
   align-items: center;
