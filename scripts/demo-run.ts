@@ -54,7 +54,7 @@ function setDemo(update: (demo: Record<string, any>) => void) {
 }
 
 async function deployStep(log: (e: Record<string, unknown>) => void) {
-  const startDelay = arg("start-delay", 10);
+  const startDelay = arg("start-delay", 90);
   const auctionBlocks = arg("auction-blocks", 100);
   const gap = arg("gap", 300);
   const spacing = arg("spacing", 600);
@@ -198,8 +198,7 @@ async function main() {
   if (!steps().bids) {
     await topUpAgents(products.length, log);
     const start = products.reduce((m, [, p]) => (BigInt(p.auctionStartBlock) > m ? BigInt(p.auctionStartBlock) : m), 0n);
-    await waitFor(`auctions start at block ${start}`, blockAtLeast(start), log);
-    await runAgents({ runId });
+    await runAgents({ runId, untilOpen: () => waitFor(`auctions open at block ${start}`, blockAtLeast(start), log) });
     mark("bids");
   }
 
