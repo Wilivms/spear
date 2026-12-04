@@ -58,9 +58,9 @@ Addresses and interfaces: see `docs/feasibility.md`. Auction currency = ENS **Mo
 - [x] `scripts/check.ts`: reads everything back onchain and prints a table (name → account → isClone → mandate).
 
 ## Phase 3 — Auctions
-- [ ] Validate auction creation on fork (factory v2.1.0, hook bound, fund, `onTokensReceived`). A test auction on Sepolia is fine but must use **dedicated hooks** (a hook binds to one auction only).
-- [ ] **Do not create the demo auctions before the agents (Phase 4) work**, or they end with no bids.
-- [ ] Check the Liquidity Launcher / `AdvancedLBPStrategyFactory` path for creating the v4 pool at the end. If it works on Sepolia, use it; if not, document why and create the v4 pool directly after the auction.
+- [x] Validate auction creation on fork (factory v2.1.0, hook bound, fund, `onTokensReceived`). A test auction on Sepolia is fine but must use **dedicated hooks** (a hook binds to one auction only).
+- [x] **Do not create the demo auctions before the agents (Phase 4) work**, or they end with no bids.
+- [x] Check the Liquidity Launcher / `AdvancedLBPStrategyFactory` path for creating the v4 pool at the end. If it works on Sepolia, use it; if not, document why and create the v4 pool directly after the auction. Result: not usable on Sepolia. The only deployed LBP factory (v2.0.0, deprecated) calls `initializeDistribution` on its initializer factory, while the CCA v2.1.0 factory exposes `create` (checked in both bytecodes); v3 `LBPStrategy` has no Sepolia deployment. The pool is created directly with `src/libraries/V4PoolSeeder.sol` (PositionManager `initializePool` at the clearing price + full-range `MINT_POSITION`/`SETTLE_PAIR`), tested in `AuctionFork.t.sol`.
 
 ## Phase 4 — Agents (TS)
 - [ ] `agents/src/translate.ts`: LLM (Claude by default) turns the term sheet markdown into a payoff DSL validated with zod (observations, barriers, coupons, caps, rebates, protection).

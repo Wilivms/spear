@@ -26,7 +26,7 @@ interface IValidationHook {
 | AdvancedLBPStrategyFactory | `0xdC3553B7Cea1ad3DAB35cBE9d40728C4198BCBb6` |
 | Permit2 | `0x000000000022D473030F116dDEE9F6B43aC78BA3` |
 
-Still to check: auction → v4 pool through the Liquidity Launcher / `AdvancedLBPStrategyFactory`.
+Auction → v4 pool (checked Dec 4): the Liquidity Launcher path does not work with CCA v2.1.0 on Sepolia (v2.0.0 LBP factory calls `initializeDistribution`, the v2.1.0 CCA factory only has `create`; v3 LBPStrategy not deployed). v4 PoolManager `0xE03A1074c86CFeDd5C142C4F04F1a1536e203543` and PositionManager `0x429ba70129df741B2Ca2a85BC3A2a3328e5c09b4` are live; the pool is seeded directly at the clearing price.
 
 ## 2. ENSv2 on Sepolia ✅
 

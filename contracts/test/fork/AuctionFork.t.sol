@@ -15,6 +15,15 @@ import {SpearValidationHook} from "../../src/SpearValidationHook.sol";
 import {SpearOracle} from "../../src/SpearOracle.sol";
 import {SpearNote} from "../../src/SpearNote.sol";
 import {CapitalProtectedNote} from "../../src/payoffs/CapitalProtectedNote.sol";
+import {V4PoolSeeder} from "../../src/libraries/V4PoolSeeder.sol";
+import {IPoolManager} from "v4-core/src/interfaces/IPoolManager.sol";
+import {StateLibrary} from "v4-core/src/libraries/StateLibrary.sol";
+import {PoolKey} from "v4-core/src/types/PoolKey.sol";
+import {PoolId, PoolIdLibrary} from "v4-core/src/types/PoolId.sol";
+
+interface IERC721Owner {
+    function ownerOf(uint256 tokenId) external view returns (address);
+}
 
 interface IPermit2Allowance {
     function approve(address token, address spender, uint160 amount, uint48 expiration) external;
@@ -153,6 +162,29 @@ contract AuctionForkTest is ForkBase {
         vm.stopPrank();
         assertApproxEqRel(USDC.balanceOf(human) - usdcBefore, spentAlpha + (20_000e6 - USDC.balanceOf(beta)), 0.001e18);
         assertApproxEqAbs(note.balanceOf(human), SUPPLY - alphaNotes - betaNotes, 10);
+
+        _seedPoolAtClearingPrice();
+    }
+
+    function _seedPoolAtClearingPrice() internal {
+        uint256 clearing = auction.clearingPrice();
+        uint256 notes = 50e18;
+        uint256 usdc = notes * clearing >> 96;
+        USDC.mint(human, usdc);
+        vm.startPrank(human);
+        (PoolKey memory key, uint256 tokenId, uint128 liquidity) = V4PoolSeeder.seed(
+            V4PoolSeeder.Seed(address(note), address(USDC), clearing, notes, usdc, human)
+        );
+        vm.stopPrank();
+
+        PoolId id = PoolIdLibrary.toId(key);
+        IPoolManager manager = IPoolManager(V4PoolSeeder.POOL_MANAGER);
+        (uint160 sqrtPrice,,,) = StateLibrary.getSlot0(manager, id);
+        assertEq(sqrtPrice, V4PoolSeeder.sqrtPriceX96(address(note), address(USDC), clearing));
+        assertEq(StateLibrary.getLiquidity(manager, id), liquidity);
+        assertGt(liquidity, 0);
+        assertEq(IERC721Owner(V4PoolSeeder.POSITION_MANAGER).ownerOf(tokenId), human);
+        assertApproxEqRel(note.balanceOf(V4PoolSeeder.POOL_MANAGER), notes, 0.01e18);
     }
 
     function test_timeTravel_bidsRejectedAfterEnd() public {

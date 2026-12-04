@@ -19,6 +19,7 @@ remappings = [
   "blocknumberish/=lib/continuous-clearing-auction/lib/blocknumberish/",
   "v4-periphery/=lib/continuous-clearing-auction/lib/v4-periphery/",
   "v4-core/=lib/continuous-clearing-auction/lib/v4-periphery/lib/v4-core/",
+  "@uniswap/v4-core/=lib/continuous-clearing-auction/lib/v4-periphery/lib/v4-core/",
 ]
 
 [rpc_endpoints]
