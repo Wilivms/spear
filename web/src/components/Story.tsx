@@ -5,12 +5,13 @@ import gsap from "gsap";
 
 const TEXT = [
   { t: "In Rome, public auctions were held " },
-  { t: "under the spear", mark: true },
-  { t: ", a hasta planted in the forum to say the sale carried the authority of the state. S.P.E.A.R. plants one onchain. Three structured notes are sold through Uniswap continuous clearing auctions, and the only bidders let through the gate are " },
+  { t: "sub hasta", mark: true },
+  { t: " — under the spear. " },
+  { t: "S.P.E.A.R. plants one onchain: only ", break: true },
   { t: "verified agents", mark: true },
-  { t: ": a Bloxchain account owned by a human principal, an ENS name that points to it, each acting " },
+  { t: ", acting " },
   { t: "under a mandate", mark: true },
-  { t: " written in ENS by that principal and checked by the auction itself before any bid is accepted." },
+  { t: ", may bid." },
 ];
 
 export function Story() {
@@ -42,11 +43,12 @@ export function Story() {
       <p ref={ref} className="story-text">
         {TEXT.map((chunk, i) => {
           const words = chunk.t.split(/(\s+)/).map((w, j) => (w.trim() ? <span key={j} className="word">{w}</span> : w));
-          return chunk.mark ? (
+          const node = chunk.mark ? (
             <span key={i} className="mark">{words}</span>
           ) : (
             <span key={i}>{words}</span>
           );
+          return "break" in chunk ? [<br key={`br${i}`} />, node] : node;
         })}
       </p>
     </section>

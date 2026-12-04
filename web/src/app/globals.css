@@ -227,11 +227,17 @@ html:not(.has-cursor) .cursor {
 }
 
 .story-text {
-  max-width: 26ch;
-  font-size: clamp(30px, 4.6vw, 72px);
-  line-height: 1.08;
+  max-width: 30ch;
+  font-size: clamp(24px, 3.2vw, 48px);
+  line-height: 1.14;
   letter-spacing: -0.03em;
   font-weight: 600;
+}
+
+.story-text br {
+  display: block;
+  content: "";
+  margin-top: 0.6em;
 }
 
 .story-text .word {
