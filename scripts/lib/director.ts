@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { getAddress, parseAbi, type Address, type Hex } from "viem";
-import { publicClient } from "./env.js";
+import { publicClient, redact } from "./env.js";
 
 export type Cue = { n: number; local: string; utc: string; kind: string; label: string; page: string; product?: string; agent?: string; tx?: string };
 
@@ -18,7 +18,7 @@ export const formatDuration = (seconds: number) => {
 };
 
 export function banner(title: string, page?: string) {
-  const lines = [title.toUpperCase(), ...(page ? [`→ ${page}`] : [])];
+  const lines = [redact(title).toUpperCase(), ...(page ? [`→ ${redact(page)}`] : [])];
   const width = Math.max(...lines.map((l) => l.length)) + 6;
   const bar = "█".repeat(width);
   console.log(`\n${bar}\n${lines.map((l) => `██ ${l.padEnd(width - 6)} ██`).join("\n")}\n${bar}\n`);
@@ -33,10 +33,10 @@ export function createDirector(file: string, products: () => { products: Product
 
   const cue = (kind: string, label: string, page: string, extra: Partial<Cue> = {}) => {
     const now = new Date();
-    const entry: Cue = { n: cues.length + 1, local: localTime(now), utc: now.toISOString(), kind, label, page, ...extra };
+    const entry: Cue = { n: cues.length + 1, local: localTime(now), utc: now.toISOString(), kind, label: redact(label), page, ...extra };
     cues.push(entry);
     writeFileSync(file, `${JSON.stringify(cues, null, 2)}\n`);
-    banner(`${entry.local.slice(11, 19)}  ${label}`, page);
+    banner(`${entry.local.slice(11, 19)}  ${entry.label}`, page);
   };
 
   const txOf = (e: Record<string, any>) => (typeof e.hash === "string" ? e.hash : typeof e.tx === "string" ? e.tx.split("/").at(-1) : undefined);
@@ -111,7 +111,7 @@ export function createDirector(file: string, products: () => { products: Product
 }
 
 export function countdown(label: string, page: string, seconds: number) {
-  const line = `⏳ ${label.toUpperCase()} IN ${formatDuration(seconds)} → ${page}`;
+  const line = `⏳ ${redact(label).toUpperCase()} IN ${formatDuration(seconds)} → ${page}`;
   if (process.stdout.isTTY) process.stdout.write(`\r\x1b[K${line}`);
   else console.log(line);
 }
