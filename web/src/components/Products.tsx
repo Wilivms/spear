@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { Address } from "viem";
-import { ACCENT, PRODUCT_NAME, PRODUCT_ORDER, etherscan, fairValues, outcome, pct, short, type Feed, type ProductKey } from "@/lib/feed";
+import { ACCENT, PRODUCT_NAME, PRODUCT_ORDER, etherscan, fairValues, pct, short, type Feed, type ProductKey } from "@/lib/feed";
+import { readOutcome, type Outcome } from "@/lib/outcome";
 import { PAYOFFS } from "@/lib/payoff";
 import { fieldSize, setScene } from "@/lib/field";
 import { payoff, payoffAxes } from "@/lib/shapes";
@@ -12,6 +13,7 @@ import { auctionPhase, readAuction, type AuctionLive } from "@/lib/chain";
 function useLive(feed: Feed | null) {
   const [live, setLive] = useState<Partial<Record<ProductKey, AuctionLive>>>({});
   const [failed, setFailed] = useState<Partial<Record<ProductKey, boolean>>>({});
+  const [outcomes, setOutcomes] = useState<Partial<Record<ProductKey, Outcome>>>({});
   useEffect(() => {
     if (!feed) return;
     let alive = true;
@@ -23,16 +25,19 @@ function useLive(feed: Feed | null) {
         if (!alive) return;
         setFailed((prev) => ({ ...prev, [key]: !state }));
         if (state) setLive((prev) => ({ ...prev, [key]: state }));
+        const result = await readOutcome(feed, key).catch(() => undefined);
+        if (!alive) return;
+        if (result) setOutcomes((prev) => ({ ...prev, [key]: result }));
       }
     };
     refresh();
-    const id = setInterval(refresh, 24_000);
+    const id = setInterval(refresh, 12_000);
     return () => {
       alive = false;
       clearInterval(id);
     };
   }, [feed]);
-  return { live, failed };
+  return { live, failed, outcomes };
 }
 
 function PriceLadder({ feed, productKey, clearing }: { feed: Feed | null; productKey: ProductKey; clearing?: number }) {
@@ -64,7 +69,7 @@ export function Products({ feed, feedFailed }: { feed: Feed | null; feedFailed: 
   const anchor = useRef<HTMLDivElement>(null);
   const items = useRef<(HTMLElement | null)[]>([]);
   const [active, setActive] = useState(0);
-  const { live, failed } = useLive(feed);
+  const { live, failed, outcomes } = useLive(feed);
   const shapes = useMemo(() => Object.fromEntries(PRODUCT_ORDER.map((k) => [k, payoff(k, fieldSize())])), []);
   const { toX, toY } = payoffAxes();
 
@@ -82,7 +87,7 @@ export function Products({ feed, feedFailed }: { feed: Feed | null; feedFailed: 
 
   const activeKey = PRODUCT_ORDER[active];
   const spec = PAYOFFS[activeKey];
-  const result = feed ? outcome(feed, activeKey) : undefined;
+  const result = outcomes[activeKey];
 
   return (
     <section className="products" aria-label="The three notes">
@@ -131,6 +136,17 @@ export function Products({ feed, feedFailed }: { feed: Feed | null; feedFailed: 
                   <a href={product.termsUrl} target="_blank" rel="noreferrer">Term sheet</a>
                 </p>
               )}
+              {outcomes[key]?.redemptions.length ? (
+                <ul className="product-redemptions">
+                  {outcomes[key]!.redemptions.map((r) => (
+                    <li key={r.tx}>
+                      <a href={etherscan("tx", r.tx)} target="_blank" rel="noreferrer">
+                        {r.ens ?? short(r.holder)} redeemed {r.notes.toLocaleString("en-US", { maximumFractionDigits: 1 })} notes for {r.usdc.toLocaleString("en-US", { maximumFractionDigits: 2 })} USDC
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </article>
           );
         })}
@@ -149,9 +165,9 @@ export function Products({ feed, feedFailed }: { feed: Feed | null; feedFailed: 
           ))}
           {spec.hitLabel && <span className="plot-legend">dashed: {spec.hitLabel}</span>}
           {result?.fixings.map((f, i) => (
-            <span key={f.date} className={`plot-fixing ${result.event?.index === i ? "is-event" : ""}`} style={{ left: `${toX(f.ratio) * 100}%` }} title={`fixing ${i + 1}: ${(f.ratio * 100).toFixed(1)}%`}>
+            <a key={f.date} href={etherscan("tx", f.tx)} target="_blank" rel="noreferrer" className={`plot-fixing ${result.event?.index === i ? "is-event" : ""}`} style={{ left: `${toX(f.ratio) * 100}%` }} title={`fixing ${i + 1}: ${(f.ratio * 100).toFixed(1)}%`}>
               <span className="plot-fixing-label">{result.event?.index === i ? `${result.event.label} · ${(f.ratio * 100).toFixed(0)}%` : `${(f.ratio * 100).toFixed(0)}%`}</span>
-            </span>
+            </a>
           ))}
           {result?.final !== undefined && result.paid !== undefined && (
             <a
