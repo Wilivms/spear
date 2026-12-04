@@ -198,7 +198,7 @@ async function main() {
   if (!steps().bids) {
     await topUpAgents(products.length, log);
     const start = products.reduce((m, [, p]) => (BigInt(p.auctionStartBlock) > m ? BigInt(p.auctionStartBlock) : m), 0n);
-    await runAgents({ runId, untilOpen: () => waitFor(`auctions open at block ${start}`, blockAtLeast(start), log) });
+    await runAgents({ runId, minMarginBlocks: arg("min-margin", 10), untilOpen: () => waitFor(`auctions open at block ${start}`, blockAtLeast(start), log) });
     mark("bids");
   }
 

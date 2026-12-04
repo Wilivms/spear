@@ -11,6 +11,9 @@ import { publishStatus, statusText } from "./status.js";
 import { observationTimes, price } from "./pricer.js";
 import { verify, payoffAbi, noteAbi } from "./verify.js";
 import { vote } from "./vote.js";
+import { preparationMargin } from "./margin.js";
+
+export class PreparationLate extends Error {}
 
 const noteTermsAbi = parseAbi(["function termsHash() view returns (bytes32)"]);
 
@@ -130,7 +133,7 @@ async function announce(profile: AgentProfile, account: Address, key: string, te
   }
 }
 
-export async function runAgents(options: { products?: string[]; agents?: string[]; dryRun?: boolean; clock?: Clock; runId?: string; untilOpen?: () => Promise<void> } = {}) {
+export async function runAgents(options: { products?: string[]; agents?: string[]; dryRun?: boolean; clock?: Clock; runId?: string; untilOpen?: () => Promise<void>; minMarginBlocks?: number } = {}) {
   const d = loadDeployments();
   const network = DEPLOYMENTS_PATH.endsWith("sepolia.json") ? "sepolia" : "fork";
   const runId = options.runId ?? `${network}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
@@ -158,9 +161,10 @@ export async function runAgents(options: { products?: string[]; agents?: string[
     }
   }
   if (pending.length) {
-    const opens = pending.reduce((m, p) => Math.max(m, Number(d.products[p.key].auctionStartBlock)), 0);
-    const block = Number(await publicClient.getBlockNumber());
-    log({ step: "ready", reason: opens > block ? `${pending.length} bid(s) prepared ${opens - block} blocks before the auctions open` : `${pending.length} bid(s) prepared ${block - opens} blocks after the auctions opened`, opens, block });
+    const opens = pending.reduce((m, p) => Math.min(m, Number(d.products[p.key].auctionStartBlock)), Number.MAX_SAFE_INTEGER);
+    const margin = preparationMargin(opens, Number(await publicClient.getBlockNumber()), options.minMarginBlocks);
+    log({ step: margin.ok ? "ready" : "late", ok: margin.ok, reason: margin.reason, opens: margin.opens, block: margin.block, blocksLeft: margin.blocksLeft });
+    if (!margin.ok) throw new PreparationLate(margin.reason);
     await options.untilOpen?.();
   }
   for (const entry of pending) {
