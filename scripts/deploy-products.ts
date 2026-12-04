@@ -67,7 +67,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const num = (name: string, fallback: number) => Number(process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1] ?? fallback);
   const fresh = deployProducts({
     auctionStartDelayBlocks: num("start-delay", 10),
-    auctionBlocks: num("auction-blocks", 250),
+    auctionBlocks: num("auction-blocks", 100),
     firstObservationDelay: num("first-observation", 3600),
     observationSpacing: num("spacing", 1800),
     timeScale: num("time-scale", 1),

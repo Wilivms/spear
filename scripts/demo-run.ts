@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { encodeAbiParameters, getAddress, parseAbi, parseAbiParameters, type Address } from "viem";
 import { DEPLOYMENTS_PATH, ROOT, SEPOLIA, address, loadDeployments, publicClient, rpcUrl, saveDeployments, sendAs, txUrl } from "./lib/env.js";
 import { provisionAgents } from "./bloxchain.js";
+import { setupEns } from "./ens.js";
 import { deployProducts } from "./deploy-products.js";
 import { governedCall } from "./blox-smoke.js";
 import { auctionAbi, oracleAbi } from "../agents/src/chain.js";
@@ -54,9 +55,9 @@ function setDemo(update: (demo: Record<string, any>) => void) {
 
 async function deployStep(log: (e: Record<string, unknown>) => void) {
   const startDelay = arg("start-delay", 10);
-  const auctionBlocks = arg("auction-blocks", 250);
-  const gap = arg("gap", 900);
-  const spacing = arg("spacing", 1200);
+  const auctionBlocks = arg("auction-blocks", 100);
+  const gap = arg("gap", 300);
+  const spacing = arg("spacing", 600);
   const auctionSeconds = (startDelay + auctionBlocks) * BLOCK_SECONDS;
   const firstObservationDelay = auctionSeconds + gap;
   const maturityOffset = firstObservationDelay + 2 * spacing;
@@ -187,6 +188,8 @@ async function main() {
   const steps = () => loadDeployments().demo.steps as Record<string, any>;
   const mark = (name: string, value: unknown = true) => setDemo((demo) => (demo.steps[name] = value));
 
+  await provisionAgents();
+  await setupEns();
   await provisionAgents();
   const d = loadDeployments();
   const products = Object.entries<any>(d.products).filter(([, p]) => p.auction);
