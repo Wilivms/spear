@@ -34,15 +34,42 @@ export function address(role: Role): Address {
   return required(`${role}_ADDRESS`) as Address;
 }
 
-export const rpcUrl = () =>
-  process.env.SPEAR_RPC_URL ?? process.env.SEPOLIA_RPC_URL ?? "https://sepolia.rpc.thirdweb.com";
+const PUBLIC_FALLBACKS = ["https://sepolia.gateway.tenderly.co", "https://ethereum-sepolia-rpc.publicnode.com"];
 
-const FALLBACK_RPCS = ["https://sepolia.rpc.thirdweb.com", "https://ethereum-sepolia-rpc.publicnode.com", "https://sepolia.gateway.tenderly.co"];
+export function rpcUrls(): string[] {
+  if (process.env.SPEAR_RPC_URLS) return process.env.SPEAR_RPC_URLS.split(",").map((u) => u.trim()).filter(Boolean);
+  if (process.env.SPEAR_RPC_URL) return [process.env.SPEAR_RPC_URL];
+  return [...new Set([process.env.SEPOLIA_RPC_URL_PRIMARY, ...PUBLIC_FALLBACKS, process.env.SEPOLIA_RPC_URL].filter((u): u is string => Boolean(u)))];
+}
+
+export const rpcUrl = () => rpcUrls()[0];
+
+export const rpcLabel = (url: string) => {
+  try {
+    return new URL(url).host;
+  } catch {
+    return "rpc";
+  }
+};
+
+const secretRpcs = () =>
+  [process.env.SEPOLIA_RPC_URL_PRIMARY, process.env.SEPOLIA_RPC_URL, ...rpcUrls()].filter((u): u is string => Boolean(u) && /^https?:\/\/[^/]+\/.+/.test(u!));
+
+export function redact(text: string): string {
+  let out = text;
+  for (const url of secretRpcs()) {
+    const parsed = new URL(url);
+    const hidden = `${parsed.protocol}//${parsed.host}/<hidden>`;
+    out = out.split(url).join(hidden).split(url.replace(/\/$/, "")).join(hidden);
+    for (const part of parsed.pathname.split("/").filter((p) => p.length >= 16)) out = out.split(part).join("<hidden>");
+  }
+  return out;
+}
 
 const transport = () =>
   fallback(
-    [...new Set([rpcUrl(), ...(process.env.SPEAR_RPC_URL ? [] : FALLBACK_RPCS)])].map((url) => http(url, { retryCount: 2, retryDelay: 1_000, timeout: 10_000 })),
-    { rank: false },
+    rpcUrls().map((url) => http(url, { retryCount: 1, retryDelay: 1_000, timeout: 10_000 })),
+    { rank: false, retryCount: 2 },
   );
 
 export const publicClient = createPublicClient({ chain: sepolia, transport: transport() });

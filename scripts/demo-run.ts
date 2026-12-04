@@ -1,7 +1,7 @@
-import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { encodeAbiParameters, getAddress, parseAbi, parseAbiParameters, type Address } from "viem";
-import { DEPLOYMENTS_PATH, ROOT, SEPOLIA, address, loadDeployments, publicClient, rpcUrl, saveDeployments, sendAs, txUrl } from "./lib/env.js";
+import { DEPLOYMENTS_PATH, ROOT, SEPOLIA, address, loadDeployments, publicClient, redact, saveDeployments, sendAs, txUrl } from "./lib/env.js";
+import { forgeScript } from "./lib/forge.js";
 import { provisionAgents } from "./bloxchain.js";
 import { setupEns } from "./ens.js";
 import { deployProducts } from "./deploy-products.js";
@@ -165,19 +165,11 @@ export async function closeAuction(key: string, auction: Address, log: (e: Recor
 }
 
 function seedPool(key: string, note: Address, priceQ96: bigint, poolNotes: bigint, log: (e: Record<string, unknown>) => void, attempts = 3): Record<string, string | undefined> | undefined {
-  const result = spawnSync(
-    "forge",
-    ["script", "script/SeedPool.s.sol", "--rpc-url", rpcUrl(), "--broadcast", "--slow", "--no-storage-caching", "--gas-estimate-multiplier", process.env.SPEAR_GAS_MULTIPLIER ?? "1000"],
-    {
-      cwd: resolve(ROOT, "contracts"),
-      encoding: "utf8",
-      env: { ...process.env, POOL_NOTE: note, POOL_PRICE_Q96: priceQ96.toString(), POOL_NOTE_AMOUNT: (poolNotes * 10n ** 18n).toString() },
-    },
-  );
+  const { result, output } = forgeScript("script/SeedPool.s.sol", { POOL_NOTE: note, POOL_PRICE_Q96: priceQ96.toString(), POOL_NOTE_AMOUNT: (poolNotes * 10n ** 18n).toString() });
   const pick = (name: string) => result.stdout?.match(new RegExp(`${name}=(\\S+)`))?.[1];
   if (result.status !== 0 || !pick("POOL_ID")) {
     if (attempts > 1) return seedPool(key, note, priceQ96, poolNotes, log, attempts - 1);
-    const detail = `${result.stdout ?? ""}\n${result.stderr ?? ""}`.split("\n").filter((l) => /Error|error|revert|fail/i.test(l)).slice(-4).join(" | ");
+    const detail = output.split("\n").filter((l) => /Error|error|revert|fail/i.test(l)).slice(-4).join(" | ");
     log({ product: key, step: "pool", ok: false, reason: `v4 pool seeding failed: ${detail.slice(0, 300)}` });
     return undefined;
   }
@@ -280,7 +272,7 @@ async function main() {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   main().catch((error) => {
-    console.error(error instanceof Error ? error.message.split("\n").slice(0, 3).join("\n") : error);
+    console.error(redact(error instanceof Error ? error.message.split("\n").slice(0, 3).join("\n") : String(error)));
     process.exit(1);
   });
 }

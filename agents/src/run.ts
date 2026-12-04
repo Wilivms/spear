@@ -1,7 +1,7 @@
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { encodeAbiParameters, getAddress, keccak256, parseAbi, parseAbiParameters, toHex, type Address } from "viem";
-import { DEPLOYMENTS_PATH, ROOT, SEPOLIA, loadDeployments, publicClient } from "../../scripts/lib/env.js";
+import { DEPLOYMENTS_PATH, ROOT, SEPOLIA, loadDeployments, publicClient, redact } from "../../scripts/lib/env.js";
 import { governedCall } from "../../scripts/blox-smoke.js";
 import { auctionState, hookAbi, oracleAbi, readMandate } from "./chain.js";
 import { STATUS_KEY } from "../../scripts/lib/ens.js";
@@ -32,10 +32,10 @@ export function logger(runId: string) {
   return {
     file,
     log(entry: Record<string, unknown>) {
-      const line = json({ ts: new Date().toISOString(), ...entry });
+      const line = redact(json({ ts: new Date().toISOString(), ...entry }));
       appendFileSync(file, `${line}\n`);
       const { agent, product, step, ...rest } = entry;
-      console.log(`[${agent ?? "desk"}] ${product ?? ""} ${step}: ${String(rest.reason ?? rest.summary ?? "")}`);
+      console.log(redact(`[${agent ?? "desk"}] ${product ?? ""} ${step}: ${String(rest.reason ?? rest.summary ?? "")}`));
       logHook?.(entry);
     },
   };

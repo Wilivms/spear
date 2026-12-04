@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { DEPLOYMENTS_PATH, ROOT, loadDeployments } from "./lib/env.js";
+import { DEPLOYMENTS_PATH, ROOT, loadDeployments, redact } from "./lib/env.js";
 
 const PRODUCT_NAMES: Record<string, string> = {
   cpn: "Capital-Protected Note",
@@ -55,7 +55,9 @@ function main() {
   };
   const out = resolve(ROOT, "web", "public", "data");
   mkdirSync(out, { recursive: true });
-  writeFileSync(resolve(out, "feed.json"), JSON.stringify(feed, null, 1) + "\n");
+  const text = JSON.stringify(feed, null, 1) + "\n";
+  if (redact(text) !== text) throw new Error("feed.json would contain an RPC key: not written");
+  writeFileSync(resolve(out, "feed.json"), text);
   console.log(`exported ${events.length} events from ${logFile ?? "no log"} to web/public/data/feed.json`);
 }
 
