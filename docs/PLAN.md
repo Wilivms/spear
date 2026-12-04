@@ -50,12 +50,12 @@ Addresses and interfaces: see `docs/feasibility.md`. Auction currency = ENS **Mo
 - [x] Deploy script `script/Deploy.s.sol` (deployed on Sepolia Dec 4, addresses in `deployments/sepolia.json`): oracle, 3 payoffs, 3 notes, hook(s). Save addresses to `deployments/sepolia.json`.
 
 ## Phase 2 — Identity and mandates (TS scripts, live Sepolia)
-- [ ] **Mandate integrity**: the ENS names belong to HUMAN_OWNER (the principal). The agent's Bloxchain account has NO write permission on the resolver, especially on `spear.mandate`. Fork test proving an agent cannot change its own mandate; `check.ts` verifies owner and roles.
-- [ ] **Oracle key**: new key FIXING_AGENT (generated locally, never printed, funded by `fund.ts`) owns `SpearOracle`. The issuer must not set the fixings that decide what it pays. README limit: "trusted oracle on testnet".
-- [ ] `scripts/fund.ts`: send gas to all roles, mint MockUSDC to HUMAN_OWNER and the agent accounts.
-- [ ] `scripts/bloxchain.ts`: `BasicFactory.cloneBlox(HUMAN_OWNER, BROADCASTER, HUMAN_OWNER, 1 day)` for ALPHA, BETA, ROGUE (use the SDK and the `sendWithGasLimit` from Bloxchain's `official-deployed-addresses.json` for Sepolia). Create the agent role and permissions, whitelist targets (MockUSDC, Permit2, the auctions). ROGUE gets the same role.
-- [ ] `scripts/ens.ts`: commit → wait 60 s → register `alpha-spear`, `beta-spear`, `rogue-spear` (or subnames of `spear.eth` if simple) paid with MockUSDC; set `addr` = the agent's Bloxchain account; set `data("spear.mandate")`. ALPHA: high cap, risk class 3. BETA: medium cap, risk class 2. ROGUE: tiny cap, risk class 1. Also set ENSIP-26 text records (`agent-context`, `description`) and, if an ERC-8004 registry exists on Sepolia, the ENSIP-25 `agent-registration[...]` record.
-- [ ] `scripts/check.ts`: reads everything back onchain and prints a table (name → account → isClone → mandate).
+- [x] **Mandate integrity**: the ENS names belong to HUMAN_OWNER (the principal). The agent's Bloxchain account has NO write permission on the resolver, especially on `spear.mandate`. Fork test proving an agent cannot change its own mandate; `check.ts` verifies owner and roles.
+- [x] **Oracle key**: new key FIXING_AGENT (generated locally, never printed, funded by `fund.ts`) owns `SpearOracle`. The issuer must not set the fixings that decide what it pays. README limit: "trusted oracle on testnet". Done in `Deploy.s.sol`; the live Phase 1 oracle (owner DEPLOYER) is replaced by the Phase 4b redeploy.
+- [x] `scripts/fund.ts`: send gas to all roles, mint MockUSDC to HUMAN_OWNER and the agent accounts.
+- [x] `scripts/bloxchain.ts`: `BasicFactory.cloneBlox(HUMAN_OWNER, BROADCASTER, HUMAN_OWNER, 1 day)` for ALPHA, BETA, ROGUE (use the SDK and the `sendWithGasLimit` from Bloxchain's `official-deployed-addresses.json` for Sepolia). Create the agent role and permissions, whitelist targets (MockUSDC, Permit2, the auctions). ROGUE gets the same role.
+- [x] `scripts/ens.ts`: commit → wait 60 s → register `alpha-spear`, `beta-spear`, `rogue-spear` (or subnames of `spear.eth` if simple) paid with MockUSDC; set `addr` = the agent's Bloxchain account; set `data("spear.mandate")`. ALPHA: high cap, risk class 3. BETA: medium cap, risk class 2. ROGUE: tiny cap, risk class 1. Also set ENSIP-26 text records (`agent-context`, `description`) and, if an ERC-8004 registry exists on Sepolia, the ENSIP-25 `agent-registration[...]` record.
+- [x] `scripts/check.ts`: reads everything back onchain and prints a table (name → account → isClone → mandate).
 
 ## Phase 3 — Auctions
 - [ ] Validate auction creation on fork (factory v2.1.0, hook bound, fund, `onTokensReceived`). A test auction on Sepolia is fine but must use **dedicated hooks** (a hook binds to one auction only).

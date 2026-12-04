@@ -42,5 +42,47 @@
       "termsHash": "0x0171ed259caa5af12cae307d9325362447e71e13595b61919bab42fd9264cff5"
     }
   },
-  "strikeDate": 1796341752
+  "strikeDate": 1796341752,
+  "agents": {
+    "alpha": {
+      "account": "0x78BeBAAE52D226De07b3c911f5CB1fb4cFD59a53",
+      "agentKey": "0x3d797294F2af05702a88aD84C2a53869CEBac399",
+      "erc8004Id": "11565",
+      "erc8004Uri": "https://raw.githubusercontent.com/Wilivms/spear/main/agents/registration/alpha.json",
+      "ens": "alpha-spear.eth",
+      "mandate": {
+        "maxNotional": "50000000000",
+        "maxRiskClass": 3,
+        "expiry": "1798935840"
+      }
+    },
+    "beta": {
+      "account": "0xA6a3304f74D7b62B79b34353be84c099d65C7dA2",
+      "agentKey": "0x12216892fd3E1d294cA93d2fc4cCa27365B0C03d",
+      "erc8004Id": "11566",
+      "erc8004Uri": "https://raw.githubusercontent.com/Wilivms/spear/main/agents/registration/beta.json",
+      "ens": "beta-spear.eth",
+      "mandate": {
+        "maxNotional": "20000000000",
+        "maxRiskClass": 2,
+        "expiry": "1798935840"
+      }
+    },
+    "rogue": {
+      "account": "0xAD673a9bd9d1879f647cc2bfbBc21682713ECfB1",
+      "agentKey": "0x932251510e38D6CF3Ca4B7B5f902EEAEFB268C03",
+      "erc8004Id": "11567",
+      "erc8004Uri": "https://raw.githubusercontent.com/Wilivms/spear/main/agents/registration/rogue.json",
+      "ens": "rogue-spear.eth",
+      "mandate": {
+        "maxNotional": "1000000000",
+        "maxRiskClass": 1,
+        "expiry": "1798935840"
+      }
+    }
+  },
+  "ens": {
+    "resolver": "0xDB41C6DdF08c3A515c4f313D3f9191840a33742F",
+    "owner": "0xAde10bBDC5D3D8bE374E30eb505Bebf527EA3925"
+  }
 }

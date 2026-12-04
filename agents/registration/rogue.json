@@ -1,0 +1,24 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "rogue-spear.eth",
+  "description": "S.P.E.A.R. bidding agent. Test agent with a tiny mandate: capital-protected notes only, up to 1,000 USDC per product.",
+  "image": "",
+  "services": [
+    {
+      "name": "ENS",
+      "endpoint": "rogue-spear.eth",
+      "version": "v2"
+    },
+    {
+      "name": "agentWallet",
+      "endpoint": "eip155:11155111:0xAD673a9bd9d1879f647cc2bfbBc21682713ECfB1"
+    }
+  ],
+  "registrations": [
+    {
+      "agentId": 11567,
+      "agentRegistry": "eip155:11155111:0x8004A818BFB912233c491871b3d84c89A494BD9e"
+    }
+  ],
+  "supportedTrust": []
+}

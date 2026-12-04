@@ -1,5 +1,5 @@
 import { formatEther, parseAbi, parseEther, parseUnits, type Address } from "viem";
-import { ROLES, SEPOLIA, address, loadDeployments, publicClient, txUrl, walletClient } from "./lib/env.js";
+import { ROLES, SEPOLIA, address, fees, loadDeployments, publicClient, txUrl, walletClient } from "./lib/env.js";
 
 const GAS_PER_ROLE: Record<string, bigint> = {
   HUMAN_OWNER: parseEther("0.008"),
@@ -31,7 +31,7 @@ async function main() {
       console.log(`${role.padEnd(12)} ${formatEther(current)} ETH, skip`);
       continue;
     }
-    const hash = await deployer.sendTransaction({ to, value: target - current });
+    const hash = await deployer.sendTransaction({ to, value: target - current, ...(await fees()) });
     await publicClient.waitForTransactionReceipt({ hash });
     console.log(`${role.padEnd(12)} +${formatEther(target - current)} ETH ${txUrl(hash)}`);
   }
@@ -48,7 +48,7 @@ async function main() {
       console.log(`USDC ${label.padEnd(12)} ${current / 10n ** 6n} USDC, skip`);
       continue;
     }
-    const hash = await deployer.writeContract({ address: SEPOLIA.mockUsdc, abi: usdcAbi, functionName: "mint", args: [to, amount - current] });
+    const hash = await deployer.writeContract({ address: SEPOLIA.mockUsdc, abi: usdcAbi, functionName: "mint", args: [to, amount - current], ...(await fees()) });
     await publicClient.waitForTransactionReceipt({ hash });
     console.log(`USDC ${label.padEnd(12)} +${(amount - current) / 10n ** 6n} ${txUrl(hash)}`);
   }

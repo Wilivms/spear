@@ -2,7 +2,7 @@ import { config } from "dotenv";
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createPublicClient, createWalletClient, http, type Address, type Hex } from "viem";
+import { createPublicClient, createWalletClient, fallback, http, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { sepolia } from "viem/chains";
 
@@ -35,12 +35,20 @@ export function address(role: Role): Address {
 }
 
 export const rpcUrl = () =>
-  process.env.SPEAR_RPC_URL ?? process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
+  process.env.SPEAR_RPC_URL ?? process.env.SEPOLIA_RPC_URL ?? "https://sepolia.gateway.tenderly.co";
 
-export const publicClient = createPublicClient({ chain: sepolia, transport: http(rpcUrl()) });
+const FALLBACK_RPCS = ["https://ethereum-sepolia-rpc.publicnode.com", "https://sepolia.gateway.tenderly.co", "https://sepolia.drpc.org"];
+
+const transport = () =>
+  fallback(
+    [...new Set([rpcUrl(), ...(process.env.SPEAR_RPC_URL ? [] : FALLBACK_RPCS)])].map((url) => http(url, { retryCount: 3, retryDelay: 2_000 })),
+    { rank: false },
+  );
+
+export const publicClient = createPublicClient({ chain: sepolia, transport: transport() });
 
 export function walletClient(role: Role) {
-  return createWalletClient({ account: account(role), chain: sepolia, transport: http(rpcUrl()) });
+  return createWalletClient({ account: account(role), chain: sepolia, transport: transport() });
 }
 
 export const DEPLOYMENTS_PATH = resolve(ROOT, "deployments", process.env.SPEAR_DEPLOYMENTS ?? "sepolia.json");
@@ -71,3 +79,25 @@ export const SEPOLIA = {
 } as const satisfies Record<string, Address>;
 
 export const txUrl = (hash: Hex) => `https://sepolia.etherscan.io/tx/${hash}`;
+
+export function artifactAbi(contract: string): any[] {
+  const path = resolve(ROOT, "contracts", "out", `${contract}.sol`, `${contract}.json`);
+  return JSON.parse(readFileSync(path, "utf8")).abi;
+}
+
+export async function fees() {
+  const block = await publicClient.getBlock();
+  const base = block.baseFeePerGas ?? 1_000n;
+  const maxPriorityFeePerGas = 2_000n;
+  return { maxFeePerGas: base * 20n + maxPriorityFeePerGas + 100_000n, maxPriorityFeePerGas };
+}
+
+export async function waitForCode(target: Address, timeoutMs = 90_000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    const code = await publicClient.getCode({ address: target });
+    if (code && code !== "0x") return;
+    await new Promise((r) => setTimeout(r, 3_000));
+  }
+  throw new Error(`no code at ${target} after ${timeoutMs / 1000}s`);
+}

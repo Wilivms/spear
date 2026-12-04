@@ -26,7 +26,7 @@ import {
   type OfficialAddressesFile,
   type RoleConfigAction,
 } from "@bloxchain/sdk";
-import { account, publicClient, walletClient, type Role } from "./env.js";
+import { account, fees, publicClient, waitForCode, walletClient, type Role } from "./env.js";
 
 const require = createRequire(import.meta.url);
 const official = require("@bloxchain/contracts/official-deployed-addresses.json") as OfficialAddressesFile;
@@ -62,17 +62,19 @@ export const operationOf = (key: GovernedKey) => keccak256(stringToHex(ALL_CALLS
 export type Rejection = { errorName: string; args?: unknown; message: string };
 
 const META_TX_TTL = 600;
-const BATCH_GAS = 3_000_000n;
+const BATCH_GAS = 20_000_000n;
+const AGENT_CALL_GAS = 8_000_000n;
 
 export async function cloneAccount(owner: Role, broadcaster: Address, recovery: Address): Promise<{ address: Address; hash: Hex }> {
   const factory = new BasicFactory(publicClient, walletClient(owner), bloxFactoryAddress, sepolia, basicFactorySendGasLimit(network));
   const result = await factory.cloneBlox(
     { initialOwner: account(owner).address, broadcaster, recovery, timeLockPeriodSec: 86_400n },
-    { from: account(owner).address, gas: basicFactorySendGasLimit(network), simulationMode: "skip" },
+    { from: account(owner).address, gas: basicFactorySendGasLimit(network), gasPrice: (await fees()).maxFeePerGas, simulationMode: "skip" },
   );
   const receipt = await result.wait();
   const address = factory.cloneAddressFromReceipt(receipt);
   if (!address) throw new Error(`cloneBlox ${result.hash} emitted no BloxCloned event`);
+  await waitForCode(address);
   return { address, hash: result.hash };
 }
 
@@ -113,6 +115,7 @@ async function signWith(signer: MetaTransactionSigner, unsigned: Awaited<ReturnT
 }
 
 function assertInner(receipt: TransactionReceipt, blox: Address) {
+  if (receipt.status !== "success") throw new Error(`batch reverted onchain (gas used ${receipt.gasUsed}): ${receipt.transactionHash}`);
   assertInnerSuccess(receipt, { address: blox, abi: ALL_ERROR_ABI });
 }
 
@@ -126,7 +129,8 @@ export async function runGuardBatch(blox: Address, owner: Role, broadcaster: Rol
   const controller = new GuardController(publicClient, walletClient(broadcaster), blox, sepolia);
   const result = await controller.guardConfigBatchRequestAndApprove(signed, {
     from: account(broadcaster).address,
-    gas: BATCH_GAS + 2_000_000n,
+    gas: BATCH_GAS * 2n,
+    gasPrice: (await fees()).maxFeePerGas,
     simulationMode: "warn-only",
   });
   const receipt = await result.wait();
@@ -144,7 +148,8 @@ export async function runRoleBatch(blox: Address, owner: Role, broadcaster: Role
   const rbac = new RuntimeRBAC(publicClient, walletClient(broadcaster), blox, sepolia);
   const result = await rbac.roleConfigBatchRequestAndApprove(signed, {
     from: account(broadcaster).address,
-    gas: BATCH_GAS + 2_000_000n,
+    gas: BATCH_GAS * 2n,
+    gasPrice: (await fees()).maxFeePerGas,
     simulationMode: "warn-only",
   });
   const receipt = await result.wait();
@@ -178,7 +183,7 @@ export async function executeAsAgent(params: {
       requester: agentAccount.address,
       target: params.target,
       value: 0n,
-      gasLimit: params.gasLimit ?? 1_500_000n,
+      gasLimit: params.gasLimit ?? AGENT_CALL_GAS,
       operationType: operationOf(params.key),
       executionSelector: selectorOf(params.key),
       executionParams: params.executionParams,
@@ -187,7 +192,7 @@ export async function executeAsAgent(params: {
   );
   const signed = await signWith(signer, unsigned, params.agent);
   const controller = new GuardController(publicClient, walletClient(params.broadcaster), params.blox, sepolia);
-  const options = { from: account(params.broadcaster).address, gas: (params.gasLimit ?? 1_500_000n) + 1_500_000n };
+  const options = { from: account(params.broadcaster).address, gas: (params.gasLimit ?? AGENT_CALL_GAS) * 2n };
   let rejection: Rejection | undefined;
   try {
     await publicClient.simulateContract({
@@ -202,7 +207,11 @@ export async function executeAsAgent(params: {
     rejection = { errorName: why.errorName, args: why.args, message: why.message };
     if (!params.sendRejected) return { hash: undefined, receipt: undefined, rejection };
   }
-  const result = await controller.requestAndApproveExecution(signed, { ...options, simulationMode: "skip" });
+  const result = await controller.requestAndApproveExecution(signed, {
+    ...options,
+    gasPrice: (await fees()).maxFeePerGas,
+    simulationMode: "skip",
+  });
   const receipt = await result.wait();
   return { hash: result.hash, receipt, rejection };
 }
