@@ -15,7 +15,7 @@ import { q96ToUsdc } from "../agents/src/bid.js";
 const BLOCK_SECONDS = 12;
 const ESCROW_PER_NOTE_USDC: Record<string, bigint> = { cpn: 200n, fin: 135n, kirc: 110n };
 
-const usdcAbi = parseAbi(["function mint(address to, uint256 amount)", "function approve(address spender, uint256 amount) returns (bool)", "function allowance(address owner, address spender) view returns (uint256)"]);
+const usdcAbi = parseAbi(["function mint(address to, uint256 amount)", "function approve(address spender, uint256 amount) returns (bool)", "function allowance(address owner, address spender) view returns (uint256)", "function balanceOf(address owner) view returns (uint256)"]);
 const noteAbi = parseAbi([
   "function fund(uint256 amount)",
   "function escrow() view returns (uint256)",
@@ -67,6 +67,18 @@ async function deployStep(log: (e: Record<string, unknown>) => void) {
     Object.assign(demo, { startedAt: new Date().toISOString(), timeScale, vol: arg("vol", 0.2), seed: arg("seed", 2026), path, steps: {} });
   });
   log({ step: "deploy", reason: `3 notes and 3 auctions deployed, maturity in ${Math.round(maturityOffset / 60)} min, time scale ${timeScale}x`, products: fresh.products, path });
+}
+
+async function topUpAgents(productCount: number, log: (e: Record<string, unknown>) => void) {
+  const d = loadDeployments();
+  for (const profile of PROFILES) {
+    const account = getAddress(d.agents[profile.name].account);
+    const needed = BigInt(profile.budgetUsdc * productCount) * 1_000_000n;
+    const balance = await publicClient.readContract({ address: SEPOLIA.mockUsdc, abi: usdcAbi, functionName: "balanceOf", args: [account] });
+    if (balance >= needed) continue;
+    const { hash } = await sendAs("DEPLOYER", { address: SEPOLIA.mockUsdc, abi: usdcAbi, functionName: "mint", args: [account, needed - balance] });
+    log({ agent: profile.name, step: "top-up", reason: `test USDC topped up to ${Number(needed) / 1e6}`, tx: txUrl(hash) });
+  }
 }
 
 async function fundEscrow(key: string, note: Address, log: (e: Record<string, unknown>) => void) {
@@ -148,6 +160,7 @@ async function main() {
   const products = Object.entries<any>(d.products).filter(([, p]) => p.auction);
 
   for (const [key, p] of products) await fundEscrow(key, getAddress(p.note), log);
+  await topUpAgents(products.length, log);
 
   if (!steps().bids) {
     const start = products.reduce((m, [, p]) => (BigInt(p.auctionStartBlock) > m ? BigInt(p.auctionStartBlock) : m), 0n);
