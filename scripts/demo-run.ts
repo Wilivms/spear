@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { encodeAbiParameters, getAddress, parseAbi, parseAbiParameters, type Address } from "viem";
 import { DEPLOYMENTS_PATH, ROOT, SEPOLIA, address, loadDeployments, publicClient, redact, saveDeployments, sendAs, txUrl } from "./lib/env.js";
 import { forgeScript } from "./lib/forge.js";
+import { publishFeed } from "./lib/publish.js";
 import { provisionAgents } from "./bloxchain.js";
 import { setupEns } from "./ens.js";
 import { deployProducts } from "./deploy-products.js";
@@ -196,6 +197,7 @@ async function main() {
     await deployStep(logger(runId).log);
     if (directing) banner("try to bid with your own wallet now", `${PAGE.live} (sandbox auction, open to everyone)`);
     setDemo((demo) => (demo.runId = runId));
+    if (flag("publish")) publishFeed("new run deployed", logger(runId).log);
   }
   const runId = loadDeployments().demo.runId ?? newRunId();
   setDemo((demo) => (demo.runId = runId));
@@ -215,6 +217,7 @@ async function main() {
     const start = products.reduce((m, [, p]) => (BigInt(p.auctionStartBlock) > m ? BigInt(p.auctionStartBlock) : m), 0n);
     await runAgents({ runId, minMarginBlocks: arg("min-margin", 10), untilOpen: () => waitFor(`auctions open at block ${start}`, blockAtLeast(start), log, { label: "auctions open", page: PAGE.auction, seconds: blocksAway(start) }) });
     mark("bids");
+    if (flag("publish")) publishFeed("bids placed", log);
   }
 
   const end = products.reduce((m, [, p]) => (BigInt(p.auctionEndBlock) > m ? BigInt(p.auctionEndBlock) : m), 0n);
@@ -230,6 +233,11 @@ async function main() {
       const pool = seedPool(key, getAddress(p.note), BigInt(steps()[`closed-${key}`]), BigInt(p.poolNotes ?? 100), log);
       if (pool) mark(`pool-${key}`, pool);
     }
+  }
+
+  if (flag("publish") && !steps()["published-pools"]) {
+    publishFeed("auctions closed, pools seeded", log);
+    mark("published-pools");
   }
 
   const path = loadDeployments().demo.path as Record<string, string>;
@@ -267,6 +275,7 @@ async function main() {
     }
   }
   log({ step: "done", reason: "demo cycle complete: issue, auction, bids, fixings, settlement, redemption" });
+  if (flag("publish")) publishFeed("cycle complete", log);
   stopWatching();
 }
 
