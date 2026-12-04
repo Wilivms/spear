@@ -2,7 +2,9 @@ import { writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
+  encodeAbiParameters,
   encodeFunctionData,
+  parseAbiParameters,
   getAddress,
   keccak256,
   maxUint256,
@@ -15,10 +17,17 @@ import {
   type Hex,
 } from "viem";
 import { sepolia } from "viem/chains";
-import { ROOT, SEPOLIA, address, fees, loadDeployments, publicClient, saveDeployments, txUrl, walletClient } from "./lib/env.js";
+import { ROOT, SEPOLIA, account, address, type Role, fees, loadDeployments, publicClient, saveDeployments, txUrl, walletClient } from "./lib/env.js";
 import {
+  ACCOUNTS_DOMAIN,
+  CONSENT_TYPES,
   ERC8004_REGISTRY,
   FLEET_LABEL,
+  accountProofKey,
+  accountsKey,
+  consentMessage,
+  encodeAccountProof,
+  encodeAccounts,
   FLEET_ROOT_ROLES,
   MANDATE_KEY,
   OWNER_RESOLVER_ROLES,
@@ -65,6 +74,9 @@ export const PROFILES = [
 
 const DURATION = 365n * 24n * 3600n;
 const MANDATE_DAYS = BigInt(process.env.MANDATE_DAYS ?? "30");
+const PROOF_DAYS = 365n;
+const AGENT_ROLES: Record<string, Role> = { alpha: "AGENT_ALPHA", beta: "AGENT_BETA", rogue: "AGENT_ROGUE" };
+const signerOf = (name: string) => account(AGENT_ROLES[name]);
 const RAW_BASE = "https://raw.githubusercontent.com/Wilivms/spear/main/";
 
 const usdcAbi = parseAbi([
@@ -246,7 +258,8 @@ function agentContext(label: string, account: Address, profile: (typeof PROFILES
     "",
     `- Principal: ${ownerAddress} (owns this name and the agent's account)`,
     `- Governed account (Bloxchain BasicAccount): ${account}`,
-    `- Allowed calls: USDC.approve(Permit2), Permit2.approve(USDC, auction), auction.submitBid on whitelisted S.P.E.A.R. auctions`,
+    `- Allowed calls: USDC.approve(Permit2), Permit2.approve(USDC, auction), auction.submitBid on whitelisted S.P.E.A.R. auctions, note.redeem, and setText on this name's resolver, where ENS only lets the account write \`${STATUS_KEY}\``,
+    `- Owned accounts (ENSIP-28, \`${accountsKey(sepolia.id)}\`): the agent signing key, with an EIP-712 consent proof, and the governed account, listed without proof because Bloxchain accounts do not implement ERC-1271`,
     `- Mandate (data record \`${MANDATE_KEY}\`, abi.encode(maxNotional, maxRiskClass, expiry)): ${profile.maxNotional / 10n ** 6n} USDC per product, risk class <= ${profile.maxRiskClass}, expires ${new Date(Number(expiry) * 1000).toISOString()}`,
     `- ERC-8004 agent #${agentId} on Sepolia (${ERC8004_REGISTRY}), verified by ENSIP-25 record`,
     `- Source: https://github.com/Wilivms/spear`,
@@ -265,6 +278,15 @@ async function setRecords() {
     const expiry = now + MANDATE_DAYS * 86_400n;
     const resolver = getAddress(agent.resolver);
     const name = dnsEncode(agentName(profile.label));
+    const proofExpiry = now + PROOF_DAYS * 86_400n;
+    const agentKey = getAddress(agent.agentKey);
+    const signer = signerOf(profile.name);
+    const consent = await signer.signTypedData({
+      domain: ACCOUNTS_DOMAIN(sepolia.id),
+      types: CONSENT_TYPES,
+      primaryType: "Consent",
+      message: consentMessage(agentName(profile.label), sepolia.id, agentKey, proofExpiry),
+    });
     const calls = [
       encodeFunctionData({ abi: resolverAbi, functionName: "setAddress", args: [name, 60n, account] }),
       encodeFunctionData({ abi: resolverAbi, functionName: "setData", args: [name, MANDATE_KEY, encodeMandate(profile.maxNotional, profile.maxRiskClass, expiry)] }),
@@ -272,6 +294,9 @@ async function setRecords() {
       encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [name, "agent-context", agentContext(profile.label, account, profile, expiry, agentId)] }),
       encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [name, "agent-endpoint[web]", "https://github.com/Wilivms/spear"] }),
       encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [name, agentRegistrationKey(sepolia.id, ERC8004_REGISTRY, agentId), "1"] }),
+      encodeFunctionData({ abi: resolverAbi, functionName: "setData", args: [name, accountsKey(sepolia.id), encodeAccounts([agentKey, account])] }),
+      encodeFunctionData({ abi: resolverAbi, functionName: "setData", args: [name, "accounts-chains", encodeAbiParameters(parseAbiParameters("uint256"), [BigInt(sepolia.id)])] }),
+      encodeFunctionData({ abi: resolverAbi, functionName: "setData", args: [name, accountProofKey(sepolia.id, agentKey), encodeAccountProof(proofExpiry, consent)] }),
     ];
     const { hash } = await send({ account: owner.account, chain: sepolia, address: resolver, abi: resolverAbi, functionName: "multicall", args: [calls] });
     console.log(`records ${agentName(profile.label)} ${txUrl(hash)}`);

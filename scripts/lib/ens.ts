@@ -135,3 +135,33 @@ export async function fleetRecords(client: PublicClient, ethRegistry: Address, l
   ]);
   return { registry, resolver, owner };
 }
+
+export const ACCOUNTS_DOMAIN = (chainId: number) => ({ name: "ENS Name Owned Accounts", version: "1", chainId }) as const;
+export const CONSENT_TYPES = {
+  Consent: [
+    { name: "node", type: "bytes32" },
+    { name: "accountChainId", type: "uint256" },
+    { name: "account", type: "address" },
+    { name: "expiresAt", type: "uint256" },
+  ],
+} as const;
+
+export const accountsKey = (chainId: number) => `accounts[${chainId}]`;
+export const accountProofKey = (chainId: number, account: Address) => `accounts[${chainId}][${account.toLowerCase()}]`;
+
+export function encodeAccounts(accounts: Address[]): Hex {
+  return concat(accounts.map((a) => encodeAbiParameters(parseAbiParameters("address"), [a])));
+}
+
+export function decodeAccounts(raw: Hex): Address[] {
+  const body = raw.slice(2);
+  return Array.from({ length: body.length / 64 }, (_, i) => getAddress(`0x${body.slice(i * 64 + 24, (i + 1) * 64)}`));
+}
+
+export function encodeAccountProof(expiresAt: bigint, signature: Hex): Hex {
+  return encodeAbiParameters(parseAbiParameters("uint256, bytes"), [expiresAt, signature]);
+}
+
+export function consentMessage(name: string, accountChainId: number, account: Address, expiresAt: bigint) {
+  return { node: nodeOf(name), accountChainId: BigInt(accountChainId), account, expiresAt };
+}

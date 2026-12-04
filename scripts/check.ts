@@ -1,10 +1,16 @@
-import { decodeAbiParameters, encodeAbiParameters, encodeFunctionData, getAddress, parseAbi, parseAbiParameters, type Address, type Hex } from "viem";
+import { verifyTypedData, decodeAbiParameters, encodeAbiParameters, encodeFunctionData, getAddress, parseAbi, parseAbiParameters, type Address, type Hex } from "viem";
 import { sepolia } from "viem/chains";
 import { GuardController, RuntimeRBAC } from "@bloxchain/sdk";
 import { SEPOLIA, address, artifactAbi, loadDeployments, publicClient } from "./lib/env.js";
 import { AGENT_ROLE, selectorOf } from "./lib/blox.js";
 import {
+  ACCOUNTS_DOMAIN,
+  CONSENT_TYPES,
   ERC8004_REGISTRY,
+  accountProofKey,
+  accountsKey,
+  consentMessage,
+  decodeAccounts,
   MANDATE_KEY,
   ROLE_SET_ADDRESS,
   ROLE_SET_DATA,
@@ -69,6 +75,29 @@ async function main() {
       resolveRecord(resolver, agent.ens, encodeFunctionData({ abi: profileAbi, functionName: "data", args: [node, MANDATE_KEY] })),
       resolveRecord(resolver, agent.ens, encodeFunctionData({ abi: profileAbi, functionName: "text", args: [node, agentRegistrationKey(sepolia.id, ERC8004_REGISTRY, BigInt(agent.erc8004Id))] })),
     ]);
+    const [accountsRaw, proofRaw, accountProofRaw] = await Promise.all(
+      [accountsKey(sepolia.id), accountProofKey(sepolia.id, address(role)), accountProofKey(sepolia.id, account)].map((key) =>
+        resolveRecord(resolver, agent.ens, encodeFunctionData({ abi: profileAbi, functionName: "data", args: [node, key] })),
+      ),
+    );
+    const listed = decodeAccounts(decodeAbiParameters(parseAbiParameters("bytes"), accountsRaw)[0]);
+    const proof = decodeAbiParameters(parseAbiParameters("bytes"), proofRaw)[0];
+    const keyVerified =
+      proof.length > 2 &&
+      (await (async () => {
+        const [expiresAt, signature] = decodeAbiParameters(parseAbiParameters("uint256, bytes"), proof);
+        const now = BigInt(Math.floor(Date.now() / 1000));
+        if (expiresAt <= now || expiresAt > now + 2n * 365n * 86_400n) return false;
+        return verifyTypedData({
+          address: address(role),
+          domain: ACCOUNTS_DOMAIN(sepolia.id),
+          types: CONSENT_TYPES,
+          primaryType: "Consent",
+          message: consentMessage(agent.ens, sepolia.id, address(role), expiresAt),
+          signature,
+        });
+      })());
+    const accountProof = decodeAbiParameters(parseAbiParameters("bytes"), accountProofRaw)[0];
     const resolvedAddr = decodeAbiParameters(parseAbiParameters("address"), addrRaw)[0];
     const mandate = decodeMandate(decodeAbiParameters(parseAbiParameters("bytes"), mandateRaw)[0]);
     const registration = decodeAbiParameters(parseAbiParameters("string"), registrationRaw)[0];
@@ -100,6 +129,8 @@ async function main() {
     expect(isClone, `${name}: account is not an official Bloxchain clone`);
     expect(getAddress(bloxOwner) === owner, `${name}: Bloxchain account not owned by HUMAN_OWNER`);
     expect(!writers[0] && !writers[1], `${name}: the agent can write its own ENS records`);
+    expect(listed.includes(address(role)) && listed.includes(account), `${name}: ENSIP-28 accounts list incomplete`);
+    expect(keyVerified, `${name}: ENSIP-28 consent proof of the agent key does not verify`);
     expect(statusDelegated, `${name}: the account cannot publish ${STATUS_KEY}`);
     expect(ownerCanWrite, `${name}: HUMAN_OWNER cannot write the mandate`);
     expect(mandate !== undefined, `${name}: no mandate record`);
@@ -117,6 +148,8 @@ async function main() {
       expires: mandate ? new Date(Number(mandate.expiry) * 1000).toISOString().slice(0, 16) : "-",
       "agent writes mandate": writers.some(Boolean),
       "agent writes status": statusDelegated,
+      "ENSIP-28 key": keyVerified ? "verified" : "invalid",
+      "ENSIP-28 account": accountProof.length > 2 ? "proof" : "unverified",
       erc8004: `#${agent.erc8004Id}`,
       auctions: bidTargets.length,
       ...Object.fromEntries(Object.entries(preflight).map(([k, v]) => [`hook ${k}`, v])),
