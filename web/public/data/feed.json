@@ -1,20 +1,20 @@
 {
  "network": "sepolia",
- "exportedAt": "2026-12-04T08:11:32.478Z",
+ "exportedAt": "2026-12-04T08:50:25.613Z",
  "chainId": 11155111,
  "issuer": "0xFF4Af203c81A4d0A024E7BFe87C3961Ffdb79a3e",
- "oracle": "0x87700D73915412f060F985f7d6D7530C86041db5",
+ "oracle": "0x13fc6507A12762984a19B168973E012a71eeA753",
  "initialLevel": 500000000000,
- "strikeDate": 1796371332,
+ "strikeDate": 1796373624,
  "timeScale": 4492,
  "demo": {
-  "runId": "sepolia-demo-2026-12-04T08-02-19-088Z",
-  "startedAt": "2026-12-04T08:09:02.630Z",
+  "runId": "sepolia-demo-2026-12-04T08-40-24-095Z",
+  "startedAt": "2026-12-04T08:47:00.708Z",
   "vol": 0.2,
   "path": {
-   "1796375952": "458668165195",
-   "1796377152": "503554303170",
-   "1796378352": "474826672125"
+   "1796378244": "458668165195",
+   "1796379444": "503554303170",
+   "1796380644": "474826672125"
   },
   "steps": {}
  },
@@ -24,58 +24,70 @@
    "name": "Capital-Protected Note",
    "termSheet": "# Term Sheet — S.P.E.A.R. Capital-Protected Note (sCPN)\n\n| Field | Value |\n|---|---|\n| Issuer | S.P.E.A.R. demo issuer |\n| Underlying | SPX-like index (simulated on Sepolia, 8 decimals) |\n| Denomination | 100 USDC per note |\n| Settlement currency | USDC |\n| Initial level | Index level recorded on the strike date |\n| Observation dates | One: the maturity date |\n| Risk class | 1 |\n\n## Redemption at maturity\n\nLet *Final* be the index level on the maturity date and *Initial* the initial level.\n\n- The note returns **100% of the denomination** in all cases (capital protection).\n- In addition, the holder receives **70% of the rise** of the underlying: `100 × 70% × max(0, Final / Initial − 1)` USDC per note.\n- There is no cap on the participation.\n\n## Notes\n\n- No coupon is paid before maturity.\n- Settlement is computed onchain by the payoff contract from the oracle fixings. Redemption is limited to the issuer's USDC escrow.\n",
    "termsUrl": "https://github.com/Wilivms/spear/blob/main/contracts/terms/capital-protected-note.md",
-   "auction": "0xcDCc8344F578440085bFF861ed53135a8472BD77",
-   "auctionEndBlock": 12268616,
-   "auctionStartBlock": 12268366,
-   "hook": "0xf8387CA90b498479546E6B254eFd20bA51340031",
-   "note": "0xf1594318eA26BC47b7E88793D20aD93Ed8D475F6",
+   "auction": "0x16F44B46af3f1a55A52373828B257B7BEA6B2bBe",
+   "auctionEndBlock": 12268790,
+   "auctionNotes": 112,
+   "auctionStartBlock": 12268540,
+   "floorUsdc": 90,
+   "hook": "0xDB05c4dFEc79AC0702b662cff4D34C32eBd09544",
+   "note": "0xE3ee7FD7D94A9fA257ec858633de108b12AAa676",
    "observationDates": [
-    1796378352
+    1796380644
    ],
-   "payoff": "0x15D4641cf114E0511A39524256be0c958Aca49a6",
+   "payoff": "0x9291E411596422d242BA729194568A4C1f108653",
+   "poolNotes": 40,
    "riskClass": 1,
    "termsFile": "contracts/terms/capital-protected-note.md",
-   "termsHash": "0x3ddf57f3e24416f88d5bea9ea0d4b428851f30e871366eaad2f94f27518630c2"
+   "termsHash": "0x3ddf57f3e24416f88d5bea9ea0d4b428851f30e871366eaad2f94f27518630c2",
+   "expectedDemandUsdc": 28000
   },
   "fin": {
    "key": "fin",
    "name": "Shark-Fin Note",
    "termSheet": "# Term Sheet — S.P.E.A.R. Shark-Fin Note (sFIN)\n\n| Field | Value |\n|---|---|\n| Issuer | S.P.E.A.R. demo issuer |\n| Underlying | SPX-like index (simulated on Sepolia, 8 decimals) |\n| Denomination | 100 USDC per note |\n| Settlement currency | USDC |\n| Initial level | Index level recorded on the strike date |\n| Capital protection | 100% of the denomination |\n| Participation | 100% of the rise of the underlying |\n| Knock-out level | 130% of the initial level |\n| Rebate | 5% of the denomination |\n| Observation dates | Three, the last one is the maturity date |\n| Risk class | 2 |\n\n## Knock-out event\n\nA knock-out event occurs if the index level on **any observation date, including the final one**, is **at or above** 130% of the initial level.\n\n## Redemption at maturity\n\nLet *Final* be the index level on the maturity date.\n\n- If a **knock-out event** occurred: the holder receives `105` USDC per note (denomination plus the rebate), whatever the final level.\n- Otherwise: the holder receives `100 + 100 × 100% × max(0, Final / Initial − 1)` USDC per note.\n\n## Notes\n\n- The payoff is discontinuous: a level just below 130% pays almost 130 USDC, a level at 130% pays 105 USDC.\n- Settlement is computed onchain by the payoff contract from the oracle fixings. Redemption is limited to the issuer's USDC escrow.\n",
    "termsUrl": "https://github.com/Wilivms/spear/blob/main/contracts/terms/shark-fin-note.md",
-   "auction": "0xD1134dc5E6A660a350e5e6c51Fb71255971EB75B",
-   "auctionEndBlock": 12268616,
-   "auctionStartBlock": 12268366,
-   "hook": "0x802e430a62e150A69d76676784293bC92b82045e",
-   "note": "0xe6b7eB5E021D3180aBfEcd526c8cda2149622bBf",
+   "auction": "0xAA90Db3501c9B1c75c8184a00b36079E7D399593",
+   "auctionEndBlock": 12268790,
+   "auctionNotes": 112,
+   "auctionStartBlock": 12268540,
+   "floorUsdc": 90,
+   "hook": "0x729cCbdB2C348aBE3f3838A0655ECefd2e49a998",
+   "note": "0x058ae806D331D48214Aa04CC526E75D5DCB037FE",
    "observationDates": [
-    1796375952,
-    1796377152,
-    1796378352
+    1796378244,
+    1796379444,
+    1796380644
    ],
-   "payoff": "0x83136b89a6B493329D6330Ce3c39833CC2B615A9",
+   "payoff": "0x55B60e4fd9a3Da0674949B790d4e1d1f3495C035",
+   "poolNotes": 40,
    "riskClass": 2,
    "termsFile": "contracts/terms/shark-fin-note.md",
-   "termsHash": "0x8381f19e20e5646857add0c9c4536046b5ef300409d5dca1a8982dfd7b264437"
+   "termsHash": "0x8381f19e20e5646857add0c9c4536046b5ef300409d5dca1a8982dfd7b264437",
+   "expectedDemandUsdc": 28000
   },
   "kirc": {
    "key": "kirc",
    "name": "Knock-In Reverse Convertible",
    "termSheet": "# Term Sheet — S.P.E.A.R. Knock-In Reverse Convertible (sKIRC)\n\n| Field | Value |\n|---|---|\n| Issuer | S.P.E.A.R. demo issuer |\n| Underlying | SPX-like index (simulated on Sepolia, 8 decimals) |\n| Denomination | 100 USDC per note |\n| Settlement currency | USDC |\n| Initial level | Index level recorded on the strike date |\n| Coupon | 8% of the denomination, paid at maturity, unconditional |\n| Strike | 100% of the initial level |\n| Knock-in barrier | 60% of the initial level |\n| Observation dates | Three, the last one is the maturity date |\n| Risk class | 3 |\n\n## Barrier event\n\nA barrier event occurs if the index level on **any observation date, including the final one**, is **at or below** 60% of the initial level.\n\n## Redemption at maturity\n\nLet *Final* be the index level on the maturity date.\n\n- If **no barrier event** occurred, or *Final* is **at or above** the strike: the holder receives `100` USDC per note.\n- If a barrier event occurred **and** *Final* is **below** the strike: the holder receives `100 × Final / Initial` USDC per note.\n- In both cases the coupon of `8` USDC per note is added.\n\n## Notes\n\n- The holder can lose most of the capital. The coupon does not depend on the path.\n- Settlement is computed onchain by the payoff contract from the oracle fixings. Redemption is limited to the issuer's USDC escrow.\n",
    "termsUrl": "https://github.com/Wilivms/spear/blob/main/contracts/terms/knock-in-reverse-convertible.md",
-   "auction": "0x3BB586A6A8eE123FCA7bC3BFC9Cfe0A08c81b726",
-   "auctionEndBlock": 12268616,
-   "auctionStartBlock": 12268366,
-   "hook": "0xefcdf9c4eAE5b7Dc41D54E4F249Cc163009352D2",
-   "note": "0x8F6CdaFed27BbA5e68dF1BA049a49800A892D474",
+   "auction": "0xD08447409879716fA1127c99d88b85380D25FA4E",
+   "auctionEndBlock": 12268790,
+   "auctionNotes": 80,
+   "auctionStartBlock": 12268540,
+   "floorUsdc": 90,
+   "hook": "0x4d55A7a1C45F7Ec6687a7378231a129642cC5fa3",
+   "note": "0x535Fe00E1bc0D8Fb2Bf6A9458b713965E5c3608a",
    "observationDates": [
-    1796375952,
-    1796377152,
-    1796378352
+    1796378244,
+    1796379444,
+    1796380644
    ],
-   "payoff": "0xD22bE49f459E2a6229E457CcbA383d62Bb951a5B",
+   "payoff": "0x10f231033Dfc915bd606181C38e9889F327fBFa4",
+   "poolNotes": 40,
    "riskClass": 3,
    "termsFile": "contracts/terms/knock-in-reverse-convertible.md",
-   "termsHash": "0x0171ed259caa5af12cae307d9325362447e71e13595b61919bab42fd9264cff5"
+   "termsHash": "0x0171ed259caa5af12cae307d9325362447e71e13595b61919bab42fd9264cff5",
+   "expectedDemandUsdc": 20000
   }
  },
  "agents": {
@@ -100,91 +112,110 @@
  },
  "events": [
   {
-   "ts": "2026-12-04T08:09:02.631Z",
+   "ts": "2026-12-04T08:47:00.708Z",
    "step": "deploy",
    "reason": "3 notes and 3 auctions deployed, maturity in 117 min, time scale 4492x",
    "products": {
     "cpn": {
-     "auction": "0xcDCc8344F578440085bFF861ed53135a8472BD77",
-     "auctionEndBlock": 12268616,
-     "auctionStartBlock": 12268366,
-     "hook": "0xf8387CA90b498479546E6B254eFd20bA51340031",
-     "note": "0xf1594318eA26BC47b7E88793D20aD93Ed8D475F6",
+     "auction": "0x16F44B46af3f1a55A52373828B257B7BEA6B2bBe",
+     "auctionEndBlock": 12268790,
+     "auctionNotes": 112,
+     "auctionStartBlock": 12268540,
+     "floorUsdc": 90,
+     "hook": "0xDB05c4dFEc79AC0702b662cff4D34C32eBd09544",
+     "note": "0xE3ee7FD7D94A9fA257ec858633de108b12AAa676",
      "observationDates": [
-      1796378352
+      1796380644
      ],
-     "payoff": "0x15D4641cf114E0511A39524256be0c958Aca49a6",
+     "payoff": "0x9291E411596422d242BA729194568A4C1f108653",
+     "poolNotes": 40,
      "riskClass": 1,
      "termsFile": "contracts/terms/capital-protected-note.md",
-     "termsHash": "0x3ddf57f3e24416f88d5bea9ea0d4b428851f30e871366eaad2f94f27518630c2"
+     "termsHash": "0x3ddf57f3e24416f88d5bea9ea0d4b428851f30e871366eaad2f94f27518630c2",
+     "expectedDemandUsdc": 28000
     },
     "fin": {
-     "auction": "0xD1134dc5E6A660a350e5e6c51Fb71255971EB75B",
-     "auctionEndBlock": 12268616,
-     "auctionStartBlock": 12268366,
-     "hook": "0x802e430a62e150A69d76676784293bC92b82045e",
-     "note": "0xe6b7eB5E021D3180aBfEcd526c8cda2149622bBf",
+     "auction": "0xAA90Db3501c9B1c75c8184a00b36079E7D399593",
+     "auctionEndBlock": 12268790,
+     "auctionNotes": 112,
+     "auctionStartBlock": 12268540,
+     "floorUsdc": 90,
+     "hook": "0x729cCbdB2C348aBE3f3838A0655ECefd2e49a998",
+     "note": "0x058ae806D331D48214Aa04CC526E75D5DCB037FE",
      "observationDates": [
-      1796375952,
-      1796377152,
-      1796378352
+      1796378244,
+      1796379444,
+      1796380644
      ],
-     "payoff": "0x83136b89a6B493329D6330Ce3c39833CC2B615A9",
+     "payoff": "0x55B60e4fd9a3Da0674949B790d4e1d1f3495C035",
+     "poolNotes": 40,
      "riskClass": 2,
      "termsFile": "contracts/terms/shark-fin-note.md",
-     "termsHash": "0x8381f19e20e5646857add0c9c4536046b5ef300409d5dca1a8982dfd7b264437"
+     "termsHash": "0x8381f19e20e5646857add0c9c4536046b5ef300409d5dca1a8982dfd7b264437",
+     "expectedDemandUsdc": 28000
     },
     "kirc": {
-     "auction": "0x3BB586A6A8eE123FCA7bC3BFC9Cfe0A08c81b726",
-     "auctionEndBlock": 12268616,
-     "auctionStartBlock": 12268366,
-     "hook": "0xefcdf9c4eAE5b7Dc41D54E4F249Cc163009352D2",
-     "note": "0x8F6CdaFed27BbA5e68dF1BA049a49800A892D474",
+     "auction": "0xD08447409879716fA1127c99d88b85380D25FA4E",
+     "auctionEndBlock": 12268790,
+     "auctionNotes": 80,
+     "auctionStartBlock": 12268540,
+     "floorUsdc": 90,
+     "hook": "0x4d55A7a1C45F7Ec6687a7378231a129642cC5fa3",
+     "note": "0x535Fe00E1bc0D8Fb2Bf6A9458b713965E5c3608a",
      "observationDates": [
-      1796375952,
-      1796377152,
-      1796378352
+      1796378244,
+      1796379444,
+      1796380644
      ],
-     "payoff": "0xD22bE49f459E2a6229E457CcbA383d62Bb951a5B",
+     "payoff": "0x10f231033Dfc915bd606181C38e9889F327fBFa4",
+     "poolNotes": 40,
      "riskClass": 3,
      "termsFile": "contracts/terms/knock-in-reverse-convertible.md",
-     "termsHash": "0x0171ed259caa5af12cae307d9325362447e71e13595b61919bab42fd9264cff5"
+     "termsHash": "0x0171ed259caa5af12cae307d9325362447e71e13595b61919bab42fd9264cff5",
+     "expectedDemandUsdc": 20000
     }
    },
    "path": {
-    "1796375952": "458668165195",
-    "1796377152": "503554303170",
-    "1796378352": "474826672125"
+    "1796378244": "458668165195",
+    "1796379444": "503554303170",
+    "1796380644": "474826672125"
    }
   },
   {
-   "ts": "2026-12-04T08:10:18.378Z",
+   "ts": "2026-12-04T08:48:16.242Z",
    "agent": "issuer",
    "product": "cpn",
    "step": "escrow",
-   "reason": "escrow funded to 200000 USDC (200 per note)",
-   "tx": "https://sepolia.etherscan.io/tx/0x0a2e9101cf97d18763180abce8cbd8a57edb444067e604ef6a57e72210bfd60a"
+   "reason": "escrow funded to 30400 USDC (200 per note)",
+   "tx": "https://sepolia.etherscan.io/tx/0xf42e8c8163177356ed076fd263374a7d672d56aa68ae2d35f3fc2bb59f3d46f6"
   },
   {
-   "ts": "2026-12-04T08:10:50.169Z",
+   "ts": "2026-12-04T08:48:56.188Z",
    "agent": "issuer",
    "product": "fin",
    "step": "escrow",
-   "reason": "escrow funded to 135000 USDC (135 per note)",
-   "tx": "https://sepolia.etherscan.io/tx/0x7719cd86f6c4dac9a3b1ab9914e60804b8114925b6f5a84ca8e3ae5a29bd7230"
+   "reason": "escrow funded to 20520 USDC (135 per note)",
+   "tx": "https://sepolia.etherscan.io/tx/0x93d8b4007e319d9b4f2a07987c03cfee370136af53e7d180131bcd5503ac983c"
   },
   {
-   "ts": "2026-12-04T08:11:27.739Z",
+   "ts": "2026-12-04T08:49:27.929Z",
    "agent": "issuer",
    "product": "kirc",
    "step": "escrow",
-   "reason": "escrow funded to 110000 USDC (110 per note)",
-   "tx": "https://sepolia.etherscan.io/tx/0x3690a4aecb5c693d2f9a5b8a4a778f6f9c5799185bd9635f351c49152d592452"
+   "reason": "escrow funded to 13200 USDC (110 per note)",
+   "tx": "https://sepolia.etherscan.io/tx/0x4ae5c759ce8d6063114f15a3320e4fd8ce76c03c552b458e88bd8ddfb471f289"
   },
   {
-   "ts": "2026-12-04T08:11:27.742Z",
+   "ts": "2026-12-04T08:49:51.114Z",
+   "agent": "alpha",
+   "step": "top-up",
+   "reason": "test USDC topped up to 60000",
+   "tx": "https://sepolia.etherscan.io/tx/0x4ea9359dc1a095c8de72614222a7951af47559fb74dec3d490139d1c2688e042"
+  },
+  {
+   "ts": "2026-12-04T08:49:51.729Z",
    "step": "wait",
-   "reason": "auctions start at block 12268366"
+   "reason": "auctions start at block 12268540"
   }
  ]
 }
