@@ -22,6 +22,9 @@ export const chainClock: Clock = async () => Number((await publicClient.getBlock
 
 const json = (value: unknown) => JSON.stringify(value, (_, v) => (typeof v === "bigint" ? v.toString() : v));
 
+let logHook: ((entry: Record<string, unknown>) => unknown) | undefined;
+export const onLog = (hook: typeof logHook) => (logHook = hook);
+
 export function logger(runId: string) {
   const dir = resolve(ROOT, "agents", "logs");
   mkdirSync(dir, { recursive: true });
@@ -33,6 +36,7 @@ export function logger(runId: string) {
       appendFileSync(file, `${line}\n`);
       const { agent, product, step, ...rest } = entry;
       console.log(`[${agent ?? "desk"}] ${product ?? ""} ${step}: ${String(rest.reason ?? rest.summary ?? "")}`);
+      logHook?.(entry);
     },
   };
 }

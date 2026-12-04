@@ -7,7 +7,8 @@ import { setupEns } from "./ens.js";
 import { deployProducts } from "./deploy-products.js";
 import { governedCall } from "./blox-smoke.js";
 import { auctionAbi, oracleAbi } from "../agents/src/chain.js";
-import { logger, runAgents } from "../agents/src/run.js";
+import { logger, onLog, runAgents } from "../agents/src/run.js";
+import { PAGE, banner, countdown, createDirector } from "./lib/director.js";
 import { PROFILES } from "../agents/src/profiles.js";
 import { YEAR_SECONDS } from "../agents/src/pricer.js";
 import { DEMO_PATH_BPS, scriptedPath, simulatePath } from "./lib/fixings.js";
@@ -36,12 +37,23 @@ const arg = (name: string, fallback: number) => Number(process.argv.find((a) => 
 const flag = (name: string) => process.argv.includes(`--${name}`);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function waitFor(label: string, check: () => Promise<boolean>, log: (e: Record<string, unknown>) => void) {
+type Countdown = { label: string; page: string; seconds: () => Promise<number> };
+let directing = false;
+
+async function waitFor(label: string, check: () => Promise<boolean>, log: (e: Record<string, unknown>) => void, next?: Countdown) {
   const ready = () => check().catch(() => false);
   if (await ready()) return;
   log({ step: "wait", reason: label });
-  while (!(await ready())) await sleep(15_000);
+  if (directing && next) banner(`next: ${next.label}`, next.page);
+  while (!(await ready())) {
+    if (directing && next) countdown(next.label, next.page, await next.seconds().catch(() => 0));
+    await sleep(directing ? 3_000 : 15_000);
+  }
+  if (directing && next && process.stdout.isTTY) process.stdout.write("\n");
 }
+
+const blocksAway = (target: bigint) => async () => Number(target - (await publicClient.getBlockNumber())) * BLOCK_SECONDS;
+const secondsAway = (target: bigint) => async () => Number(target - (await publicClient.getBlock()).timestamp);
 
 const blockAtLeast = (target: bigint) => async () => (await publicClient.getBlockNumber()) >= target;
 const timeAtLeast = (target: bigint) => async () => (await publicClient.getBlock()).timestamp >= target;
@@ -177,9 +189,20 @@ function seedPool(key: string, note: Address, priceQ96: bigint, poolNotes: bigin
 const newRunId = () => `${DEPLOYMENTS_PATH.endsWith("sepolia.json") ? "sepolia" : "fork"}-demo-${new Date().toISOString().replace(/[:.]/g, "-")}`;
 
 async function main() {
-  if (flag("fresh") || !loadDeployments().demo?.path) {
-    const runId = newRunId();
+  const fresh = flag("fresh") || !loadDeployments().demo?.path;
+  const pendingRunId = fresh ? newRunId() : loadDeployments().demo.runId ?? newRunId();
+  let stopWatching = () => {};
+  if (flag("director")) {
+    directing = true;
+    const director = createDirector(resolve(ROOT, "agents", "logs", `${pendingRunId}.cues.json`), () => loadDeployments() as any);
+    onLog(director.onLog);
+    stopWatching = director.watchOutsiders([address("DEPLOYER"), address("BROADCASTER"), address("FIXING_AGENT")]);
+    banner("director mode: cues in agents/logs/" + `${pendingRunId}.cues.json`, "terminal");
+  }
+  if (fresh) {
+    const runId = pendingRunId;
     await deployStep(logger(runId).log);
+    if (directing) banner("try to bid with your own wallet now", `${PAGE.live} (sandbox auction, open to everyone)`);
     setDemo((demo) => (demo.runId = runId));
   }
   const runId = loadDeployments().demo.runId ?? newRunId();
@@ -198,12 +221,12 @@ async function main() {
   if (!steps().bids) {
     await topUpAgents(products.length, log);
     const start = products.reduce((m, [, p]) => (BigInt(p.auctionStartBlock) > m ? BigInt(p.auctionStartBlock) : m), 0n);
-    await runAgents({ runId, minMarginBlocks: arg("min-margin", 10), untilOpen: () => waitFor(`auctions open at block ${start}`, blockAtLeast(start), log) });
+    await runAgents({ runId, minMarginBlocks: arg("min-margin", 10), untilOpen: () => waitFor(`auctions open at block ${start}`, blockAtLeast(start), log, { label: "auctions open", page: PAGE.auction, seconds: blocksAway(start) }) });
     mark("bids");
   }
 
   const end = products.reduce((m, [, p]) => (BigInt(p.auctionEndBlock) > m ? BigInt(p.auctionEndBlock) : m), 0n);
-  await waitFor(`auctions end at block ${end}`, blockAtLeast(end), log);
+  await waitFor(`auctions end at block ${end}`, blockAtLeast(end), log, { label: "auctions close", page: PAGE.auction, seconds: blocksAway(end) });
   for (const [key, p] of products) {
     if (steps()[`closed-${key}`]) continue;
     const clearing = await closeAuction(key, getAddress(p.auction), log);
@@ -221,7 +244,7 @@ async function main() {
   for (const [date, level] of Object.entries(path).sort(([a], [b]) => Number(a) - Number(b))) {
     const hasFixing = await publicClient.readContract({ address: getAddress(d.oracle), abi: fixingAbi, functionName: "hasFixing", args: [BigInt(date)] });
     if (hasFixing) continue;
-    await waitFor(`observation ${new Date(Number(date) * 1000).toISOString()}`, timeAtLeast(BigInt(date)), log);
+    await waitFor(`observation ${new Date(Number(date) * 1000).toISOString()}`, timeAtLeast(BigInt(date)), log, { label: "next fixing", page: PAGE.site, seconds: secondsAway(BigInt(date)) });
     const { hash } = await sendAs("FIXING_AGENT", { address: getAddress(d.oracle), abi: fixingAbi, functionName: "recordFixing", args: [BigInt(date), BigInt(level)] });
     log({ agent: "oracle", step: "fixing", reason: `fixing ${(Number(level) / 1e8).toFixed(2)} (${((Number(level) / Number(d.initialLevel)) * 100).toFixed(2)}% of initial)`, date, level, tx: txUrl(hash) });
   }
@@ -229,7 +252,7 @@ async function main() {
   for (const [key, p] of products) {
     const note = getAddress(p.note);
     const maturity = await publicClient.readContract({ address: note, abi: noteAbi, functionName: "maturity" });
-    await waitFor(`${key} maturity`, timeAtLeast(BigInt(maturity)), log);
+    await waitFor(`${key} maturity`, timeAtLeast(BigInt(maturity)), log, { label: "settlement", page: PAGE.site, seconds: secondsAway(BigInt(maturity)) });
     if (!(await publicClient.readContract({ address: note, abi: noteAbi, functionName: "settled" }))) {
       const { hash } = await sendAs("DEPLOYER", { address: note, abi: noteAbi, functionName: "settle" });
       const [full, paid] = await Promise.all([
@@ -252,6 +275,7 @@ async function main() {
     }
   }
   log({ step: "done", reason: "demo cycle complete: issue, auction, bids, fixings, settlement, redemption" });
+  stopWatching();
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

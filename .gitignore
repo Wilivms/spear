@@ -12,3 +12,4 @@ deployments/dry-run.json
 deployments/fork*.json
 deployments/*.tmp.json
 agents/logs/fork-*.jsonl
+agents/logs/fork-*.cues.json
