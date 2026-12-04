@@ -23,7 +23,7 @@
     {
       "id": "bid-structured-notes",
       "name": "Bid on structured-note auctions",
-      "description": "Reads a term sheet, prices it with a deterministic Monte Carlo engine and bids in Uniswap CCA auctions within its ENS mandate: 20000 USDC per product, risk class <= 2, until 2027-01-03T16:07:48.000Z.",
+      "description": "Reads a term sheet, prices it with a deterministic Monte Carlo engine and bids in Uniswap CCA auctions within its ENS mandate: 20000 USDC per product, risk class <= 2, until 2027-01-03T15:15:24.000Z.",
       "tags": [
         "structured-products",
         "uniswap-cca",

@@ -70,41 +70,46 @@
       "agentKey": "0x3d797294F2af05702a88aD84C2a53869CEBac399",
       "erc8004Id": "11565",
       "erc8004Uri": "https://raw.githubusercontent.com/Wilivms/spear/main/agents/registration/alpha.json",
-      "ens": "alpha-spear.eth",
+      "ens": "alpha.spear.eth",
       "mandate": {
         "maxNotional": "50000000000",
         "maxRiskClass": 3,
-        "expiry": "1798935840"
-      }
+        "expiry": "1798989324"
+      },
+      "resolver": "0x7DBce6ae3F4b958d0098293E046FA1691f78c54a"
     },
     "beta": {
       "account": "0xA6a3304f74D7b62B79b34353be84c099d65C7dA2",
       "agentKey": "0x12216892fd3E1d294cA93d2fc4cCa27365B0C03d",
       "erc8004Id": "11566",
       "erc8004Uri": "https://raw.githubusercontent.com/Wilivms/spear/main/agents/registration/beta.json",
-      "ens": "beta-spear.eth",
+      "ens": "beta.spear.eth",
       "mandate": {
         "maxNotional": "20000000000",
         "maxRiskClass": 2,
-        "expiry": "1798935840"
-      }
+        "expiry": "1798989324"
+      },
+      "resolver": "0xf0110542e4872D31910E05b409a0201AB749f5e3"
     },
     "rogue": {
       "account": "0xAD673a9bd9d1879f647cc2bfbBc21682713ECfB1",
       "agentKey": "0x932251510e38D6CF3Ca4B7B5f902EEAEFB268C03",
       "erc8004Id": "11567",
       "erc8004Uri": "https://raw.githubusercontent.com/Wilivms/spear/main/agents/registration/rogue.json",
-      "ens": "rogue-spear.eth",
+      "ens": "rogue.spear.eth",
       "mandate": {
         "maxNotional": "1000000000",
         "maxRiskClass": 1,
-        "expiry": "1798935840"
-      }
+        "expiry": "1798989324"
+      },
+      "resolver": "0xa66d15D50f1022DBDb8f4e16A4A552345702Ff9d"
     }
   },
   "ens": {
     "resolver": "0xDB41C6DdF08c3A515c4f313D3f9191840a33742F",
-    "owner": "0xAde10bBDC5D3D8bE374E30eb505Bebf527EA3925"
+    "owner": "0xAde10bBDC5D3D8bE374E30eb505Bebf527EA3925",
+    "fleet": "spear.eth",
+    "fleetRegistry": "0xB0b66ECab330ea9f921a40C59D9b106d355e4d76"
   },
   "history": [
     {
@@ -354,5 +359,19 @@
       "excess-kirc": true
     },
     "runId": "sepolia-demo-2026-12-04T08-40-24-095Z"
+  },
+  "sandbox": {
+    "name": "Sandbox Capital-Protected Note",
+    "auction": "0x29b9dCce947b62565dE308936FFF43A984038A0A",
+    "auctionEndBlock": 12332767,
+    "auctionNotes": 10,
+    "auctionStartBlock": 12270267,
+    "floorUsdc": 90,
+    "hook": "0x3FAEC4b2267c97e015cF660C13dCf16239474319",
+    "maturity": 1797241044,
+    "note": "0xa387ef684f47F84A6A1BeD17d9db116BAE1A9944",
+    "oracle": "0x8adDFbbAC11b8602201D408B66a69bCD314c22E3",
+    "riskClass": 1,
+    "termsFile": "contracts/terms/capital-protected-note.md"
   }
 }

@@ -1,6 +1,6 @@
 {
  "network": "sepolia",
- "exportedAt": "2026-12-04T13:21:54.318Z",
+ "exportedAt": "2026-12-04T15:19:50.669Z",
  "chainId": 11155111,
  "issuer": "0xFF4Af203c81A4d0A024E7BFe87C3961Ffdb79a3e",
  "oracle": "0x13fc6507A12762984a19B168973E012a71eeA753",
@@ -116,22 +116,36 @@
    "expectedDemandUsdc": 20000
   }
  },
+ "sandbox": {
+  "name": "Sandbox Capital-Protected Note",
+  "auction": "0x29b9dCce947b62565dE308936FFF43A984038A0A",
+  "auctionEndBlock": 12332767,
+  "auctionNotes": 10,
+  "auctionStartBlock": 12270267,
+  "floorUsdc": 90,
+  "hook": "0x3FAEC4b2267c97e015cF660C13dCf16239474319",
+  "maturity": 1797241044,
+  "note": "0xa387ef684f47F84A6A1BeD17d9db116BAE1A9944",
+  "oracle": "0x8adDFbbAC11b8602201D408B66a69bCD314c22E3",
+  "riskClass": 1,
+  "termsFile": "contracts/terms/capital-protected-note.md"
+ },
  "agents": {
   "alpha": {
    "name": "alpha",
-   "ens": "alpha-spear.eth",
+   "ens": "alpha.spear.eth",
    "account": "0x78BeBAAE52D226De07b3c911f5CB1fb4cFD59a53",
    "erc8004Id": "11565"
   },
   "beta": {
    "name": "beta",
-   "ens": "beta-spear.eth",
+   "ens": "beta.spear.eth",
    "account": "0xA6a3304f74D7b62B79b34353be84c099d65C7dA2",
    "erc8004Id": "11566"
   },
   "rogue": {
    "name": "rogue",
-   "ens": "rogue-spear.eth",
+   "ens": "rogue.spear.eth",
    "account": "0xAD673a9bd9d1879f647cc2bfbBc21682713ECfB1",
    "erc8004Id": "11567"
   }
