@@ -16,7 +16,7 @@ Prepare before recording: the site open on the hero, one terminal with `agents/l
 - "Each one is sold through a Uniswap Continuous Clearing Auction. Clearing price and status are read live from Sepolia."
 
 ## 1:30 – 2:20 · How an agent decides (reasoning section, then the terminal dry run)
-- "Three models, Claude, Gemini and GPT-OSS, translate the term sheet into a small payoff language. Two must agree, or the agent abstains."
+- "Three models, Claude, GPT-OSS and Qwen, translate the term sheet into a small payoff language. Two must agree, or the agent abstains."
 - "That translation is then checked against the onchain payoff on hundreds of scenarios, every barrier at plus or minus one unit. A wrong translation never reaches the bid."
 - "The price comes from a seeded Monte Carlo engine, not from the LLM." Show the fair value line and the bid plan.
 - "beta abstains on the reverse convertible: risk class 3, its mandate stops at 2."

@@ -7,19 +7,19 @@ const t = (provider: Translation["provider"], dsl?: typeof FIN): Translation => 
 
 describe("tally", () => {
   it("agrees when every valid translation is identical", () => {
-    expect(tally([t("claude", FIN), t("gemini", FIN), t("groq", FIN)]).agreed).toBe(true);
-    expect(tally([t("claude", FIN), t("gemini"), t("groq", FIN)]).agreed).toBe(true);
+    expect(tally([t("claude", FIN), t("gptoss", FIN), t("qwen", FIN)]).agreed).toBe(true);
+    expect(tally([t("claude", FIN), t("gptoss"), t("qwen", FIN)]).agreed).toBe(true);
   });
 
   it("abstains on any disagreement", () => {
     const wrong = { ...FIN, knockOut: { ...FIN.knockOut!, observedOn: "final_only" as const } };
-    const result = tally([t("claude", FIN), t("gemini", wrong), t("groq", FIN)]);
+    const result = tally([t("claude", FIN), t("gptoss", wrong), t("qwen", FIN)]);
     expect(result.agreed).toBe(false);
     expect(result.reason).toMatch(/disagree/);
-    expect(tally([t("claude", FIN), t("groq", KIRC)]).agreed).toBe(false);
+    expect(tally([t("claude", FIN), t("qwen", KIRC)]).agreed).toBe(false);
   });
 
   it("abstains below quorum", () => {
-    expect(tally([t("claude", FIN), t("gemini"), t("groq")]).agreed).toBe(false);
+    expect(tally([t("claude", FIN), t("gptoss"), t("qwen")]).agreed).toBe(false);
   });
 });

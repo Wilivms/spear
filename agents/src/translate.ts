@@ -3,15 +3,15 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { PayoffDsl } from "./dsl.js";
 
-export type Provider = "claude" | "gemini" | "groq";
-export const PROVIDERS: Provider[] = ["claude", "gemini", "groq"];
+export type Provider = "claude" | "gptoss" | "qwen";
+export const PROVIDERS: Provider[] = ["claude", "gptoss", "qwen"];
 
 const CALL_TIMEOUT_MS = 90_000;
 
 export const MODELS: Record<Provider, string> = {
   claude: process.env.SPEAR_CLAUDE_MODEL ?? "claude-opus-5-5",
-  gemini: process.env.SPEAR_GEMINI_MODEL ?? "gemini-3.8-flash",
-  groq: process.env.SPEAR_GROQ_MODEL ?? "openai/gpt-oss-120b",
+  gptoss: process.env.SPEAR_GPTOSS_MODEL ?? "openai/gpt-oss-120b",
+  qwen: process.env.SPEAR_QWEN_MODEL ?? "qwen/qwen3.8-27b",
 };
 
 export const SYSTEM_PROMPT = `You translate the term sheet of a structured note into a formal payoff description (JSON). You never price the note and never give opinions; you only describe its redemption rule.
@@ -50,29 +50,13 @@ async function claude(termSheet: string): Promise<unknown> {
   return response.parsed_output;
 }
 
-async function gemini(termSheet: string): Promise<unknown> {
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODELS.gemini}:generateContent`, {
-    method: "POST",
-    signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
-    headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-      contents: [{ role: "user", parts: [{ text: termSheet }] }],
-      generationConfig: { responseMimeType: "application/json", responseJsonSchema: jsonSchema(), temperature: 0 },
-    }),
-  });
-  const body: any = await response.json();
-  if (!response.ok) throw new Error(`gemini ${response.status}: ${body?.error?.message ?? "error"}`);
-  return JSON.parse(body.candidates?.[0]?.content?.parts?.map((p: any) => p.text ?? "").join("") ?? "null");
-}
-
-async function groq(termSheet: string): Promise<unknown> {
+async function groq(model: string, termSheet: string): Promise<unknown> {
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
     headers: { "content-type": "application/json", authorization: `Bearer ${process.env.GROQ_API_KEY ?? ""}` },
     body: JSON.stringify({
-      model: MODELS.groq,
+      model,
       temperature: 0,
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
@@ -82,11 +66,15 @@ async function groq(termSheet: string): Promise<unknown> {
     }),
   });
   const body: any = await response.json();
-  if (!response.ok) throw new Error(`groq ${response.status}: ${body?.error?.message ?? "error"}`);
+  if (!response.ok) throw new Error(`groq ${model} ${response.status}: ${body?.error?.message ?? "error"}`);
   return JSON.parse(body.choices?.[0]?.message?.content ?? "null");
 }
 
-const CALLS: Record<Provider, (termSheet: string) => Promise<unknown>> = { claude, gemini, groq };
+const CALLS: Record<Provider, (termSheet: string) => Promise<unknown>> = {
+  claude,
+  gptoss: (termSheet) => groq(MODELS.gptoss, termSheet),
+  qwen: (termSheet) => groq(MODELS.qwen, termSheet),
+};
 
 async function withRetry<T>(call: () => Promise<T>, attempts = 3): Promise<T> {
   for (let attempt = 1; ; attempt++) {
