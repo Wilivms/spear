@@ -13,6 +13,7 @@ import {
   RuntimeRBAC,
   TxAction,
   assertInnerSuccess,
+  explainError,
   basicFactorySendGasLimit,
   getOfficialAddress,
   guardConfigBatchExecutionParams,
@@ -20,6 +21,7 @@ import {
   resolveOfficialNetwork,
   roleConfigBatchExecutionParams,
   ALL_ERROR_ABI,
+  ABIS,
   type GuardConfigAction,
   type OfficialAddressesFile,
   type RoleConfigAction,
@@ -46,10 +48,18 @@ export const GOVERNED = {
   submitBid: { signature: "submitBid(uint256,uint128,address,uint256,bytes)", operation: "SPEAR_SUBMIT_BID" },
 } as const;
 
-export type GovernedKey = keyof typeof GOVERNED;
+export const FORBIDDEN = {
+  usdcTransfer: { signature: "transfer(address,uint256)", operation: "ERC20_TRANSFER" },
+} as const;
 
-export const selectorOf = (key: GovernedKey) => toFunctionSelector(GOVERNED[key].signature);
-export const operationOf = (key: GovernedKey) => keccak256(stringToHex(GOVERNED[key].operation));
+export type GovernedKey = keyof typeof GOVERNED | keyof typeof FORBIDDEN;
+
+const ALL_CALLS = { ...GOVERNED, ...FORBIDDEN };
+
+export const selectorOf = (key: GovernedKey) => toFunctionSelector(ALL_CALLS[key].signature);
+export const operationOf = (key: GovernedKey) => keccak256(stringToHex(ALL_CALLS[key].operation));
+
+export type Rejection = { errorName: string; args?: unknown; message: string };
 
 const META_TX_TTL = 600;
 const BATCH_GAS = 3_000_000n;
@@ -150,7 +160,8 @@ export async function executeAsAgent(params: {
   key: GovernedKey;
   executionParams: Hex;
   gasLimit?: bigint;
-}): Promise<{ hash: Hex; receipt: TransactionReceipt }> {
+  sendRejected?: boolean;
+}): Promise<{ hash?: Hex; receipt?: TransactionReceipt; rejection?: Rejection }> {
   const agentAccount = account(params.agent);
   const reader = new GuardController(publicClient, undefined, params.blox, sepolia);
   const metaTxParams = await reader.createMetaTxParams(
@@ -176,11 +187,22 @@ export async function executeAsAgent(params: {
   );
   const signed = await signWith(signer, unsigned, params.agent);
   const controller = new GuardController(publicClient, walletClient(params.broadcaster), params.blox, sepolia);
-  const result = await controller.requestAndApproveExecution(signed, {
-    from: account(params.broadcaster).address,
-    gas: (params.gasLimit ?? 1_500_000n) + 1_500_000n,
-    simulationMode: "warn-only",
-  });
+  const options = { from: account(params.broadcaster).address, gas: (params.gasLimit ?? 1_500_000n) + 1_500_000n };
+  let rejection: Rejection | undefined;
+  try {
+    await publicClient.simulateContract({
+      address: params.blox,
+      abi: ABIS.GuardController as any,
+      functionName: "requestAndApproveExecution",
+      args: [signed],
+      account: options.from,
+    });
+  } catch (error) {
+    const why = explainError(error, { abi: ALL_ERROR_ABI });
+    rejection = { errorName: why.errorName, args: why.args, message: why.message };
+    if (!params.sendRejected) return { hash: undefined, receipt: undefined, rejection };
+  }
+  const result = await controller.requestAndApproveExecution(signed, { ...options, simulationMode: "skip" });
   const receipt = await result.wait();
-  return { hash: result.hash, receipt };
+  return { hash: result.hash, receipt, rejection };
 }

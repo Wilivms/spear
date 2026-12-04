@@ -9,7 +9,15 @@ import { sepolia } from "viem/chains";
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 config({ path: resolve(ROOT, ".env"), quiet: true });
 
-export const ROLES = ["DEPLOYER", "HUMAN_OWNER", "BROADCASTER", "AGENT_ALPHA", "AGENT_BETA", "AGENT_ROGUE"] as const;
+export const ROLES = [
+  "DEPLOYER",
+  "HUMAN_OWNER",
+  "BROADCASTER",
+  "FIXING_AGENT",
+  "AGENT_ALPHA",
+  "AGENT_BETA",
+  "AGENT_ROGUE",
+] as const;
 export type Role = (typeof ROLES)[number];
 
 export function required(name: string): string {

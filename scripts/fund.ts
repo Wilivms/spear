@@ -4,6 +4,7 @@ import { ROLES, SEPOLIA, address, loadDeployments, publicClient, txUrl, walletCl
 const GAS_PER_ROLE: Record<string, bigint> = {
   HUMAN_OWNER: parseEther("0.008"),
   BROADCASTER: parseEther("0.015"),
+  FIXING_AGENT: parseEther("0.002"),
   AGENT_ALPHA: parseEther("0.001"),
   AGENT_BETA: parseEther("0.001"),
   AGENT_ROGUE: parseEther("0.001"),

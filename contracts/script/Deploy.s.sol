@@ -40,13 +40,19 @@ contract Deploy is Script {
 
     function run() external {
         uint256 key = vm.envUint("DEPLOYER_PRIVATE_KEY");
+        uint256 fixingKey = vm.envUint("FIXING_AGENT_PRIVATE_KEY");
         issuer = vm.addr(key);
         uint64 spacing = uint64(vm.envOr("OBSERVATION_SPACING", uint256(1 days)));
         strikeDate = uint64(block.timestamp);
 
         vm.startBroadcast(key);
-        oracle = new SpearOracle(issuer, "SPX-like index (simulated)");
+        oracle = new SpearOracle(vm.addr(fixingKey), "SPX-like index (simulated)");
+        vm.stopBroadcast();
+
+        vm.broadcast(fixingKey);
         oracle.recordFixing(strikeDate, INITIAL_LEVEL);
+
+        vm.startBroadcast(key);
 
         uint64[] memory single = new uint64[](1);
         single[0] = strikeDate + 3 * spacing;
@@ -93,6 +99,7 @@ contract Deploy is Script {
         vm.serializeUint("root", "chainId", block.chainid);
         vm.serializeAddress("root", "issuer", issuer);
         vm.serializeAddress("root", "oracle", address(oracle));
+        vm.serializeAddress("root", "oracleOwner", oracle.owner());
         vm.serializeUint("root", "strikeDate", strikeDate);
         vm.serializeUint("root", "initialLevel", INITIAL_LEVEL);
         string memory out = vm.serializeString("root", "products", json);
