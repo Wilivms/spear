@@ -73,10 +73,19 @@ export function Gate({ feed }: { feed: Feed | null }) {
         </p>
       </div>
       <div className="gate-body">
-        <div ref={anchor} className="gate-visual" aria-hidden="true">
-          <span className="gate-line" />
-          <span className="gate-label gate-label-in">bids</span>
-          <span className="gate-label gate-label-out">order book</span>
+        <div className="gate-left">
+          <div ref={anchor} className="gate-visual" aria-hidden="true">
+            <span className="gate-line" />
+            <span className="gate-label gate-label-in">bids sent</span>
+            <span className="gate-label gate-label-hook">hook</span>
+            <span className="gate-label gate-label-out">order book</span>
+          </div>
+          <ul className="gate-legend">
+            <li><i className="gate-dot" /> a bid on its way to the auction</li>
+            <li><i className="gate-bar" /> the validation hook: checks ENS name, account and mandate</li>
+            <li><i className="gate-dot is-refused" /> a bid the hook refuses, sent back (the ✕ rows)</li>
+            <li><i className="gate-dot is-passed" /> right of the line: accepted bids entering the order book</li>
+          </ul>
         </div>
         <ol className="feed">
           {rows.length === 0 && <li className="feed-empty">The agents have not bid yet. This feed fills from the decision log of the last run.</li>}

@@ -5,9 +5,11 @@ export type Scene =
   | { kind: "shape"; color: string; points: Point[]; anchor: () => DOMRect | null }
   | { kind: "gate"; color: string; rejectShare: number; anchor: () => DOMRect | null };
 
-type Particle = { x: number; y: number; vx: number; vy: number; seed: number; rejected: boolean; heat: number };
+type Particle = { x: number; y: number; vx: number; vy: number; seed: number; lane: number; pace: number; rejected: boolean; heat: number };
 
 const REJECT = [217, 83, 74];
+const GATE_SHARE = 0.45;
+const inGate = (p: Particle) => (p.lane * 997.3) % 1 < GATE_SHARE;
 
 function hexToRgb(hex: string): [number, number, number] {
   const n = parseInt(hex.slice(1), 16);
@@ -32,7 +34,7 @@ export class Field {
     this.resize();
     const count = Math.round(Math.min(2600, Math.max(700, (this.width * this.height) / 520)));
     for (let i = 0; i < count; i++) {
-      this.particles.push({ x: Math.random() * this.width, y: Math.random() * this.height, vx: 0, vy: 0, seed: Math.random(), rejected: false, heat: 0 });
+      this.particles.push({ x: Math.random() * this.width, y: Math.random() * this.height, vx: 0, vy: 0, seed: Math.random(), lane: Math.random(), pace: Math.random(), rejected: false, heat: 0 });
     }
   }
 
@@ -62,6 +64,12 @@ export class Field {
       this.particles.forEach((p) => {
         p.rejected = p.seed < scene.rejectShare;
         p.heat = 0;
+        const rect = scene.anchor();
+        if (rect) {
+          p.x = rect.left + p.pace * rect.width * (p.rejected ? 0.5 : 1);
+          p.y = rect.top + p.lane * rect.height;
+          p.vx = 1;
+        }
       });
     } else {
       this.particles.forEach((p) => {
@@ -116,21 +124,29 @@ export class Field {
         p.vy *= 0.84;
       } else if (scene.kind === "gate" && rect) {
         const gateX = rect.left + rect.width * 0.5;
-        const lane = rect.top + p.seed * rect.height;
-        ay = (lane - p.y) * 0.004;
-        ax = 0.06 + p.seed * 0.05;
-        if (p.rejected && p.x > gateX - 4 && p.vx > 0) {
-          p.vx = -Math.abs(p.vx) * 1.6 - 1.5;
-          p.vy += (p.seed - 0.5) * 3;
-          p.heat = 1;
+        const lane = rect.top + 6 + p.lane * (rect.height - 12);
+        const cruise = 0.9 + p.pace * 1.3;
+        ay = (lane - p.y) * 0.02;
+        p.vy *= 0.85;
+        if (p.heat > 0.05) {
+          ax = -0.02;
+          p.vx *= 0.99;
+        } else {
+          const speed = p.x > gateX ? cruise * 0.45 : cruise;
+          ax = (speed - p.vx) * 0.08;
+          if (p.rejected && p.x > gateX - 3 && p.x < gateX + 6) {
+            p.x = gateX - 4;
+            p.vx = -1.2 - p.pace * 1.4;
+            p.vy = (p.lane - 0.5) * 1.6;
+            p.heat = 1;
+          }
         }
-        if (p.x < rect.left - 160 || p.x > rect.right) {
-          p.x = rect.left - 40 - p.seed * 120;
-          p.vx = 1 + p.seed;
+        if (p.x > rect.right || p.x < rect.left - 6 || (p.heat > 0 && p.heat < 0.12)) {
+          p.x = rect.left - p.pace * 4;
+          p.y = lane;
+          p.vx = cruise;
           p.heat = 0;
         }
-        p.vx *= 0.985;
-        p.vy *= 0.92;
       } else {
         const angle = Math.sin(p.x * 0.0021 + this.time * 3) * 2.4 + Math.cos(p.y * 0.0027 - this.time * 2) * 2.1 + p.seed * 0.6;
         ax = Math.cos(angle) * 0.045;
@@ -158,7 +174,7 @@ export class Field {
         if (p.y < -10) p.y = this.height + 10;
         if (p.y > this.height + 10) p.y = -10;
       }
-      p.heat *= 0.995;
+      p.heat *= scene.kind === "gate" ? 0.985 : 0.995;
     }
   }
 
@@ -168,14 +184,17 @@ export class Field {
     const [r, g, b] = this.color.map(Math.round);
     ctx.fillStyle = `rgb(${r},${g},${b})`;
     ctx.globalAlpha = 0.85;
+    const gate = this.scene.kind === "gate";
     for (const p of this.particles) {
       if (p.heat > 0.05) continue;
+      if (gate && !inGate(p)) continue;
       const s = 1 + p.seed * 0.9;
       ctx.fillRect(p.x, p.y, s, s);
     }
     ctx.fillStyle = `rgb(${REJECT.join(",")})`;
     for (const p of this.particles) {
       if (p.heat <= 0.05) continue;
+      if (gate && !inGate(p)) continue;
       ctx.globalAlpha = Math.min(1, p.heat + 0.2);
       ctx.fillRect(p.x, p.y, 1.8, 1.8);
     }

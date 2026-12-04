@@ -102,7 +102,8 @@ html:not(.has-cursor) .cursor {
   justify-content: space-between;
   align-items: center;
   padding: 18px var(--gutter);
-  mix-blend-mode: difference;
+  background: var(--black);
+  border-bottom: 1px solid var(--line);
 }
 
 .wordmark {
@@ -573,10 +574,14 @@ html:not(.has-cursor) .cursor {
   align-items: start;
 }
 
-.gate-visual {
+.gate-left {
   position: sticky;
-  top: 18vh;
-  height: 56vh;
+  top: 16vh;
+}
+
+.gate-visual {
+  position: relative;
+  height: 52vh;
 }
 
 .gate-line {
@@ -603,6 +608,54 @@ html:not(.has-cursor) .cursor {
 
 .gate-label-out {
   right: 0;
+}
+
+.gate-label-hook {
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--bone);
+}
+
+.gate-legend {
+  list-style: none;
+  margin-top: 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: var(--font-mono), monospace;
+  font-size: 12px;
+  color: var(--ash);
+}
+
+.gate-legend li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gate-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  background: var(--bone);
+}
+
+.gate-dot.is-refused {
+  background: rgb(217, 83, 74);
+}
+
+.gate-dot.is-passed {
+  background: var(--bone);
+  opacity: 0.55;
+}
+
+.gate-bar {
+  width: 1px;
+  height: 14px;
+  margin: 0 2.5px;
+  flex: none;
+  background: var(--bone);
+  box-shadow: 0 0 8px rgba(236, 234, 227, 0.5);
 }
 
 .feed {
@@ -868,9 +921,12 @@ pre {
     min-height: 70vh;
   }
 
-  .gate-visual {
+  .gate-left {
     position: relative;
     top: 0;
+  }
+
+  .gate-visual {
     height: 34vh;
   }
 
