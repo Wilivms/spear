@@ -35,13 +35,13 @@ export function address(role: Role): Address {
 }
 
 export const rpcUrl = () =>
-  process.env.SPEAR_RPC_URL ?? process.env.SEPOLIA_RPC_URL ?? "https://sepolia.gateway.tenderly.co";
+  process.env.SPEAR_RPC_URL ?? process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
 
-const FALLBACK_RPCS = ["https://ethereum-sepolia-rpc.publicnode.com", "https://sepolia.gateway.tenderly.co", "https://sepolia.drpc.org"];
+const FALLBACK_RPCS = ["https://ethereum-sepolia-rpc.publicnode.com", "https://sepolia.gateway.tenderly.co"];
 
 const transport = () =>
   fallback(
-    [...new Set([rpcUrl(), ...(process.env.SPEAR_RPC_URL ? [] : FALLBACK_RPCS)])].map((url) => http(url, { retryCount: 3, retryDelay: 2_000 })),
+    [...new Set([rpcUrl(), ...(process.env.SPEAR_RPC_URL ? [] : FALLBACK_RPCS)])].map((url) => http(url, { retryCount: 2, retryDelay: 1_000, timeout: 10_000 })),
     { rank: false },
   );
 

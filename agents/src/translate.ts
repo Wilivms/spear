@@ -6,6 +6,8 @@ import { PayoffDsl } from "./dsl.js";
 export type Provider = "claude" | "gemini" | "groq";
 export const PROVIDERS: Provider[] = ["claude", "gemini", "groq"];
 
+const CALL_TIMEOUT_MS = 90_000;
+
 export const MODELS: Record<Provider, string> = {
   claude: process.env.SPEAR_CLAUDE_MODEL ?? "claude-opus-5-5",
   gemini: process.env.SPEAR_GEMINI_MODEL ?? "gemini-3.8-flash",
@@ -36,7 +38,7 @@ const jsonSchema = () => {
 export type Translation = { provider: Provider; model: string; dsl?: PayoffDsl; error?: string; ms: number };
 
 async function claude(termSheet: string): Promise<unknown> {
-  const client = new Anthropic();
+  const client = new Anthropic({ timeout: CALL_TIMEOUT_MS, maxRetries: 1 });
   const response = await client.messages.parse({
     model: MODELS.claude,
     max_tokens: 16_000,
@@ -51,6 +53,7 @@ async function claude(termSheet: string): Promise<unknown> {
 async function gemini(termSheet: string): Promise<unknown> {
   const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODELS.gemini}:generateContent`, {
     method: "POST",
+    signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
     headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
@@ -66,6 +69,7 @@ async function gemini(termSheet: string): Promise<unknown> {
 async function groq(termSheet: string): Promise<unknown> {
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
+    signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
     headers: { "content-type": "application/json", authorization: `Bearer ${process.env.GROQ_API_KEY ?? ""}` },
     body: JSON.stringify({
       model: MODELS.groq,

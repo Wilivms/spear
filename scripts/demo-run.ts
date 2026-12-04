@@ -16,7 +16,7 @@ const BLOCK_SECONDS = 12;
 const SUPPLY_NOTES = 1_000n;
 const ESCROW_PER_NOTE_USDC: Record<string, bigint> = { cpn: 200n, fin: 135n, kirc: 110n };
 
-const usdcAbi = parseAbi(["function mint(address to, uint256 amount)", "function approve(address spender, uint256 amount) returns (bool)"]);
+const usdcAbi = parseAbi(["function mint(address to, uint256 amount)", "function approve(address spender, uint256 amount) returns (bool)", "function allowance(address owner, address spender) view returns (uint256)"]);
 const noteAbi = parseAbi([
   "function fund(uint256 amount)",
   "function escrow() view returns (uint256)",
@@ -76,6 +76,7 @@ async function fundEscrow(key: string, note: Address, log: (e: Record<string, un
   const missing = target - escrow;
   await sendAs("DEPLOYER", { address: SEPOLIA.mockUsdc, abi: usdcAbi, functionName: "mint", args: [address("DEPLOYER"), missing] });
   await sendAs("DEPLOYER", { address: SEPOLIA.mockUsdc, abi: usdcAbi, functionName: "approve", args: [note, missing] });
+  await waitFor(`allowance for ${key} escrow`, async () => (await publicClient.readContract({ address: SEPOLIA.mockUsdc, abi: usdcAbi, functionName: "allowance", args: [address("DEPLOYER"), note] })) >= missing, log);
   const { hash } = await sendAs("DEPLOYER", { address: note, abi: noteAbi, functionName: "fund", args: [missing] });
   log({ agent: "issuer", product: key, step: "escrow", reason: `escrow funded to ${Number(target) / 1e6} USDC (${ESCROW_PER_NOTE_USDC[key]} per note)`, tx: txUrl(hash) });
 }
