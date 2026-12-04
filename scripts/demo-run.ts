@@ -13,13 +13,13 @@ import { simulatePath } from "./lib/fixings.js";
 import { q96ToUsdc } from "../agents/src/bid.js";
 
 const BLOCK_SECONDS = 12;
-const SUPPLY_NOTES = 1_000n;
 const ESCROW_PER_NOTE_USDC: Record<string, bigint> = { cpn: 200n, fin: 135n, kirc: 110n };
 
 const usdcAbi = parseAbi(["function mint(address to, uint256 amount)", "function approve(address spender, uint256 amount) returns (bool)", "function allowance(address owner, address spender) view returns (uint256)"]);
 const noteAbi = parseAbi([
   "function fund(uint256 amount)",
   "function escrow() view returns (uint256)",
+  "function totalSupply() view returns (uint256)",
   "function settle()",
   "function settled() view returns (bool)",
   "function fullPayoffPerNote() view returns (uint256)",
@@ -70,8 +70,11 @@ async function deployStep(log: (e: Record<string, unknown>) => void) {
 }
 
 async function fundEscrow(key: string, note: Address, log: (e: Record<string, unknown>) => void) {
-  const target = SUPPLY_NOTES * ESCROW_PER_NOTE_USDC[key] * 1_000_000n;
-  const escrow = await publicClient.readContract({ address: note, abi: noteAbi, functionName: "escrow" });
+  const [supply, escrow] = await Promise.all([
+    publicClient.readContract({ address: note, abi: noteAbi, functionName: "totalSupply" }),
+    publicClient.readContract({ address: note, abi: noteAbi, functionName: "escrow" }),
+  ]);
+  const target = (supply * ESCROW_PER_NOTE_USDC[key] * 1_000_000n) / 10n ** 18n;
   if (escrow >= target) return;
   const missing = target - escrow;
   await sendAs("DEPLOYER", { address: SEPOLIA.mockUsdc, abi: usdcAbi, functionName: "mint", args: [address("DEPLOYER"), missing] });
@@ -106,14 +109,14 @@ async function closeAuction(key: string, auction: Address, log: (e: Record<strin
   return BigInt(clearingPrice);
 }
 
-function seedPool(key: string, note: Address, priceQ96: bigint, log: (e: Record<string, unknown>) => void) {
+function seedPool(key: string, note: Address, priceQ96: bigint, poolNotes: bigint, log: (e: Record<string, unknown>) => void) {
   const result = spawnSync(
     "forge",
     ["script", "script/SeedPool.s.sol", "--rpc-url", rpcUrl(), "--broadcast", "--slow", "--no-storage-caching", "--gas-estimate-multiplier", process.env.SPEAR_GAS_MULTIPLIER ?? "1000"],
     {
       cwd: resolve(ROOT, "contracts"),
       encoding: "utf8",
-      env: { ...process.env, POOL_NOTE: note, POOL_PRICE_Q96: priceQ96.toString(), POOL_NOTE_AMOUNT: (100n * 10n ** 18n).toString() },
+      env: { ...process.env, POOL_NOTE: note, POOL_PRICE_Q96: priceQ96.toString(), POOL_NOTE_AMOUNT: (poolNotes * 10n ** 18n).toString() },
     },
   );
   const pick = (name: string) => result.stdout?.match(new RegExp(`${name}=(\\S+)`))?.[1];
@@ -163,7 +166,7 @@ async function main() {
   if (!flag("skip-pool")) {
     for (const [key, p] of products) {
       if (steps()[`pool-${key}`]) continue;
-      const pool = seedPool(key, getAddress(p.note), BigInt(steps()[`closed-${key}`]), log);
+      const pool = seedPool(key, getAddress(p.note), BigInt(steps()[`closed-${key}`]), BigInt(p.poolNotes ?? 100), log);
       if (pool) mark(`pool-${key}`, pool);
     }
   }

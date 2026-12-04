@@ -1,7 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
-import { DEPLOYMENTS_PATH, ROOT, rpcUrl, saveDeployments } from "./lib/env.js";
+import { DEPLOYMENTS_PATH, ROOT, loadDeployments, rpcUrl, saveDeployments } from "./lib/env.js";
+import { POOL_NOTES, sizeAuctions } from "./lib/sizing.js";
 
 export type Schedule = {
   auctionStartDelayBlocks: number;
@@ -21,6 +22,8 @@ export function deployProducts(schedule: Schedule, attempts = 3): Record<string,
 }
 
 function deployOnce(schedule: Schedule) {
+  const mandates = Object.fromEntries(Object.entries<any>(loadDeployments().agents ?? {}).map(([name, a]) => [name, a.mandate]));
+  const sizing = sizeAuctions(mandates);
   const out = resolve(ROOT, "deployments", `products-${Date.now()}.tmp.json`);
   const result = spawnSync(
     "forge",
@@ -38,6 +41,8 @@ function deployOnce(schedule: Schedule) {
         OBSERVATION_SPACING: String(schedule.observationSpacing),
         TIME_SCALE: String(schedule.timeScale),
         DEPLOYMENTS_FILE: out,
+        POOL_NOTES: String(POOL_NOTES),
+        ...Object.fromEntries(Object.entries(sizing).map(([key, s]) => [`AUCTION_NOTES_${key}`, String(s.auctionNotes)])),
       },
     },
   );
@@ -52,6 +57,7 @@ function deployOnce(schedule: Schedule) {
       d.history ??= [];
       d.history.push({ oracle: d.oracle, strikeDate: d.strikeDate, products: d.products });
     }
+    for (const [key, s] of Object.entries(sizing)) if (fresh.products?.[key]) fresh.products[key].expectedDemandUsdc = s.demandUsdc;
     Object.assign(d, fresh, { schedule });
   });
   return fresh;

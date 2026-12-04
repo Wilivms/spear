@@ -13,8 +13,9 @@ import {CapitalProtectedNote} from "../src/payoffs/CapitalProtectedNote.sol";
 import {KnockInReverseConvertible} from "../src/payoffs/KnockInReverseConvertible.sol";
 import {SharkFinNote} from "../src/payoffs/SharkFinNote.sol";
 import {AuctionParameters} from "continuous-clearing-auction/interfaces/IContinuousClearingAuction.sol";
-import {IContinuousClearingAuctionFactory} from
-    "continuous-clearing-auction/interfaces/IContinuousClearingAuctionFactory.sol";
+import {
+    IContinuousClearingAuctionFactory
+} from "continuous-clearing-auction/interfaces/IContinuousClearingAuctionFactory.sol";
 import {IContinuousClearingAuction} from "continuous-clearing-auction/interfaces/IContinuousClearingAuction.sol";
 
 contract Deploy is Script {
@@ -25,7 +26,6 @@ contract Deploy is Script {
 
     uint256 constant NOTIONAL = 100e6;
     uint256 constant INITIAL_LEVEL = 5_000e8;
-    uint256 constant SUPPLY = 1_000e18;
     uint256 constant TICK = (uint256(1e6) << 96) / 1e18;
     uint256 constant FLOOR_USDC = 90;
     uint24 constant MPS_TOTAL = 1e7;
@@ -127,22 +127,35 @@ contract Deploy is Script {
 
     function _deploy(Product memory p) internal {
         string memory terms = vm.readFile(string.concat("terms/", p.termsFile));
+        uint256 auctionSupply = vm.envOr(string.concat("AUCTION_NOTES_", p.key), uint256(1_000)) * 1e18;
+        uint256 poolReserve = vm.envOr("POOL_NOTES", uint256(0)) * 1e18;
         bytes32 termsHash = keccak256(bytes(terms));
         SpearNote note = new SpearNote(
             p.name,
             p.symbol,
             SpearNote.Terms(
-                issuer, USDC, p.payoff, oracle, termsHash, string.concat(TERMS_BASE, p.termsFile), p.riskClass, p.dates, SUPPLY
+                issuer,
+                USDC,
+                p.payoff,
+                oracle,
+                termsHash,
+                string.concat(TERMS_BASE, p.termsFile),
+                p.riskClass,
+                p.dates,
+                auctionSupply + poolReserve
             )
         );
         SpearValidationHook hook = new SpearValidationHook(ETH_REGISTRY, BLOX_FACTORY, p.riskClass);
 
         string memory k = p.key;
         if (createAuctions) {
-            address auction = _auction(note, hook, p.key);
+            address auction = _auction(note, hook, p.key, auctionSupply);
             vm.serializeAddress(k, "auction", auction);
             vm.serializeUint(k, "auctionStartBlock", auctionStart);
             vm.serializeUint(k, "auctionEndBlock", auctionEnd);
+            vm.serializeUint(k, "auctionNotes", auctionSupply / 1e18);
+            vm.serializeUint(k, "poolNotes", poolReserve / 1e18);
+            vm.serializeUint(k, "floorUsdc", FLOOR_USDC);
         }
         vm.serializeAddress(k, "note", address(note));
         vm.serializeAddress(k, "payoff", address(p.payoff));
@@ -154,7 +167,10 @@ contract Deploy is Script {
         json = vm.serializeString("products", k, product);
     }
 
-    function _auction(SpearNote note, SpearValidationHook hook, string memory key) internal returns (address auction) {
+    function _auction(SpearNote note, SpearValidationHook hook, string memory key, uint256 supply)
+        internal
+        returns (address auction)
+    {
         AuctionParameters memory params = AuctionParameters({
             currency: address(USDC),
             tokensRecipient: issuer,
@@ -166,11 +182,13 @@ contract Deploy is Script {
             validationHook: address(hook),
             floorPrice: FLOOR_USDC * TICK,
             requiredCurrencyRaised: 0,
-            auctionStepsData: abi.encodePacked(uint24(MPS_TOTAL / (auctionEnd - auctionStart)), uint40(auctionEnd - auctionStart))
+            auctionStepsData: abi.encodePacked(
+                uint24(MPS_TOTAL / (auctionEnd - auctionStart)), uint40(auctionEnd - auctionStart)
+            )
         });
         bytes32 salt = keccak256(abi.encode(key, strikeDate));
-        auction = address(CCA_FACTORY.create(address(note), SUPPLY, abi.encode(params), salt));
-        IERC20(address(note)).transfer(auction, SUPPLY);
+        auction = address(CCA_FACTORY.create(address(note), supply, abi.encode(params), salt));
+        IERC20(address(note)).transfer(auction, supply);
         IContinuousClearingAuction(auction).onTokensReceived();
         hook.bindAuction(auction);
     }
