@@ -26,7 +26,8 @@ contract Deploy is Script {
 
     uint256 constant NOTIONAL = 100e6;
     uint256 constant INITIAL_LEVEL = 5_000e8;
-    uint256 constant TICK = (uint256(1e6) << 96) / 1e18;
+    uint256 constant TICK = (uint256(1e4) << 96) / 1e18;
+    uint256 constant TICKS_PER_USDC = 100;
     uint256 constant FLOOR_USDC = 90;
     uint24 constant MPS_TOTAL = 1e7;
     IContinuousClearingAuctionFactory constant CCA_FACTORY =
@@ -181,7 +182,7 @@ contract Deploy is Script {
             claimBlock: auctionEnd,
             tickSpacing: TICK,
             validationHook: address(hook),
-            floorPrice: FLOOR_USDC * TICK,
+            floorPrice: FLOOR_USDC * TICKS_PER_USDC * TICK,
             requiredCurrencyRaised: 0,
             auctionStepsData: abi.encodePacked(
                 uint24(MPS_TOTAL / (auctionEnd - auctionStart)), uint40(auctionEnd - auctionStart)

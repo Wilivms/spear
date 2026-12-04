@@ -15,6 +15,13 @@ describe("price conversion", () => {
     expect(usdcPriceToQ96(105.9, TICK)).toBe(105n * TICK);
     expect(q96ToUsdc(105n * TICK)).toBeCloseTo(105, 6);
   });
+
+  it("keeps cents with the 0.01 USDC tick used by the auctions", () => {
+    const CENT = (10_000n << 96n) / 10n ** 18n;
+    expect(usdcPriceToQ96(100.917, CENT)).toBe(10_091n * CENT);
+    expect(q96ToUsdc(10_091n * CENT)).toBeCloseTo(100.91, 6);
+    expect(usdcPriceToQ96(100.917, CENT)).toBeGreaterThan(usdcPriceToQ96(100.899, CENT));
+  });
 });
 
 describe("planBid", () => {
@@ -23,7 +30,7 @@ describe("planBid", () => {
     expect(plan.action).toBe("bid");
     if (plan.action === "bid") {
       expect(plan.maxPriceUsdc).toBeCloseTo(105, 6);
-      expect(plan.amount).toBe(20_000_000_000n);
+      expect(plan.amount).toBe(10_000_000_000n);
     }
   });
 

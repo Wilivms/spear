@@ -2,7 +2,7 @@ import { PROFILES, type AgentProfile } from "../../agents/src/profiles.js";
 
 export const PRODUCT_RISK_CLASS: Record<string, number> = { cpn: 1, fin: 2, kirc: 3 };
 export const PAR_USDC = 100;
-export const TARGET_COVERAGE = 2.5;
+export const TARGET_COVERAGE = 1.5;
 export const POOL_NOTES = 40;
 
 export type MandateView = { maxNotional: bigint | string; maxRiskClass: number };
