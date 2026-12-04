@@ -4,7 +4,7 @@ import { sepolia } from "viem/chains";
 export const client = createPublicClient({
   chain: sepolia,
   transport: fallback(
-    (process.env.SPEAR_RPC_URL ? [process.env.SPEAR_RPC_URL] : ["https://ethereum-sepolia-rpc.publicnode.com", "https://sepolia.rpc.thirdweb.com", "https://sepolia.gateway.tenderly.co"]).map((url) => http(url, { timeout: 8_000, retryCount: 1 })),
+    (process.env.SPEAR_RPC_URL ? [process.env.SPEAR_RPC_URL] : ["https://ethereum-sepolia-rpc.publicnode.com", "https://sepolia.gateway.tenderly.co", "https://sepolia.rpc.thirdweb.com"]).map((url) => http(url, { timeout: 8_000, retryCount: 1 })),
   ),
   batch: { multicall: true },
 });
