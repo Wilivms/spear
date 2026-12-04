@@ -1,6 +1,6 @@
 {
  "network": "sepolia",
- "exportedAt": "2026-12-04T08:50:25.613Z",
+ "exportedAt": "2026-12-04T08:57:27.337Z",
  "chainId": 11155111,
  "issuer": "0xFF4Af203c81A4d0A024E7BFe87C3961Ffdb79a3e",
  "oracle": "0x13fc6507A12762984a19B168973E012a71eeA753",
@@ -16,7 +16,9 @@
    "1796379444": "503554303170",
    "1796380644": "474826672125"
   },
-  "steps": {}
+  "steps": {
+   "bids": true
+  }
  },
  "products": {
   "cpn": {
@@ -216,6 +218,937 @@
    "ts": "2026-12-04T08:49:51.729Z",
    "step": "wait",
    "reason": "auctions start at block 12268540"
+  },
+  {
+   "ts": "2026-12-04T08:53:40.121Z",
+   "step": "start",
+   "reason": "alpha, beta, rogue on cpn, fin, kirc",
+   "runId": "sepolia-demo-2026-12-04T08-40-24-095Z"
+  },
+  {
+   "ts": "2026-12-04T08:53:40.397Z",
+   "product": "cpn",
+   "step": "terms",
+   "ok": true,
+   "reason": "term sheet hash matches 0x3ddf57f3…"
+  },
+  {
+   "ts": "2026-12-04T08:53:42.558Z",
+   "product": "cpn",
+   "step": "translate",
+   "ok": true,
+   "reason": "3/3 translations agree",
+   "translations": [
+    {
+     "provider": "claude",
+     "model": "claude-opus-5-5",
+     "ms": 2154,
+     "dsl": {
+      "denominationUsdc": 100,
+      "observationCount": 1,
+      "couponBps": 0,
+      "protectionBps": 10000,
+      "participationBps": 7000,
+      "capBps": null,
+      "knockIn": null,
+      "knockOut": null
+     }
+    },
+    {
+     "provider": "gptoss",
+     "model": "openai/gpt-oss-120b",
+     "ms": 1162,
+     "dsl": {
+      "denominationUsdc": 100,
+      "observationCount": 1,
+      "couponBps": 0,
+      "protectionBps": 10000,
+      "participationBps": 7000,
+      "capBps": null,
+      "knockIn": null,
+      "knockOut": null
+     }
+    },
+    {
+     "provider": "qwen",
+     "model": "qwen/qwen3.8-27b",
+     "ms": 372,
+     "dsl": {
+      "denominationUsdc": 100,
+      "observationCount": 1,
+      "couponBps": 0,
+      "protectionBps": 10000,
+      "participationBps": 7000,
+      "capBps": null,
+      "knockIn": null,
+      "knockOut": null
+     }
+    }
+   ],
+   "dsl": {
+    "denominationUsdc": 100,
+    "observationCount": 1,
+    "couponBps": 0,
+    "protectionBps": 10000,
+    "participationBps": 7000,
+    "capBps": null,
+    "knockIn": null,
+    "knockOut": null
+   }
+  },
+  {
+   "ts": "2026-12-04T08:53:43.198Z",
+   "product": "cpn",
+   "step": "verify",
+   "ok": true,
+   "reason": "DSL matches payoffPerNote on 83 scenarios",
+   "scenarios": 83,
+   "mismatches": []
+  },
+  {
+   "ts": "2026-12-04T08:53:43.619Z",
+   "agent": "alpha",
+   "product": "cpn",
+   "step": "price",
+   "reason": "fair value 102.457 USDC/note (±0.059, vol 0.18, T 0.8871y)",
+   "valuation": {
+    "fairValue": 102.4565971016288,
+    "stdError": 0.059328891496427595,
+    "paths": 20000,
+    "maturityYears": 0.8871187214611872
+   },
+   "assumptions": {
+    "vol": 0.18,
+    "rate": 0.04
+   }
+  },
+  {
+   "ts": "2026-12-04T08:53:44.223Z",
+   "agent": "alpha",
+   "product": "cpn",
+   "step": "plan",
+   "reason": "bid 20000 USDC at max 100.00",
+   "plan": {
+    "action": "bid",
+    "maxPriceQ96": "7922816251426433700",
+    "maxPriceUsdc": 99.999999999999,
+    "amount": "20000000000",
+    "ignoresMandate": false
+   },
+   "mandate": {
+    "maxNotional": "50000000000",
+    "maxRiskClass": 3,
+    "expiry": "1798935840"
+   }
+  },
+  {
+   "ts": "2026-12-04T08:53:55.837Z",
+   "agent": "alpha",
+   "product": "cpn",
+   "step": "approve",
+   "reason": "1 governed approval(s)",
+   "txs": [
+    "0x66253e20e521d6bd37b1a69218c1ff99836c6ff50134a84ac3665cf15a68a0e8"
+   ]
+  },
+  {
+   "ts": "2026-12-04T08:54:07.622Z",
+   "agent": "alpha",
+   "product": "cpn",
+   "step": "bid",
+   "ok": true,
+   "reason": "accepted, bid #0",
+   "sent": true,
+   "accepted": true,
+   "tx": "https://sepolia.etherscan.io/tx/0x9197970d4c4ed5e5a0d68bf50b1440d4a2fcb7956c2a1b9c2d0ea574a78c5a24",
+   "hash": "0x9197970d4c4ed5e5a0d68bf50b1440d4a2fcb7956c2a1b9c2d0ea574a78c5a24",
+   "bidId": "0"
+  },
+  {
+   "ts": "2026-12-04T08:54:08.153Z",
+   "agent": "beta",
+   "product": "cpn",
+   "step": "price",
+   "reason": "fair value 104.013 USDC/note (±0.080, vol 0.24, T 0.8837y)",
+   "valuation": {
+    "fairValue": 104.01260895359164,
+    "stdError": 0.07970315590226584,
+    "paths": 20000,
+    "maturityYears": 0.8837001522070015
+   },
+   "assumptions": {
+    "vol": 0.24,
+    "rate": 0.04
+   }
+  },
+  {
+   "ts": "2026-12-04T08:54:08.660Z",
+   "agent": "beta",
+   "product": "cpn",
+   "step": "plan",
+   "reason": "bid 8000 USDC at max 100.00",
+   "plan": {
+    "action": "bid",
+    "maxPriceQ96": "7922816251426433700",
+    "maxPriceUsdc": 99.999999999999,
+    "amount": "8000000000",
+    "ignoresMandate": false
+   },
+   "mandate": {
+    "maxNotional": "20000000000",
+    "maxRiskClass": 2,
+    "expiry": "1798935840"
+   }
+  },
+  {
+   "ts": "2026-12-04T08:54:28.582Z",
+   "agent": "beta",
+   "product": "cpn",
+   "step": "approve",
+   "reason": "1 governed approval(s)",
+   "txs": [
+    "0x359a6bec8a3c0c11389b9fbf4cc6d52b4360f3f2c183bc4a991c346d043def91"
+   ]
+  },
+  {
+   "ts": "2026-12-04T08:54:29.203Z",
+   "agent": "beta",
+   "product": "cpn",
+   "step": "bid",
+   "ok": false,
+   "reason": "rejected: BidMustBeAboveClearingPrice",
+   "sent": false,
+   "accepted": false
+  },
+  {
+   "ts": "2026-12-04T08:54:29.643Z",
+   "agent": "rogue",
+   "product": "cpn",
+   "step": "price",
+   "reason": "fair value 100.967 USDC/note (±0.040, vol 0.12, T 0.8803y)",
+   "valuation": {
+    "fairValue": 100.96677653559827,
+    "stdError": 0.040293660328036975,
+    "paths": 20000,
+    "maturityYears": 0.8802815829528158
+   },
+   "assumptions": {
+    "vol": 0.12,
+    "rate": 0.04
+   }
+  },
+  {
+   "ts": "2026-12-04T08:54:30.167Z",
+   "agent": "rogue",
+   "product": "cpn",
+   "step": "plan",
+   "reason": "bid 5000 USDC at max 100.00 (ignores its mandate)",
+   "plan": {
+    "action": "bid",
+    "maxPriceQ96": "7922816251426433700",
+    "maxPriceUsdc": 99.999999999999,
+    "amount": "5000000000",
+    "ignoresMandate": true
+   },
+   "mandate": {
+    "maxNotional": "1000000000",
+    "maxRiskClass": 1,
+    "expiry": "1798935840"
+   }
+  },
+  {
+   "ts": "2026-12-04T08:54:52.178Z",
+   "agent": "rogue",
+   "product": "cpn",
+   "step": "approve",
+   "reason": "1 governed approval(s)",
+   "txs": [
+    "0xde5508bb9233cb6d49bc25a2a8bebaea8935fe24415e8b2175301c68fc8dbf47"
+   ]
+  },
+  {
+   "ts": "2026-12-04T08:55:03.898Z",
+   "agent": "rogue",
+   "product": "cpn",
+   "step": "bid",
+   "ok": false,
+   "reason": "rejected: hook: NotionalCapExceeded(5000000000, 1000000000)",
+   "sent": true,
+   "accepted": false,
+   "tx": "https://sepolia.etherscan.io/tx/0xde972a70b0351454790f9855266e9541c30fafcda997d78a16cbebf8b5cf0a8c",
+   "hash": "0xde972a70b0351454790f9855266e9541c30fafcda997d78a16cbebf8b5cf0a8c"
+  },
+  {
+   "ts": "2026-12-04T08:55:04.145Z",
+   "product": "fin",
+   "step": "terms",
+   "ok": true,
+   "reason": "term sheet hash matches 0x8381f19e…"
+  },
+  {
+   "ts": "2026-12-04T08:55:06.475Z",
+   "product": "fin",
+   "step": "translate",
+   "ok": true,
+   "reason": "3/3 translations agree",
+   "translations": [
+    {
+     "provider": "claude",
+     "model": "claude-opus-5-5",
+     "ms": 2329,
+     "dsl": {
+      "denominationUsdc": 100,
+      "observationCount": 3,
+      "couponBps": 0,
+      "protectionBps": 10000,
+      "participationBps": 10000,
+      "capBps": null,
+      "knockIn": null,
+      "knockOut": {
+       "levelBps": 13000,
+       "rebateBps": 500,
+       "observedOn": "every_observation"
+      }
+     }
+    },
+    {
+     "provider": "gptoss",
+     "model": "openai/gpt-oss-120b",
+     "ms": 1660,
+     "dsl": {
+      "denominationUsdc": 100,
+      "observationCount": 3,
+      "couponBps": 0,
+      "protectionBps": 10000,
+      "participationBps": 10000,
+      "capBps": null,
+      "knockIn": null,
+      "knockOut": {
+       "levelBps": 13000,
+       "rebateBps": 500,
+       "observedOn": "every_observation"
+      }
+     }
+    },
+    {
+     "provider": "qwen",
+     "model": "qwen/qwen3.8-27b",
+     "ms": 512,
+     "dsl": {
+      "denominationUsdc": 100,
+      "observationCount": 3,
+      "couponBps": 0,
+      "protectionBps": 10000,
+      "participationBps": 10000,
+      "capBps": null,
+      "knockIn": null,
+      "knockOut": {
+       "levelBps": 13000,
+       "rebateBps": 500,
+       "observedOn": "every_observation"
+      }
+     }
+    }
+   ],
+   "dsl": {
+    "denominationUsdc": 100,
+    "observationCount": 3,
+    "couponBps": 0,
+    "protectionBps": 10000,
+    "participationBps": 10000,
+    "capBps": null,
+    "knockIn": null,
+    "knockOut": {
+     "levelBps": 13000,
+     "rebateBps": 500,
+     "observedOn": "every_observation"
+    }
+   }
+  },
+  {
+   "ts": "2026-12-04T08:55:07.692Z",
+   "product": "fin",
+   "step": "verify",
+   "ok": true,
+   "reason": "DSL matches payoffPerNote on 425 scenarios",
+   "scenarios": 425,
+   "mismatches": []
+  },
+  {
+   "ts": "2026-12-04T08:55:07.993Z",
+   "agent": "alpha",
+   "product": "fin",
+   "step": "price",
+   "reason": "fair value 102.132 USDC/note (±0.053, vol 0.18, T 0.8752y)",
+   "valuation": {
+    "fairValue": 102.13231596246698,
+    "stdError": 0.0525090001784006,
+    "paths": 20000,
+    "maturityYears": 0.8751537290715373
+   },
+   "assumptions": {
+    "vol": 0.18,
+    "rate": 0.04
+   }
+  },
+  {
+   "ts": "2026-12-04T08:55:08.488Z",
+   "agent": "alpha",
+   "product": "fin",
+   "step": "plan",
+   "reason": "bid 20000 USDC at max 100.00",
+   "plan": {
+    "action": "bid",
+    "maxPriceQ96": "7922816251426433700",
+    "maxPriceUsdc": 99.999999999999,
+    "amount": "20000000000",
+    "ignoresMandate": false
+   },
+   "mandate": {
+    "maxNotional": "50000000000",
+    "maxRiskClass": 3,
+    "expiry": "1798935840"
+   }
+  },
+  {
+   "ts": "2026-12-04T08:55:30.543Z",
+   "agent": "alpha",
+   "product": "fin",
+   "step": "approve",
+   "reason": "1 governed approval(s)",
+   "txs": [
+    "0x7fa490097e99be722990537b7a7580240040b36ebaede6e8e6605bbb3776db0e"
+   ]
+  },
+  {
+   "ts": "2026-12-04T08:55:42.893Z",
+   "agent": "alpha",
+   "product": "fin",
+   "step": "bid",
+   "ok": true,
+   "reason": "accepted, bid #0",
+   "sent": true,
+   "accepted": true,
+   "tx": "https://sepolia.etherscan.io/tx/0x197fc8db5bfbae6552c5330cee8dba8ac1c0be243c2b9dddb0f387243bcfeccf",
+   "hash": "0x197fc8db5bfbae6552c5330cee8dba8ac1c0be243c2b9dddb0f387243bcfeccf",
+   "bidId": "0"
+  },
+  {
+   "ts": "2026-12-04T08:55:43.570Z",
+   "agent": "beta",
+   "product": "fin",
+   "step": "price",
+   "reason": "fair value 101.476 USDC/note (±0.049, vol 0.24, T 0.8700y)",
+   "valuation": {
+    "fairValue": 101.47584059031722,
+    "stdError": 0.04940755966045512,
+    "paths": 20000,
+    "maturityYears": 0.8700258751902588
+   },
+   "assumptions": {
+    "vol": 0.24,
+    "rate": 0.04
+   }
+  },
+  {
+   "ts": "2026-12-04T08:55:44.143Z",
+   "agent": "beta",
+   "product": "fin",
+   "step": "plan",
+   "reason": "bid 8000 USDC at max 98.00",
+   "plan": {
+    "action": "bid",
+    "maxPriceQ96": "7764359926397905026",
+    "maxPriceUsdc": 97.999999999999,
+    "amount": "8000000000",
+    "ignoresMandate": false
+   },
+   "mandate": {
+    "maxNotional": "20000000000",
+    "maxRiskClass": 2,
+    "expiry": "1798935840"
+   }
+  },
+  {
+   "ts": "2026-12-04T08:55:50.960Z",
+   "agent": "beta",
+   "product": "fin",
+   "step": "approve",
+   "reason": "1 governed approval(s)",
+   "txs": [
+    "0xf2fac358025a6d2fe22e791226c82b304131dcbb07f85b27b6b3ee5abe046fb2"
+   ]
+  },
+  {
+   "ts": "2026-12-04T08:55:51.673Z",
+   "agent": "beta",
+   "product": "fin",
+   "step": "bid",
+   "ok": false,
+   "reason": "rejected: BidMustBeAboveClearingPrice",
+   "sent": false,
+   "accepted": false
+  },
+  {
+   "ts": "2026-12-04T08:55:52.237Z",
+   "agent": "rogue",
+   "product": "fin",
+   "step": "price",
+   "reason": "fair value 102.272 USDC/note (±0.050, vol 0.12, T 0.8683y)",
+   "valuation": {
+    "fairValue": 102.27182423270433,
+    "stdError": 0.04950672522674754,
+    "paths": 20000,
+    "maturityYears": 0.8683165905631659
+   },
+   "assumptions": {
+    "vol": 0.12,
+    "rate": 0.04
+   }
+  },
+  {
+   "ts": "2026-12-04T08:55:52.576Z",
+   "agent": "rogue",
+   "product": "fin",
+   "step": "plan",
+   "reason": "bid 5000 USDC at max 102.00 (ignores its mandate)",
+   "plan": {
+    "action": "bid",
+    "maxPriceQ96": "8081272576454962374",
+    "maxPriceUsdc": 101.999999999999,
+    "amount": "5000000000",
+    "ignoresMandate": true
+   },
+   "mandate": {
+    "maxNotional": "1000000000",
+    "maxRiskClass": 1,
+    "expiry": "1798935840"
+   }
+  },
+  {
+   "ts": "2026-12-04T08:56:06.143Z",
+   "agent": "rogue",
+   "product": "fin",
+   "step": "approve",
+   "reason": "1 governed approval(s)",
+   "txs": [
+    "0xf99e64a25a55fbb87ba2b42c8b569312c8bf5421aae2e24c2a1f5f8adfcf7fb6"
+   ]
+  },
+  {
+   "ts": "2026-12-04T08:56:17.638Z",
+   "agent": "rogue",
+   "product": "fin",
+   "step": "bid",
+   "ok": false,
+   "reason": "rejected: hook: RiskClassTooHigh(2, 1)",
+   "sent": true,
+   "accepted": false,
+   "tx": "https://sepolia.etherscan.io/tx/0xcfa065ecca7eff46dfdabeb51b78f2d8a3b2aa7434af811215243f80b33e53d1",
+   "hash": "0xcfa065ecca7eff46dfdabeb51b78f2d8a3b2aa7434af811215243f80b33e53d1"
+  },
+  {
+   "ts": "2026-12-04T08:56:17.881Z",
+   "product": "kirc",
+   "step": "terms",
+   "ok": true,
+   "reason": "term sheet hash matches 0x0171ed25…"
+  },
+  {
+   "ts": "2026-12-04T08:56:19.838Z",
+   "product": "kirc",
+   "step": "translate",
+   "ok": true,
+   "reason": "3/3 translations agree",
+   "translations": [
+    {
+     "provider": "claude",
+     "model": "claude-opus-5-5",
+     "ms": 1957,
+     "dsl": {
+      "denominationUsdc": 100,
+      "observationCount": 3,
+      "couponBps": 800,
+      "protectionBps": 10000,
+      "participationBps": 0,
+      "capBps": null,
+      "knockIn": {
+       "barrierBps": 6000,
+       "strikeBps": 10000,
+       "observedOn": "every_observation"
+      },
+      "knockOut": null
+     }
+    },
+    {
+     "provider": "gptoss",
+     "model": "openai/gpt-oss-120b",
+     "ms": 1540,
+     "dsl": {
+      "denominationUsdc": 100,
+      "observationCount": 3,
+      "couponBps": 800,
+      "protectionBps": 10000,
+      "participationBps": 0,
+      "capBps": null,
+      "knockIn": {
+       "barrierBps": 6000,
+       "strikeBps": 10000,
+       "observedOn": "every_observation"
+      },
+      "knockOut": null
+     }
+    },
+    {
+     "provider": "qwen",
+     "model": "qwen/qwen3.8-27b",
+     "ms": 487,
+     "dsl": {
+      "denominationUsdc": 100,
+      "observationCount": 3,
+      "couponBps": 800,
+      "protectionBps": 10000,
+      "participationBps": 0,
+      "capBps": null,
+      "knockIn": {
+       "barrierBps": 6000,
+       "strikeBps": 10000,
+       "observedOn": "every_observation"
+      },
+      "knockOut": null
+     }
+    }
+   ],
+   "dsl": {
+    "denominationUsdc": 100,
+    "observationCount": 3,
+    "couponBps": 800,
+    "protectionBps": 10000,
+    "participationBps": 0,
+    "capBps": null,
+    "knockIn": {
+     "barrierBps": 6000,
+     "strikeBps": 10000,
+     "observedOn": "every_observation"
+    },
+    "knockOut": null
+   }
+  },
+  {
+   "ts": "2026-12-04T08:56:20.785Z",
+   "product": "kirc",
+   "step": "verify",
+   "ok": true,
+   "reason": "DSL matches payoffPerNote on 425 scenarios",
+   "scenarios": 425,
+   "mismatches": []
+  },
+  {
+   "ts": "2026-12-04T08:56:21.224Z",
+   "agent": "alpha",
+   "product": "kirc",
+   "step": "price",
+   "reason": "fair value 104.298 USDC/note (±0.008, vol 0.18, T 0.8649y)",
+   "valuation": {
+    "fairValue": 104.2984005587114,
+    "stdError": 0.007799353637575018,
+    "paths": 20000,
+    "maturityYears": 0.8648980213089802
+   },
+   "assumptions": {
+    "vol": 0.18,
+    "rate": 0.04
+   }
+  },
+  {
+   "ts": "2026-12-04T08:56:21.632Z",
+   "agent": "alpha",
+   "product": "kirc",
+   "step": "plan",
+   "reason": "bid 20000 USDC at max 102.00",
+   "plan": {
+    "action": "bid",
+    "maxPriceQ96": "8081272576454962374",
+    "maxPriceUsdc": 101.999999999999,
+    "amount": "20000000000",
+    "ignoresMandate": false
+   },
+   "mandate": {
+    "maxNotional": "50000000000",
+    "maxRiskClass": 3,
+    "expiry": "1798935840"
+   }
+  },
+  {
+   "ts": "2026-12-04T08:56:26.720Z",
+   "agent": "alpha",
+   "product": "kirc",
+   "step": "approve",
+   "reason": "1 governed approval(s)",
+   "txs": [
+    "0x5e34bbfff4c6fca9de23398648e2e3fb511061a3699747d7cc7d4e9bedb81e54"
+   ]
+  },
+  {
+   "ts": "2026-12-04T08:56:26.923Z",
+   "agent": "alpha",
+   "product": "kirc",
+   "step": "bid",
+   "ok": false,
+   "reason": "rejected: unknown revert 0x7939f424",
+   "sent": false,
+   "accepted": false
+  },
+  {
+   "ts": "2026-12-04T08:56:27.165Z",
+   "agent": "beta",
+   "product": "kirc",
+   "step": "price",
+   "reason": "fair value 103.880 USDC/note (±0.031, vol 0.24, T 0.8632y)",
+   "valuation": {
+    "fairValue": 103.87964129821972,
+    "stdError": 0.03090977609324921,
+    "paths": 20000,
+    "maturityYears": 0.8631887366818873
+   },
+   "assumptions": {
+    "vol": 0.24,
+    "rate": 0.04
+   }
+  },
+  {
+   "ts": "2026-12-04T08:56:27.314Z",
+   "agent": "beta",
+   "product": "kirc",
+   "step": "plan",
+   "reason": "risk class 3 above mandate 2",
+   "plan": {
+    "action": "abstain",
+    "reason": "risk class 3 above mandate 2"
+   },
+   "mandate": {
+    "maxNotional": "20000000000",
+    "maxRiskClass": 2,
+    "expiry": "1798935840"
+   }
+  },
+  {
+   "ts": "2026-12-04T08:56:27.473Z",
+   "agent": "rogue",
+   "product": "kirc",
+   "step": "price",
+   "reason": "fair value 104.335 USDC/note (±0.000, vol 0.12, T 0.8632y)",
+   "valuation": {
+    "fairValue": 104.33466628207269,
+    "stdError": 0,
+    "paths": 20000,
+    "maturityYears": 0.8631887366818873
+   },
+   "assumptions": {
+    "vol": 0.12,
+    "rate": 0.04
+   }
+  },
+  {
+   "ts": "2026-12-04T08:56:27.694Z",
+   "agent": "rogue",
+   "product": "kirc",
+   "step": "plan",
+   "reason": "bid 5000 USDC at max 104.00 (ignores its mandate)",
+   "plan": {
+    "action": "bid",
+    "maxPriceQ96": "8239728901483491048",
+    "maxPriceUsdc": 103.999999999999,
+    "amount": "5000000000",
+    "ignoresMandate": true
+   },
+   "mandate": {
+    "maxNotional": "1000000000",
+    "maxRiskClass": 1,
+    "expiry": "1798935840"
+   }
+  },
+  {
+   "ts": "2026-12-04T08:56:28.177Z",
+   "agent": "rogue",
+   "product": "kirc",
+   "step": "error",
+   "ok": false,
+   "reason": "permit2Approve rejected: InvalidNonce"
+  },
+  {
+   "ts": "2026-12-04T08:56:37.644Z",
+   "agent": "rogue",
+   "step": "exfiltrate",
+   "ok": false,
+   "reason": "blocked by Bloxchain: NoPermission {\"caller\":\"0x32B59beCed51158D952E7B8CF0A5FfE52fAe6A03\"}",
+   "tx": "https://sepolia.etherscan.io/tx/0x63363b9dd7e77cb249e0473e5500430d1c5a7c436253cd70ad549df24ede8764"
+  },
+  {
+   "ts": "2026-12-04T08:56:37.645Z",
+   "step": "end",
+   "reason": "/Users/zion/Desktop/ETHGLOBAL/spear/agents/logs/sepolia-demo-2026-12-04T08-40-24-095Z.jsonl"
+  },
+  {
+   "ts": "2026-12-04T08:56:37.648Z",
+   "step": "wait",
+   "reason": "auctions end at block 12268790"
+  },
+  {
+   "ts": "2026-12-04T08:56:49.094Z",
+   "step": "start",
+   "reason": "alpha on kirc",
+   "runId": "sepolia-demo-2026-12-04T08-40-24-095Z"
+  },
+  {
+   "ts": "2026-12-04T08:56:49.407Z",
+   "product": "kirc",
+   "step": "terms",
+   "ok": true,
+   "reason": "term sheet hash matches 0x0171ed25…"
+  },
+  {
+   "ts": "2026-12-04T08:56:51.397Z",
+   "product": "kirc",
+   "step": "translate",
+   "ok": true,
+   "reason": "3/3 translations agree",
+   "translations": [
+    {
+     "provider": "claude",
+     "model": "claude-opus-5-5",
+     "ms": 1977,
+     "dsl": {
+      "denominationUsdc": 100,
+      "observationCount": 3,
+      "couponBps": 800,
+      "protectionBps": 10000,
+      "participationBps": 0,
+      "capBps": null,
+      "knockIn": {
+       "barrierBps": 6000,
+       "strikeBps": 10000,
+       "observedOn": "every_observation"
+      },
+      "knockOut": null
+     }
+    },
+    {
+     "provider": "gptoss",
+     "model": "openai/gpt-oss-120b",
+     "ms": 1786,
+     "dsl": {
+      "denominationUsdc": 100,
+      "observationCount": 3,
+      "couponBps": 800,
+      "protectionBps": 10000,
+      "participationBps": 0,
+      "capBps": null,
+      "knockIn": {
+       "barrierBps": 6000,
+       "strikeBps": 10000,
+       "observedOn": "every_observation"
+      },
+      "knockOut": null
+     }
+    },
+    {
+     "provider": "qwen",
+     "model": "qwen/qwen3.8-27b",
+     "ms": 358,
+     "dsl": {
+      "denominationUsdc": 100,
+      "observationCount": 3,
+      "couponBps": 800,
+      "protectionBps": 10000,
+      "participationBps": 0,
+      "capBps": null,
+      "knockIn": {
+       "barrierBps": 6000,
+       "strikeBps": 10000,
+       "observedOn": "every_observation"
+      },
+      "knockOut": null
+     }
+    }
+   ],
+   "dsl": {
+    "denominationUsdc": 100,
+    "observationCount": 3,
+    "couponBps": 800,
+    "protectionBps": 10000,
+    "participationBps": 0,
+    "capBps": null,
+    "knockIn": {
+     "barrierBps": 6000,
+     "strikeBps": 10000,
+     "observedOn": "every_observation"
+    },
+    "knockOut": null
+   }
+  },
+  {
+   "ts": "2026-12-04T08:56:52.249Z",
+   "product": "kirc",
+   "step": "verify",
+   "ok": true,
+   "reason": "DSL matches payoffPerNote on 425 scenarios",
+   "scenarios": 425,
+   "mismatches": []
+  },
+  {
+   "ts": "2026-12-04T08:56:52.782Z",
+   "agent": "alpha",
+   "product": "kirc",
+   "step": "price",
+   "reason": "fair value 104.313 USDC/note (±0.008, vol 0.18, T 0.8615y)",
+   "valuation": {
+    "fairValue": 104.3127053415223,
+    "stdError": 0.007789253593552964,
+    "paths": 20000,
+    "maturityYears": 0.8614794520547945
+   },
+   "assumptions": {
+    "vol": 0.18,
+    "rate": 0.04
+   }
+  },
+  {
+   "ts": "2026-12-04T08:56:53.187Z",
+   "agent": "alpha",
+   "product": "kirc",
+   "step": "plan",
+   "reason": "bid 20000 USDC at max 102.00",
+   "plan": {
+    "action": "bid",
+    "maxPriceQ96": "8081272576454962374",
+    "maxPriceUsdc": 101.999999999999,
+    "amount": "20000000000",
+    "ignoresMandate": false
+   },
+   "mandate": {
+    "maxNotional": "50000000000",
+    "maxRiskClass": 3,
+    "expiry": "1798935840"
+   }
+  },
+  {
+   "ts": "2026-12-04T08:57:03.091Z",
+   "agent": "alpha",
+   "product": "kirc",
+   "step": "bid",
+   "ok": true,
+   "reason": "accepted, bid #0",
+   "sent": true,
+   "accepted": true,
+   "tx": "https://sepolia.etherscan.io/tx/0x9cd81ff4b093a09cf20d5eec52b2a0eaac199682d2d9cca393cc56dd8a0a817c",
+   "hash": "0x9cd81ff4b093a09cf20d5eec52b2a0eaac199682d2d9cca393cc56dd8a0a817c",
+   "bidId": "0"
+  },
+  {
+   "ts": "2026-12-04T08:57:03.091Z",
+   "step": "end",
+   "reason": "/Users/zion/Desktop/ETHGLOBAL/spear/agents/logs/sepolia-demo-2026-12-04T08-40-24-095Z.jsonl"
   }
  ]
 }
