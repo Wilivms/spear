@@ -102,9 +102,20 @@ export async function waitForCode(target: Address, timeoutMs = 90_000) {
   throw new Error(`no code at ${target} after ${timeoutMs / 1000}s`);
 }
 
+async function simulateWithRetry(request: any, attempts = 4): Promise<any> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return (await publicClient.simulateContract(request)).request;
+    } catch (error) {
+      if (attempt >= attempts) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 5_000));
+    }
+  }
+}
+
 export async function sendAs(role: Role, request: Record<string, unknown>) {
   const client = walletClient(role);
-  const { request: simulated } = await publicClient.simulateContract({ ...(request as any), account: client.account });
+  const simulated = await simulateWithRetry({ ...(request as any), account: client.account });
   const hash = await client.writeContract({ ...(simulated as any), ...(await fees()) });
   const receipt = await publicClient.waitForTransactionReceipt({ hash });
   if (receipt.status !== "success") throw new Error(`reverted: ${txUrl(hash)}`);
