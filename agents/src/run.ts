@@ -134,7 +134,7 @@ export async function runAgents(options: { products?: string[]; agents?: string[
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1]?.split(",");
-  runAgents({ products: arg("products"), agents: arg("agents"), dryRun: process.argv.includes("--dry-run") }).catch((error) => {
+  runAgents({ products: arg("products"), agents: arg("agents"), runId: arg("run-id")?.[0], dryRun: process.argv.includes("--dry-run") }).catch((error) => {
     console.error(error instanceof Error ? error.message : error);
     process.exit(1);
   });
