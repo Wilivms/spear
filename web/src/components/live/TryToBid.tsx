@@ -45,7 +45,12 @@ export function TryToBid({ target }: { target: LiveTarget }) {
   }, [target]);
 
   const refreshFunds = async (who = account) => {
-    if (who) setFunds(await usdcState(who, target.auction));
+    if (!who) return;
+    try {
+      setFunds(await usdcState(who, target.auction));
+    } catch (e: any) {
+      setError(`could not read your balances on Sepolia: ${e?.shortMessage ?? e?.message ?? String(e)}`);
+    }
   };
 
   useEffect(() => {
@@ -109,7 +114,12 @@ export function TryToBid({ target }: { target: LiveTarget }) {
   return (
     <section className="live-block">
       <h2 className="live-heading">1 · Try to bid on {target.name}</h2>
-      {!account ? (
+      {view && view.block >= view.endBlock ? (
+        <p className="live-closed">
+          This auction closed at block {view.endBlock.toString()}: no bid can be placed any more, by anyone. Everything else on this page and the{" "}
+          <a href="/">full cycle on the home page</a> still read from Sepolia.
+        </p>
+      ) : !account ? (
         <button className="live-button" onClick={onConnect}>
           Connect wallet
         </button>
@@ -133,17 +143,17 @@ export function TryToBid({ target }: { target: LiveTarget }) {
           </dl>
 
           <ol className="live-steps">
-            <li className={needsUsdc ? "" : "is-done"}>
+            <li className={!funds || needsUsdc ? "" : "is-done"}>
               <button className="live-button" disabled={busy || !needsUsdc || !wallet} onClick={() => run("mint test USDC", () => mintUsdc(wallet!, account, amountMicro * 10n))}>
                 Mint {Number(amount) * 10} test USDC
               </button>
             </li>
-            <li className={needsPermit2 ? "" : "is-done"}>
+            <li className={!funds || needsPermit2 ? "" : "is-done"}>
               <button className="live-button" disabled={busy || !needsPermit2 || !wallet} onClick={() => run("approve Permit2", () => approvePermit2(wallet!))}>
                 Approve Permit2
               </button>
             </li>
-            <li className={needsAuction ? "" : "is-done"}>
+            <li className={!funds || needsAuction ? "" : "is-done"}>
               <button className="live-button" disabled={busy || !needsAuction || !wallet} onClick={() => run("allow the auction in Permit2", () => approveAuction(wallet!, target.auction))}>
                 Allow the auction in Permit2
               </button>

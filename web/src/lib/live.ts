@@ -384,12 +384,13 @@ export async function connect() {
 export type Wallet = Awaited<ReturnType<typeof connect>>["wallet"];
 
 export async function usdcState(account: Address, auction: Address) {
-  const [balance, erc20Allowance, permit] = await Promise.all([
+  const [balance, erc20Allowance, permit, block] = await Promise.all([
     client.readContract({ address: USDC, abi: usdcAbi, functionName: "balanceOf", args: [account] }),
     client.readContract({ address: USDC, abi: usdcAbi, functionName: "allowance", args: [account, PERMIT2] }),
     client.readContract({ address: PERMIT2, abi: permit2Abi, functionName: "allowance", args: [account, USDC, auction] }),
+    client.getBlock(),
   ]);
-  const now = Math.floor(Date.now() / 1000);
+  const now = Number(block.timestamp);
   return { balance, erc20Allowance, permitAmount: permit[0], permitLive: Number(permit[1]) > now };
 }
 
@@ -407,7 +408,7 @@ export async function approvePermit2(wallet: Wallet) {
 }
 
 export async function approveAuction(wallet: Wallet, auction: Address) {
-  const expiration = Math.floor(Date.now() / 1000) + 7 * 86_400;
+  const expiration = Number((await client.getBlock()).timestamp) + 7 * 86_400;
   return sendAndWait(await wallet.writeContract({ address: PERMIT2, abi: permit2Abi, functionName: "approve", args: [USDC, auction, MAX_UINT160, expiration] }));
 }
 
