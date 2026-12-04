@@ -66,25 +66,26 @@ Addresses and interfaces: see `docs/feasibility.md`. Auction currency = ENS **Mo
 - [x] `agents/src/translate.ts`: LLM (Claude by default) turns the term sheet markdown into a payoff DSL validated with zod (observations, barriers, coupons, caps, rebates, protection).
 - [x] `agents/src/pricer.ts`: deterministic Monte Carlo (GBM, seeded RNG, fixed vol/rate assumptions declared per agent) on the DSL → fair value per note.
 - [x] `agents/src/verify.ts`: scenario grid targeted at barriers and dates; compare DSL payoff vs `payoffPerNote` via `eth_call`. Any mismatch → abstain.
-- [x] `agents/src/vote.ts`: 3 translations (Claude, Gemini, Groq); bid only if the DSLs agree.
+- [x] `agents/src/vote.ts`: 3 translations (Claude, GPT-OSS and Qwen on Groq; Gemini dropped when its free quota ran out); bid only if the DSLs agree.
 - [x] `agents/src/bid.ts`: maxPrice = fair value − required margin; size within mandate; build the Bloxchain meta-tx (agent signs), BROADCASTER executes `requestAndApproveExecution`.
 - [x] `agents/src/run.ts`: runs ALPHA, BETA, ROGUE on the 3 auctions and logs every decision (translation, price, verification, bid or rejection reason) to `agents/logs/*.jsonl`.
 - [x] Demo of allowed vs rejected: ALPHA bids (allowed); ROGUE bids above its cap (rejected by the hook with `NotionalCapExceeded`); ROGUE tries to send USDC to a random address (rejected by Bloxchain, target not whitelisted). Capture tx hashes. Done on a Sepolia fork (`agents/logs`, fork runs gitignored); live hashes come from the Phase 4b demo run.
 - [x] Unit tests for pricer and DSL (known closed forms where they exist, e.g. the protected note vs Black-Scholes call), with an injectable clock.
 
 ## Phase 4b — Demo run (after the agents work)
-- [ ] `scripts/demo-run.ts`, one command: redeploy oracle, payoffs, notes and hooks with a schedule **relative to launch** (params: auction duration, fixing spacing, number of fixings) → create the 3 auctions → agents bid → FIXING_AGENT records each fixing on time → settle and redeem at maturity → v4 pool. The whole cycle fits in a few hours and must end by **Sunday noon** so settlement is in the video.
-- [ ] The Phase 1 deployment (first fixing Dec 4 23:49 UTC, maturity Dec 6 23:49 UTC) is obsolete for the demo: its observations start before any auction and maturity falls after the deadline.
-- [ ] No hardcoded dates; time-travel tests to +30 days.
+- [x] `scripts/demo-run.ts`, one command: redeploy oracle, payoffs, notes and hooks with a schedule **relative to launch** (params: auction duration, fixing spacing, number of fixings) → create the 3 auctions → agents bid → FIXING_AGENT records each fixing on time → settle and redeem at maturity → v4 pool. The whole cycle fits in a few hours and must end by **Sunday noon** so settlement is in the video.
+- [x] The Phase 1 deployment (first fixing Dec 4 23:49 UTC, maturity Dec 6 23:49 UTC) is obsolete for the demo: its observations start before any auction and maturity falls after the deadline.
+- [x] No hardcoded dates; time-travel tests to +30 days.
+- [x] Live run 4 (Dec 4, 08:40–11:00 UTC): sized auctions (112 / 112 / 80 notes, floor 90), clearing 100 / 100 / 102, v4 pools #42920–42922, settled 100 / 100 / 108, alpha redeemed every note. Hashes in the README.
 
 ## Phase 5 — Front (Next.js, one page)
-- [ ] Read-only: **no private key in the front, ever.** Reads chain state through the public Sepolia RPC and agent decisions from committed log files (`agents/logs/*.jsonl` exported to `web/public/data/`). All transactions come from scripts, never from the site.
-- [ ] Follow `docs/DESIGN.md` (dark, particle canvas, GSAP + ScrollTrigger + Lenis, Geist / Instrument Serif / Geist Mono / Doto).
-- [ ] App lives in `web/` so it can be deployed on Vercel with root directory `web` (Claude in the chat handles the Vercel deployment).
-- [ ] Product cards (term sheet, risk class, auction status, clearing price), live bids with agent ENS names, accepted/rejected with the revert reason, each agent's reasoning (fair value, verification result, vote).
-- [ ] Links to Sepolia Etherscan for every tx. Keep it simple and clean.
+- [x] Read-only: **no private key in the front, ever.** Reads chain state through the public Sepolia RPC and agent decisions from committed log files (`agents/logs/*.jsonl` exported to `web/public/data/`). All transactions come from scripts, never from the site.
+- [x] Follow `docs/DESIGN.md` (dark, particle canvas, GSAP + ScrollTrigger + Lenis, Geist / Instrument Serif / Geist Mono / Doto).
+- [x] App lives in `web/` so it can be deployed on Vercel with root directory `web` (Claude in the chat handles the Vercel deployment).
+- [x] Product cards (term sheet, risk class, auction status, clearing price), live bids with agent ENS names, accepted/rejected with the revert reason, each agent's reasoning (fair value, verification result, vote).
+- [x] Links to Sepolia Etherscan for every tx. Keep it simple and clean.
 
 ## Phase 6 — Submission
-- [ ] README: the *sub hasta* story, problem, architecture diagram, partner integrations with code links, deployed addresses, how to run, limits (simulated underlying, testnet).
-- [ ] Demo script for a video under 4 minutes (no speed-up).
-- [ ] Final AI_USAGE update.
+- [x] README: the *sub hasta* story, problem, architecture diagram, partner integrations with code links, deployed addresses, how to run, limits (simulated underlying, testnet).
+- [x] Demo script for a video under 4 minutes (no speed-up).
+- [x] Final AI_USAGE update (to complete after the video).
