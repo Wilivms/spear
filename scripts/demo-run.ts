@@ -54,7 +54,7 @@ function setDemo(update: (demo: Record<string, any>) => void) {
 }
 
 async function deployStep(log: (e: Record<string, unknown>) => void) {
-  const startDelay = arg("start-delay", 90);
+  const startDelay = arg("start-delay", 120);
   const auctionBlocks = arg("auction-blocks", 100);
   const gap = arg("gap", 300);
   const spacing = arg("spacing", 600);
