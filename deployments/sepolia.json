@@ -74,7 +74,7 @@
       "mandate": {
         "maxNotional": "50000000000",
         "maxRiskClass": 3,
-        "expiry": "1798989324"
+        "expiry": "1798990908"
       },
       "resolver": "0x7DBce6ae3F4b958d0098293E046FA1691f78c54a"
     },
@@ -87,7 +87,7 @@
       "mandate": {
         "maxNotional": "20000000000",
         "maxRiskClass": 2,
-        "expiry": "1798989324"
+        "expiry": "1798990908"
       },
       "resolver": "0xf0110542e4872D31910E05b409a0201AB749f5e3"
     },
@@ -100,7 +100,7 @@
       "mandate": {
         "maxNotional": "1000000000",
         "maxRiskClass": 1,
-        "expiry": "1798989324"
+        "expiry": "1798990908"
       },
       "resolver": "0xa66d15D50f1022DBDb8f4e16A4A552345702Ff9d"
     }

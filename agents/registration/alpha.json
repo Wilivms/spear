@@ -11,8 +11,13 @@
     },
     {
       "name": "A2A",
-      "endpoint": "https://spear-blush.vercel.app/agents/alpha.json",
+      "endpoint": "https://spear-blush.vercel.app/agents/alpha/.well-known/agent-card.json",
       "version": "0.3.0"
+    },
+    {
+      "name": "MCP",
+      "endpoint": "https://spear-blush.vercel.app/api/agents/alpha/mcp",
+      "version": "2025-11-25"
     },
     {
       "name": "agentWallet",
