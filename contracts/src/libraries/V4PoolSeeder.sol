@@ -68,9 +68,10 @@ library V4PoolSeeder {
         );
         params[1] = abi.encode(key.currency0, key.currency1);
         tokenId = IPositionManagerLite(POSITION_MANAGER).nextTokenId();
-        IPositionManagerLite(POSITION_MANAGER).modifyLiquidities(
-            abi.encode(abi.encodePacked(uint8(MINT_POSITION), uint8(SETTLE_PAIR)), params), block.timestamp + 600
-        );
+        IPositionManagerLite(POSITION_MANAGER)
+            .modifyLiquidities(
+                abi.encode(abi.encodePacked(uint8(MINT_POSITION), uint8(SETTLE_PAIR)), params), block.timestamp + 600
+            );
     }
 
     function _approve(address token) private {

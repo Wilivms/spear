@@ -39,7 +39,11 @@ contract SpearNoteTest is Test {
         dates.push(start + 20 days);
         dates.push(start + 30 days);
         note = new SpearNote(
-            "SPEAR KIRC", "sKIRC", SpearNote.Terms(issuer, IERC20(address(usdc)), payoff, oracle, keccak256("terms"), "ipfs://terms", 3, dates, 1_000e18)
+            "SPEAR KIRC",
+            "sKIRC",
+            SpearNote.Terms(
+                issuer, IERC20(address(usdc)), payoff, oracle, keccak256("terms"), "ipfs://terms", 3, dates, 1_000e18
+            )
         );
         usdc.mint(issuer, 200_000e6);
         vm.startPrank(issuer);
