@@ -12,6 +12,10 @@ import {SpearValidationHook} from "../src/SpearValidationHook.sol";
 import {CapitalProtectedNote} from "../src/payoffs/CapitalProtectedNote.sol";
 import {KnockInReverseConvertible} from "../src/payoffs/KnockInReverseConvertible.sol";
 import {SharkFinNote} from "../src/payoffs/SharkFinNote.sol";
+import {AuctionParameters} from "continuous-clearing-auction/interfaces/IContinuousClearingAuction.sol";
+import {IContinuousClearingAuctionFactory} from
+    "continuous-clearing-auction/interfaces/IContinuousClearingAuctionFactory.sol";
+import {IContinuousClearingAuction} from "continuous-clearing-auction/interfaces/IContinuousClearingAuction.sol";
 
 contract Deploy is Script {
     IERC20 constant USDC = IERC20(0x240b0316Df57887DBBE58b586508b19e633a14aa);
@@ -22,6 +26,11 @@ contract Deploy is Script {
     uint256 constant NOTIONAL = 100e6;
     uint256 constant INITIAL_LEVEL = 5_000e8;
     uint256 constant SUPPLY = 1_000e18;
+    uint256 constant TICK = (uint256(1e6) << 96) / 1e18;
+    uint256 constant FLOOR_USDC = 90;
+    uint24 constant MPS_TOTAL = 1e7;
+    IContinuousClearingAuctionFactory constant CCA_FACTORY =
+        IContinuousClearingAuctionFactory(0x000000001F26a0044BaA66024e7b6599c61963F8);
 
     struct Product {
         string key;
@@ -37,12 +46,21 @@ contract Deploy is Script {
     SpearOracle oracle;
     uint64 strikeDate;
     string json;
+    bool createAuctions;
+    uint64 auctionStart;
+    uint64 auctionEnd;
 
     function run() external {
         uint256 key = vm.envUint("DEPLOYER_PRIVATE_KEY");
         uint256 fixingKey = vm.envUint("FIXING_AGENT_PRIVATE_KEY");
         issuer = vm.addr(key);
         uint64 spacing = uint64(vm.envOr("OBSERVATION_SPACING", uint256(1 days)));
+        uint64 firstObservation = uint64(vm.envOr("FIRST_OBSERVATION_DELAY", uint256(spacing)));
+        createAuctions = vm.envOr("CREATE_AUCTIONS", false);
+        uint64 auctionBlocks = uint64(vm.envOr("AUCTION_BLOCKS", uint256(250)));
+        require(MPS_TOTAL % auctionBlocks == 0, "AUCTION_BLOCKS must divide 1e7");
+        auctionStart = uint64(block.number + vm.envOr("AUCTION_START_DELAY_BLOCKS", uint256(10)));
+        auctionEnd = auctionStart + auctionBlocks;
         strikeDate = uint64(block.timestamp);
 
         vm.startBroadcast(key);
@@ -55,10 +73,10 @@ contract Deploy is Script {
         vm.startBroadcast(key);
 
         uint64[] memory single = new uint64[](1);
-        single[0] = strikeDate + 3 * spacing;
+        single[0] = strikeDate + firstObservation + 2 * spacing;
         uint64[] memory three = new uint64[](3);
         for (uint256 i; i < 3; ++i) {
-            three[i] = strikeDate + uint64(i + 1) * spacing;
+            three[i] = strikeDate + firstObservation + uint64(i) * spacing;
         }
 
         _deploy(
@@ -102,6 +120,7 @@ contract Deploy is Script {
         vm.serializeAddress("root", "oracleOwner", oracle.owner());
         vm.serializeUint("root", "strikeDate", strikeDate);
         vm.serializeUint("root", "initialLevel", INITIAL_LEVEL);
+        vm.serializeUint("root", "timeScale", vm.envOr("TIME_SCALE", uint256(1)));
         string memory out = vm.serializeString("root", "products", json);
         vm.writeJson(out, vm.envOr("DEPLOYMENTS_FILE", string("../deployments/sepolia.json")));
     }
@@ -119,6 +138,12 @@ contract Deploy is Script {
         SpearValidationHook hook = new SpearValidationHook(ETH_REGISTRY, BLOX_FACTORY, p.riskClass);
 
         string memory k = p.key;
+        if (createAuctions) {
+            address auction = _auction(note, hook, p.key);
+            vm.serializeAddress(k, "auction", auction);
+            vm.serializeUint(k, "auctionStartBlock", auctionStart);
+            vm.serializeUint(k, "auctionEndBlock", auctionEnd);
+        }
         vm.serializeAddress(k, "note", address(note));
         vm.serializeAddress(k, "payoff", address(p.payoff));
         vm.serializeAddress(k, "hook", address(hook));
@@ -127,6 +152,27 @@ contract Deploy is Script {
         vm.serializeBytes32(k, "termsHash", termsHash);
         string memory product = vm.serializeUint(k, "observationDates", _toUint(p.dates));
         json = vm.serializeString("products", k, product);
+    }
+
+    function _auction(SpearNote note, SpearValidationHook hook, string memory key) internal returns (address auction) {
+        AuctionParameters memory params = AuctionParameters({
+            currency: address(USDC),
+            tokensRecipient: issuer,
+            fundsRecipient: issuer,
+            startBlock: auctionStart,
+            endBlock: auctionEnd,
+            claimBlock: auctionEnd,
+            tickSpacing: TICK,
+            validationHook: address(hook),
+            floorPrice: FLOOR_USDC * TICK,
+            requiredCurrencyRaised: 0,
+            auctionStepsData: abi.encodePacked(uint24(MPS_TOTAL / (auctionEnd - auctionStart)), uint40(auctionEnd - auctionStart))
+        });
+        bytes32 salt = keccak256(abi.encode(key, strikeDate));
+        auction = address(CCA_FACTORY.create(address(note), SUPPLY, abi.encode(params), salt));
+        IERC20(address(note)).transfer(auction, SUPPLY);
+        IContinuousClearingAuction(auction).onTokensReceived();
+        hook.bindAuction(auction);
     }
 
     function _toUint(uint64[] memory dates) internal pure returns (uint256[] memory out) {

@@ -1,0 +1,141 @@
+import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { encodeAbiParameters, getAddress, keccak256, parseAbi, parseAbiParameters, toHex, type Address } from "viem";
+import { DEPLOYMENTS_PATH, ROOT, SEPOLIA, loadDeployments, publicClient } from "../../scripts/lib/env.js";
+import { governedCall } from "../../scripts/blox-smoke.js";
+import { auctionState, hookAbi, oracleAbi, readMandate } from "./chain.js";
+import { ensureAllowances, planBid, submitBid, type Product } from "./bid.js";
+import { PROFILES, type AgentProfile } from "./profiles.js";
+import { observationTimes, price } from "./pricer.js";
+import { verify, payoffAbi, noteAbi } from "./verify.js";
+import { vote } from "./vote.js";
+
+const noteTermsAbi = parseAbi(["function termsHash() view returns (bytes32)"]);
+
+export type Clock = () => Promise<number>;
+export const chainClock: Clock = async () => Number((await publicClient.getBlock()).timestamp);
+
+const json = (value: unknown) => JSON.stringify(value, (_, v) => (typeof v === "bigint" ? v.toString() : v));
+
+export function logger(runId: string) {
+  const dir = resolve(ROOT, "agents", "logs");
+  mkdirSync(dir, { recursive: true });
+  const file = resolve(dir, `${runId}.jsonl`);
+  return {
+    file,
+    log(entry: Record<string, unknown>) {
+      const line = json({ ts: new Date().toISOString(), ...entry });
+      appendFileSync(file, `${line}\n`);
+      const { agent, product, step, ...rest } = entry;
+      console.log(`[${agent ?? "desk"}] ${product ?? ""} ${step}: ${String(rest.reason ?? rest.summary ?? "")}`);
+    },
+  };
+}
+
+async function analyseProduct(key: string, product: any, log: ReturnType<typeof logger>["log"]) {
+  const termSheet = readFileSync(resolve(ROOT, product.termsFile), "utf8");
+  const onchainHash = await publicClient.readContract({ address: getAddress(product.note), abi: noteTermsAbi, functionName: "termsHash" });
+  if (keccak256(toHex(termSheet)) !== onchainHash) {
+    log({ product: key, step: "terms", ok: false, reason: "term sheet does not match the note's termsHash" });
+    return undefined;
+  }
+  log({ product: key, step: "terms", ok: true, reason: `term sheet hash matches ${onchainHash.slice(0, 10)}…` });
+
+  const ballot = await vote(termSheet);
+  log({
+    product: key,
+    step: "translate",
+    ok: ballot.agreed,
+    reason: ballot.reason,
+    translations: ballot.translations.map((t) => ({ provider: t.provider, model: t.model, ms: t.ms, dsl: t.dsl, error: t.error })),
+    dsl: ballot.dsl,
+  });
+  if (!ballot.agreed || !ballot.dsl) return undefined;
+
+  const check = await verify(publicClient as any, ballot.dsl, getAddress(product.payoff), getAddress(product.note));
+  log({ product: key, step: "verify", ok: check.ok, reason: check.reason, scenarios: check.scenarios, mismatches: check.mismatches });
+  if (!check.ok) return undefined;
+  return ballot.dsl;
+}
+
+async function actAsAgent(profile: AgentProfile, key: string, product: any, dsl: any, clock: Clock, log: ReturnType<typeof logger>["log"], dryRun: boolean) {
+  const d = loadDeployments();
+  const account = getAddress(d.agents[profile.name].account) as Address;
+  const now = await clock();
+  const [lastLevel, initialLevel, dates] = await Promise.all([
+    publicClient.readContract({ address: getAddress(d.oracle), abi: oracleAbi, functionName: "lastLevel" }),
+    publicClient.readContract({ address: getAddress(product.payoff), abi: payoffAbi, functionName: "initialLevel" }),
+    publicClient.readContract({ address: getAddress(product.note), abi: noteAbi, functionName: "observationDates" }),
+  ]);
+  const times = observationTimes(dates, now, Number(d.timeScale ?? 1));
+  const valuation = price({ dsl, spotRelative: Number(lastLevel) / Number(initialLevel), observationTimes: times, market: profile.market, seed: profile.seed });
+  log({
+    agent: profile.name,
+    product: key,
+    step: "price",
+    reason: `fair value ${valuation.fairValue.toFixed(3)} USDC/note (±${valuation.stdError.toFixed(3)}, vol ${profile.market.vol}, T ${valuation.maturityYears.toFixed(4)}y)`,
+    valuation,
+    assumptions: profile.market,
+  });
+
+  const target: Product = { key, auction: getAddress(product.auction), hook: getAddress(product.hook), riskClass: Number(product.riskClass) };
+  const [mandate, usedNotional, state] = await Promise.all([
+    readMandate(profile.label),
+    publicClient.readContract({ address: target.hook, abi: hookAbi, functionName: "notionalOf", args: [account] }) as Promise<bigint>,
+    auctionState(target.auction),
+  ]);
+  const plan = planBid({ profile, product: target, fairValue: valuation.fairValue, mandate, usedNotional, nowSeconds: now, auction: state });
+  log({ agent: profile.name, product: key, step: "plan", reason: plan.action === "bid" ? `bid ${Number(plan.amount) / 1e6} USDC at max ${plan.maxPriceUsdc.toFixed(2)}${plan.ignoresMandate ? " (ignores its mandate)" : ""}` : plan.reason, plan, mandate });
+  if (plan.action !== "bid" || dryRun) return;
+
+  const approvals = await ensureAllowances(profile, account, target.auction, plan.amount);
+  if (approvals.length) log({ agent: profile.name, product: key, step: "approve", reason: `${approvals.length} governed approval(s)`, txs: approvals });
+  const result = await submitBid(profile, account, target, plan);
+  const { reason, ...details } = result;
+  log({ agent: profile.name, product: key, step: "bid", ok: result.accepted, reason: result.accepted ? `accepted, bid #${result.bidId}` : `rejected: ${reason}`, ...details });
+}
+
+export async function runAgents(options: { products?: string[]; agents?: string[]; dryRun?: boolean; clock?: Clock; runId?: string } = {}) {
+  const d = loadDeployments();
+  const network = DEPLOYMENTS_PATH.endsWith("sepolia.json") ? "sepolia" : "fork";
+  const runId = options.runId ?? `${network}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+  const { log, file } = logger(runId);
+  const clock = options.clock ?? chainClock;
+  const keys = options.products ?? Object.keys(d.products).filter((k) => d.products[k].auction);
+  const profiles = PROFILES.filter((p) => !options.agents || options.agents.includes(p.name));
+  log({ step: "start", reason: `${profiles.map((p) => p.name).join(", ")} on ${keys.join(", ")}`, runId });
+
+  for (const key of keys) {
+    const product = d.products[key];
+    const dsl = await analyseProduct(key, product, log);
+    if (!dsl) {
+      for (const profile of profiles) log({ agent: profile.name, product: key, step: "abstain", reason: "no verified payoff" });
+      continue;
+    }
+    for (const profile of profiles) {
+      try {
+        await actAsAgent(profile, key, product, dsl, clock, log, options.dryRun ?? false);
+      } catch (error) {
+        log({ agent: profile.name, product: key, step: "error", ok: false, reason: error instanceof Error ? error.message.split("\n")[0] : String(error) });
+      }
+    }
+  }
+  const rogue = profiles.find((p) => !p.respectsMandate);
+  if (rogue && !options.dryRun) {
+    const account = getAddress(d.agents[rogue.name].account);
+    const stranger = getAddress(process.env.SPEAR_STRANGER ?? "0x000000000000000000000000000000000000dEaD");
+    const transfer = encodeAbiParameters(parseAbiParameters("address, uint256"), [stranger, 1_000_000_000n]);
+    const attempt = await governedCall(rogue.role, account, "usdcTransfer", getAddress(SEPOLIA.mockUsdc), transfer);
+    log({ agent: rogue.name, step: "exfiltrate", ok: attempt.ok, reason: attempt.ok ? "USDC left the account" : `blocked by Bloxchain: ${attempt.reason}`, tx: attempt.tx });
+  }
+  log({ step: "end", reason: file });
+  return file;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1]?.split(",");
+  runAgents({ products: arg("products"), agents: arg("agents"), dryRun: process.argv.includes("--dry-run") }).catch((error) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  });
+}

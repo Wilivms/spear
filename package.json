@@ -8,7 +8,11 @@
     "test": "vitest run",
     "fund": "tsx scripts/fund.ts",
     "deploy:contracts": "cd contracts && forge script script/Deploy.s.sol --rpc-url sepolia --broadcast",
-    "test:contracts": "cd contracts && forge test"
+    "test:contracts": "cd contracts && forge test",
+    "agents": "tsx agents/src/run.ts",
+    "deploy:products": "tsx scripts/deploy-products.ts",
+    "check": "tsx scripts/check.ts",
+    "provision": "tsx scripts/bloxchain.ts && tsx scripts/ens.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

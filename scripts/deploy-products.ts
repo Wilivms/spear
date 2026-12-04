@@ -1,0 +1,61 @@
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync, rmSync } from "node:fs";
+import { resolve } from "node:path";
+import { DEPLOYMENTS_PATH, ROOT, rpcUrl, saveDeployments } from "./lib/env.js";
+
+export type Schedule = {
+  auctionStartDelayBlocks: number;
+  auctionBlocks: number;
+  firstObservationDelay: number;
+  observationSpacing: number;
+  timeScale: number;
+};
+
+export function deployProducts(schedule: Schedule) {
+  const out = resolve(ROOT, "deployments", `products-${Date.now()}.tmp.json`);
+  const result = spawnSync(
+    "forge",
+    ["script", "script/Deploy.s.sol", "--rpc-url", rpcUrl(), "--broadcast", "--slow", "--gas-estimate-multiplier", process.env.SPEAR_GAS_MULTIPLIER ?? "1000"],
+    {
+      cwd: resolve(ROOT, "contracts"),
+      stdio: ["ignore", "pipe", "pipe"],
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        CREATE_AUCTIONS: "true",
+        AUCTION_START_DELAY_BLOCKS: String(schedule.auctionStartDelayBlocks),
+        AUCTION_BLOCKS: String(schedule.auctionBlocks),
+        FIRST_OBSERVATION_DELAY: String(schedule.firstObservationDelay),
+        OBSERVATION_SPACING: String(schedule.observationSpacing),
+        TIME_SCALE: String(schedule.timeScale),
+        DEPLOYMENTS_FILE: out,
+      },
+    },
+  );
+  if (result.status !== 0 || !existsSync(out)) {
+    const tail = `${result.stdout ?? ""}\n${result.stderr ?? ""}`.split("\n").filter((l) => /Error|error|revert|fail/i.test(l)).slice(-8).join("\n");
+    throw new Error(`forge deploy failed:\n${tail}`);
+  }
+  const fresh = JSON.parse(readFileSync(out, "utf8"));
+  rmSync(out);
+  saveDeployments((d) => {
+    if (d.products) {
+      d.history ??= [];
+      d.history.push({ oracle: d.oracle, strikeDate: d.strikeDate, products: d.products });
+    }
+    Object.assign(d, fresh, { schedule });
+  });
+  return fresh;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const num = (name: string, fallback: number) => Number(process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1] ?? fallback);
+  const fresh = deployProducts({
+    auctionStartDelayBlocks: num("start-delay", 10),
+    auctionBlocks: num("auction-blocks", 250),
+    firstObservationDelay: num("first-observation", 3600),
+    observationSpacing: num("spacing", 1800),
+    timeScale: num("time-scale", 1),
+  });
+  console.log(`deployed to ${DEPLOYMENTS_PATH}:`, Object.fromEntries(Object.entries<any>(fresh.products).map(([k, p]) => [k, p.auction])));
+}

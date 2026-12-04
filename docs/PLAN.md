@@ -63,14 +63,14 @@ Addresses and interfaces: see `docs/feasibility.md`. Auction currency = ENS **Mo
 - [x] Check the Liquidity Launcher / `AdvancedLBPStrategyFactory` path for creating the v4 pool at the end. If it works on Sepolia, use it; if not, document why and create the v4 pool directly after the auction. Result: not usable on Sepolia. The only deployed LBP factory (v2.0.0, deprecated) calls `initializeDistribution` on its initializer factory, while the CCA v2.1.0 factory exposes `create` (checked in both bytecodes); v3 `LBPStrategy` has no Sepolia deployment. The pool is created directly with `src/libraries/V4PoolSeeder.sol` (PositionManager `initializePool` at the clearing price + full-range `MINT_POSITION`/`SETTLE_PAIR`), tested in `AuctionFork.t.sol`.
 
 ## Phase 4 — Agents (TS)
-- [ ] `agents/src/translate.ts`: LLM (Claude by default) turns the term sheet markdown into a payoff DSL validated with zod (observations, barriers, coupons, caps, rebates, protection).
-- [ ] `agents/src/pricer.ts`: deterministic Monte Carlo (GBM, seeded RNG, fixed vol/rate assumptions declared per agent) on the DSL → fair value per note.
-- [ ] `agents/src/verify.ts`: scenario grid targeted at barriers and dates; compare DSL payoff vs `payoffPerNote` via `eth_call`. Any mismatch → abstain.
-- [ ] `agents/src/vote.ts`: 3 translations (Claude, Gemini, Groq); bid only if the DSLs agree.
-- [ ] `agents/src/bid.ts`: maxPrice = fair value − required margin; size within mandate; build the Bloxchain meta-tx (agent signs), BROADCASTER executes `requestAndApproveExecution`.
-- [ ] `agents/src/run.ts`: runs ALPHA, BETA, ROGUE on the 3 auctions and logs every decision (translation, price, verification, bid or rejection reason) to `agents/logs/*.jsonl`.
-- [ ] Demo of allowed vs rejected: ALPHA bids (allowed); ROGUE bids above its cap (rejected by the hook with `NotionalCapExceeded`); ROGUE tries to send USDC to a random address (rejected by Bloxchain, target not whitelisted). Capture tx hashes.
-- [ ] Unit tests for pricer and DSL (known closed forms where they exist, e.g. the protected note vs Black-Scholes call), with an injectable clock.
+- [x] `agents/src/translate.ts`: LLM (Claude by default) turns the term sheet markdown into a payoff DSL validated with zod (observations, barriers, coupons, caps, rebates, protection).
+- [x] `agents/src/pricer.ts`: deterministic Monte Carlo (GBM, seeded RNG, fixed vol/rate assumptions declared per agent) on the DSL → fair value per note.
+- [x] `agents/src/verify.ts`: scenario grid targeted at barriers and dates; compare DSL payoff vs `payoffPerNote` via `eth_call`. Any mismatch → abstain.
+- [x] `agents/src/vote.ts`: 3 translations (Claude, Gemini, Groq); bid only if the DSLs agree.
+- [x] `agents/src/bid.ts`: maxPrice = fair value − required margin; size within mandate; build the Bloxchain meta-tx (agent signs), BROADCASTER executes `requestAndApproveExecution`.
+- [x] `agents/src/run.ts`: runs ALPHA, BETA, ROGUE on the 3 auctions and logs every decision (translation, price, verification, bid or rejection reason) to `agents/logs/*.jsonl`.
+- [x] Demo of allowed vs rejected: ALPHA bids (allowed); ROGUE bids above its cap (rejected by the hook with `NotionalCapExceeded`); ROGUE tries to send USDC to a random address (rejected by Bloxchain, target not whitelisted). Capture tx hashes. Done on a Sepolia fork (`agents/logs`, fork runs gitignored); live hashes come from the Phase 4b demo run.
+- [x] Unit tests for pricer and DSL (known closed forms where they exist, e.g. the protected note vs Black-Scholes call), with an injectable clock.
 
 ## Phase 4b — Demo run (after the agents work)
 - [ ] `scripts/demo-run.ts`, one command: redeploy oracle, payoffs, notes and hooks with a schedule **relative to launch** (params: auction duration, fixing spacing, number of fixings) → create the 3 auctions → agents bid → FIXING_AGENT records each fixing on time → settle and redeem at maturity → v4 pool. The whole cycle fits in a few hours and must end by **Sunday noon** so settlement is in the video.
