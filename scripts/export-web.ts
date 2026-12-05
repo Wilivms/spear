@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { DEPLOYMENTS_PATH, ROOT, loadDeployments, redact } from "./lib/env.js";
+import { MARKET_DEPLOYMENTS_PATH, NETWORK, ROOT, loadDeployments, redact } from "./lib/env.js";
 
 const PRODUCT_NAMES: Record<string, string> = {
   cpn: "Capital-Protected Note",
@@ -16,15 +16,11 @@ function latestRun(prefix: string, runId?: string) {
   return file && existsSync(resolve(dir, file)) ? resolve(dir, file) : undefined;
 }
 
-function main() {
-  const d = loadDeployments();
-  const network = DEPLOYMENTS_PATH.endsWith("sepolia.json") ? "sepolia" : "fork";
-  const logFile = latestRun(network, d.demo?.runId);
-  const events = logFile
-    ? readFileSync(logFile, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line))
-    : [];
-  const products = Object.fromEntries(
-    Object.entries<any>(d.products ?? {}).map(([key, p]) => [
+const readEvents = (file?: string) => (file ? readFileSync(file, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)) : []);
+
+function describe(products: Record<string, any>) {
+  return Object.fromEntries(
+    Object.entries<any>(products ?? {}).map(([key, p]) => [
       key,
       {
         key,
@@ -35,6 +31,32 @@ function main() {
       },
     ]),
   );
+}
+
+function marketSeries() {
+  if (!existsSync(MARKET_DEPLOYMENTS_PATH)) return undefined;
+  const m = JSON.parse(readFileSync(MARKET_DEPLOYMENTS_PATH, "utf8"));
+  if (m.oracleKind !== "chainlink" || !m.products) return undefined;
+  const runId = m.demo?.runId;
+  const file = runId ? latestRun(NETWORK, runId) : undefined;
+  return {
+    runId,
+    oracle: m.oracle,
+    priceFeed: m.priceFeed,
+    initialLevel: m.initialLevel,
+    strikeDate: m.strikeDate,
+    observationDates: [...new Set(Object.values<any>(m.products).flatMap((p) => p.observationDates.map(Number)))].sort((a, b) => a - b),
+    products: describe(m.products),
+    events: readEvents(file),
+  };
+}
+
+function main() {
+  const d = loadDeployments();
+  const network = NETWORK;
+  const logFile = latestRun(network, d.demo?.runId);
+  const events = readEvents(logFile);
+  const products = describe(d.products);
   const agents = Object.fromEntries(
     Object.entries<any>(d.agents ?? {}).map(([name, a]) => [name, { name, ens: a.ens, account: a.account, erc8004Id: a.erc8004Id }]),
   );
@@ -50,6 +72,7 @@ function main() {
     demo: d.demo ? { runId: d.demo.runId, startedAt: d.demo.startedAt, vol: d.demo.vol, path: d.demo.path, steps: d.demo.steps } : undefined,
     products,
     sandbox: d.sandbox,
+    market: marketSeries(),
     agents,
     events,
   };

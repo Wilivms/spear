@@ -1,7 +1,7 @@
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { encodeAbiParameters, getAddress, keccak256, parseAbi, parseAbiParameters, toHex, type Address } from "viem";
-import { DEPLOYMENTS_PATH, ROOT, SEPOLIA, loadDeployments, publicClient, redact } from "../../scripts/lib/env.js";
+import { NETWORK, ROOT, SEPOLIA, loadDeployments, publicClient, redact } from "../../scripts/lib/env.js";
 import { governedCall } from "../../scripts/blox-smoke.js";
 import { auctionState, hookAbi, oracleAbi, readMandate } from "./chain.js";
 import { STATUS_KEY } from "../../scripts/lib/ens.js";
@@ -139,8 +139,7 @@ async function announce(profile: AgentProfile, account: Address, key: string, te
 
 export async function runAgents(options: { products?: string[]; agents?: string[]; dryRun?: boolean; clock?: Clock; runId?: string; untilOpen?: () => Promise<void>; minMarginBlocks?: number } = {}) {
   const d = loadDeployments();
-  const network = DEPLOYMENTS_PATH.endsWith("sepolia.json") ? "sepolia" : "fork";
-  const runId = options.runId ?? `${network}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+  const runId = options.runId ?? `${NETWORK}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
   const { log, file } = logger(runId);
   const clock = options.clock ?? chainClock;
   const keys = options.products ?? Object.keys(d.products).filter((k) => d.products[k].auction);

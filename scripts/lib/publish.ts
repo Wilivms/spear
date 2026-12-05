@@ -1,13 +1,14 @@
 import { spawnSync } from "node:child_process";
-import { DEPLOYMENTS_PATH, ROOT, redact } from "./env.js";
+import { basename } from "node:path";
+import { MAIN_DEPLOYMENTS_PATH, NETWORK, ROOT, redact } from "./env.js";
 
 const FEED = "web/public/data/feed.json";
 const TIMEOUT_MS = 60_000;
 
 type Log = (e: Record<string, unknown>) => void;
 
-const run = (cwd: string, cmd: string, args: string[]) => {
-  const result = spawnSync(cmd, args, { cwd, encoding: "utf8", timeout: TIMEOUT_MS, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } });
+const run = (cwd: string, cmd: string, args: string[], extra: Record<string, string> = {}) => {
+  const result = spawnSync(cmd, args, { cwd, encoding: "utf8", timeout: TIMEOUT_MS, env: { ...process.env, GIT_TERMINAL_PROMPT: "0", ...extra } });
   const out = redact(`${result.stdout ?? ""}${result.stderr ?? ""}${result.error ? ` ${result.error.message}` : ""}`.trim());
   return { ok: result.status === 0, out, last: out.split("\n").at(-1) ?? "" };
 };
@@ -27,9 +28,9 @@ export function commitAndPush(label: string, log: Log, cwd = ROOT, file = FEED) 
   }
 }
 
-export function publishFeed(label: string, log: Log, push = DEPLOYMENTS_PATH.endsWith("sepolia.json")) {
+export function publishFeed(label: string, log: Log, push = NETWORK === "sepolia") {
   try {
-    const exported = run(ROOT, "npx", ["tsx", "scripts/export-web.ts"]);
+    const exported = run(ROOT, "npx", ["tsx", "scripts/export-web.ts"], { SPEAR_DEPLOYMENTS: basename(MAIN_DEPLOYMENTS_PATH) });
     if (!exported.ok) return log({ step: "publish", ok: false, reason: `export failed (${label}), the run goes on: ${exported.last}` });
     if (!push) return log({ step: "publish", ok: true, reason: `feed exported (${label}), not pushed: not a Sepolia run` });
     commitAndPush(label, log);

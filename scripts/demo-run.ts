@@ -1,7 +1,8 @@
 import { resolve } from "node:path";
 import { spawn } from "node:child_process";
 import { encodeAbiParameters, getAddress, parseAbi, parseAbiParameters, type Address } from "viem";
-import { DEPLOYMENTS_PATH, ROOT, SEPOLIA, address, loadDeployments, publicClient, redact, replaceStuck, saveDeployments, sendAs, txUrl } from "./lib/env.js";
+import { existsSync, readFileSync } from "node:fs";
+import { DEPLOYMENTS_PATH, IS_MARKET, MAIN_DEPLOYMENTS_PATH, NETWORK, ROOT, SEPOLIA, address, loadDeployments, publicClient, redact, replaceStuck, saveDeployments, sendAs, txUrl } from "./lib/env.js";
 import { forgeScript, seedPoolTxs } from "./lib/forge.js";
 import { publishFeed } from "./lib/publish.js";
 import { provisionAgents } from "./bloxchain.js";
@@ -38,6 +39,14 @@ const noteAbi = parseAbi([
   "function confirmIssue(uint64 date)",
 ]);
 const fixingAbi = parseAbi(["function recordFixing(uint64 date, uint256 level)", "function hasFixing(uint64 date) view returns (bool)"]);
+const marketOracleAbi = parseAbi([
+  "function observationDates() view returns (uint64[])",
+  "function hasFixing(uint64 date) view returns (bool)",
+  "function fix(uint256 index) returns (uint256)",
+  "function fixing(uint64 date) view returns ((uint256 level, uint80 roundId, uint64 updatedAt, uint64 fixedAt, address fixer))",
+]);
+const DAY = 86_400;
+export const MARKET_HOUR_UTC = 14;
 
 const arg = (name: string, fallback: number) => Number(process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1] ?? fallback);
 const flag = (name: string) => process.argv.includes(`--${name}`);
@@ -69,6 +78,46 @@ function setDemo(update: (demo: Record<string, any>) => void) {
     d.demo ??= {};
     update(d.demo);
   });
+}
+
+export function marketDates(fromSeconds: number, firstDayOffset = 2) {
+  const midnight = Math.floor(fromSeconds / DAY) * DAY;
+  return [0, 1, 2].map((i) => midnight + (firstDayOffset + i) * DAY + MARKET_HOUR_UTC * 3_600);
+}
+
+async function marketDeployStep(log: (e: Record<string, unknown>) => void) {
+  if (!existsSync(DEPLOYMENTS_PATH)) {
+    const main = JSON.parse(readFileSync(MAIN_DEPLOYMENTS_PATH, "utf8"));
+    saveDeployments((d) => Object.assign(d, { chainId: main.chainId, agents: main.agents, ens: main.ens }));
+  }
+  const startDelay = arg("start-delay", 90);
+  const auctionBlocks = arg("auction-blocks", 100);
+  const listed = process.argv.find((a) => a.startsWith("--market-dates="))?.split("=")[1];
+  const dates = listed ? listed.split(",").map(Number) : marketDates(Number((await publicClient.getBlock()).timestamp));
+  const fresh = deployProducts({ auctionStartDelayBlocks: startDelay, auctionBlocks, firstObservationDelay: 0, observationSpacing: 0, timeScale: 1, marketDates: dates });
+  setDemo((demo) => {
+    for (const key of Object.keys(demo)) delete demo[key];
+    Object.assign(demo, { startedAt: new Date().toISOString(), timeScale: 1, pathKind: "chainlink", path: {}, steps: {} });
+  });
+  log({ step: "deploy", reason: `market series: 3 notes on Chainlink ETH/USD, fixings ${dates.map((t) => new Date(t * 1000).toISOString().slice(0, 16)).join(", ")} UTC, initial level ${(Number(fresh.initialLevel) / 1e8).toFixed(2)}`, products: fresh.products, oracle: fresh.oracle, dates });
+}
+
+async function marketFixings(oracle: Address, log: (e: Record<string, unknown>) => void) {
+  const dates = (await publicClient.readContract({ address: oracle, abi: marketOracleAbi, functionName: "observationDates" })) as bigint[];
+  for (const [i, date] of dates.entries()) {
+    if (await publicClient.readContract({ address: oracle, abi: marketOracleAbi, functionName: "hasFixing", args: [date] })) continue;
+    const now = (await publicClient.getBlock()).timestamp;
+    if (now < date && !flag("wait")) {
+      log({ step: "pending", reason: `market fixing ${i + 1} due ${new Date(Number(date) * 1000).toISOString()}: anyone can trigger it from /live once the date has passed` });
+      return false;
+    }
+    await waitFor(`market fixing ${i + 1} at ${new Date(Number(date) * 1000).toISOString()}`, timeAtLeast(date), log);
+    if (await publicClient.readContract({ address: oracle, abi: marketOracleAbi, functionName: "hasFixing", args: [date] })) continue;
+    const { hash } = await sendAs("DEPLOYER", { address: oracle, abi: marketOracleAbi, functionName: "fix", args: [BigInt(i)] });
+    const f = (await publicClient.readContract({ address: oracle, abi: marketOracleAbi, functionName: "fixing", args: [date] })) as any;
+    log({ agent: "oracle", step: "fixing", reason: `Chainlink fixing ${i + 1}: ${(Number(f.level) / 1e8).toFixed(2)} USD, round ${f.roundId}, triggered by the run because nobody had`, date: date.toString(), level: f.level.toString(), roundId: f.roundId.toString(), tx: txUrl(hash) });
+  }
+  return true;
 }
 
 async function deployStep(log: (e: Record<string, unknown>) => void) {
@@ -208,7 +257,7 @@ export async function confirmIssue(products: [string, any][], lead: number, log:
   return issueAt;
 }
 
-const newRunId = () => `${DEPLOYMENTS_PATH.endsWith("sepolia.json") ? "sepolia" : "fork"}-demo-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+const newRunId = () => `${NETWORK}-${IS_MARKET ? "market" : "demo"}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
 
 async function main() {
   const fresh = flag("fresh") || !loadDeployments().demo?.path;
@@ -230,8 +279,8 @@ async function main() {
   for (const role of ["DEPLOYER", "BROADCASTER", "FIXING_AGENT", "HUMAN_OWNER"] as const) await replaceStuck(role, logger(pendingRunId).log);
   if (fresh) {
     const runId = pendingRunId;
-    await deployStep(logger(runId).log);
-    if (directing) banner("try to bid with your own wallet now", `${PAGE.live} (sandbox auction, open to everyone)`);
+    await (IS_MARKET ? marketDeployStep : deployStep)(logger(runId).log);
+    if (directing && !IS_MARKET) banner("try to bid with your own wallet now", `${PAGE.live} (sandbox auction, open to everyone)`);
     setDemo((demo) => (demo.runId = runId));
     if (flag("publish")) publishFeed("new run deployed", logger(runId).log);
   }
@@ -271,7 +320,7 @@ async function main() {
     }
   }
 
-  if (!steps().issued) {
+  if (!IS_MARKET && !steps().issued) {
     const issueAt = await confirmIssue(products, arg("issue-lead", 120), log);
     mark("issued", issueAt.toString());
   }
@@ -281,6 +330,10 @@ async function main() {
     mark("published-pools");
   }
 
+  if (IS_MARKET && !(await marketFixings(getAddress(d.oracle), log))) {
+    stopAll();
+    return;
+  }
   const path = loadDeployments().demo.path as Record<string, string>;
   for (const [date, level] of Object.entries(path).sort(([a], [b]) => Number(a) - Number(b))) {
     const hasFixing = await publicClient.readContract({ address: getAddress(d.oracle), abi: fixingAbi, functionName: "hasFixing", args: [BigInt(date)] });

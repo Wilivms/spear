@@ -1,6 +1,6 @@
 import { config } from "dotenv";
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { resolve, dirname } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createPublicClient, createWalletClient, fallback, http, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
@@ -79,6 +79,10 @@ export function walletClient(role: Role) {
 }
 
 export const DEPLOYMENTS_PATH = resolve(ROOT, "deployments", process.env.SPEAR_DEPLOYMENTS ?? "sepolia.json");
+export const IS_MARKET = basename(DEPLOYMENTS_PATH).endsWith("-market.json");
+export const MAIN_DEPLOYMENTS_PATH = IS_MARKET ? DEPLOYMENTS_PATH.replace(/-market\.json$/, ".json") : DEPLOYMENTS_PATH;
+export const MARKET_DEPLOYMENTS_PATH = MAIN_DEPLOYMENTS_PATH.replace(/\.json$/, "-market.json");
+export const NETWORK = basename(MAIN_DEPLOYMENTS_PATH) === "sepolia.json" ? "sepolia" : "fork";
 
 export function loadDeployments(): Record<string, any> {
   return existsSync(DEPLOYMENTS_PATH) ? JSON.parse(readFileSync(DEPLOYMENTS_PATH, "utf8")) : {};

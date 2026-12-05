@@ -11,6 +11,7 @@ export type Schedule = {
   observationSpacing: number;
   timeScale: number;
   issueDelay?: number;
+  marketDates?: number[];
 };
 
 export function deployProducts(schedule: Schedule, attempts = 3): Record<string, any> {
@@ -33,6 +34,7 @@ function deployOnce(schedule: Schedule) {
     FIRST_OBSERVATION_DELAY: String(schedule.firstObservationDelay),
     OBSERVATION_SPACING: String(schedule.observationSpacing),
     TIME_SCALE: String(schedule.timeScale),
+    ...(schedule.marketDates ? { MARKET_DATES: schedule.marketDates.join(",") } : {}),
     ...(schedule.issueDelay !== undefined ? { ANCHOR_AT_ISSUE: "true", ISSUE_DELAY: String(schedule.issueDelay) } : {}),
     DEPLOYMENTS_FILE: out,
     POOL_NOTES: String(POOL_NOTES),
