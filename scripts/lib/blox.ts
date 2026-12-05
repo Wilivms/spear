@@ -48,9 +48,12 @@ export const GOVERNED = {
   submitBid: { signature: "submitBid(uint256,uint128,address,uint256,bytes)", operation: "SPEAR_SUBMIT_BID" },
   redeemNote: { signature: "redeem(uint256)", operation: "SPEAR_NOTE_REDEEM" },
   ensStatus: { signature: "setText(bytes,string,string)", operation: "SPEAR_ENS_STATUS" },
+  poolBuy: { signature: "buy(address,uint256,uint256)", operation: "SPEAR_POOL_BUY" },
 } as const;
 
 export const OWNER_SIGNED: readonly GovernedKey[] = ["usdcApprove", "permit2Approve"];
+
+export const SECONDARY_BUYERS: readonly string[] = ["alpha"];
 
 export const FORBIDDEN = {
   usdcTransfer: { signature: "transfer(address,uint256)", operation: "ERC20_TRANSFER" },

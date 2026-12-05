@@ -27,6 +27,7 @@ import {
   OWNER_ROLE,
   OWNER_SIGNED,
   REQUEST_AND_APPROVE,
+  SECONDARY_BUYERS,
   cloneAccount,
   guardDefinitions,
   rbacDefinitions,
@@ -45,6 +46,7 @@ export const AGENTS: { name: string; role: Role }[] = [
 const OWNER: Role = "HUMAN_OWNER";
 const BROADCASTER: Role = "BROADCASTER";
 const KEYS = Object.keys(GOVERNED) as (keyof typeof GOVERNED)[];
+const keysFor = (name: string) => KEYS.filter((key) => key !== "poolBuy" || SECONDARY_BUYERS.includes(name));
 
 function targetsFor(key: keyof typeof GOVERNED, deployments: Record<string, any>, name: string): Address[] {
   if (key === "usdcApprove") return [getAddress(SEPOLIA.mockUsdc)];
@@ -53,6 +55,7 @@ function targetsFor(key: keyof typeof GOVERNED, deployments: Record<string, any>
     return resolver ? [getAddress(resolver)] : [];
   }
   if (key === "permit2Approve") return [getAddress(SEPOLIA.permit2)];
+  if (key === "poolBuy") return SECONDARY_BUYERS.includes(name) && deployments.poolBuyer ? [getAddress(deployments.poolBuyer)] : [];
   if (key === "redeemNote") {
     return Object.values<any>(deployments.products ?? {}).filter((p) => p.auction).map((p) => getAddress(p.note));
   }
@@ -79,7 +82,7 @@ async function ensureGuard(name: string, blox: Address) {
   const supported = (await reader.getSupportedFunctions(address(OWNER))).map((s) => s.toLowerCase());
   const deployments = loadDeployments();
   const actions: GuardConfigAction[] = [];
-  for (const key of KEYS) {
+  for (const key of keysFor(name)) {
     const selector = selectorOf(key);
     if (!supported.includes(selector.toLowerCase())) {
       actions.push({
@@ -146,7 +149,7 @@ async function ensureRoles(name: string, role: Role, blox: Address) {
   if (!has(ownerGrants, REQUEST_AND_APPROVE)) {
     grant(OWNER_ROLE, REQUEST_AND_APPROVE, [TxAction.SIGN_META_REQUEST_AND_APPROVE], await resolveHandlerForSelectors(guard, REQUEST_AND_APPROVE));
   }
-  for (const key of KEYS) {
+  for (const key of keysFor(name)) {
     const selector = selectorOf(key);
     if (OWNER_SIGNED.includes(key)) {
       if (has(agentGrants, selector)) {

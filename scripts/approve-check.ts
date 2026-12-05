@@ -30,4 +30,9 @@ const byOwner = await governedCall("HUMAN_OWNER", rogue, "usdcApprove", usdc, ap
 expect("owner signs USDC.approve(Permit2) for rogue's account", byOwner.ok && (await allowance(rogue, permit2)) === current, byOwner.reason, byOwner.tx);
 const transfer = await governedCall("AGENT_ROGUE", rogue, "usdcTransfer", usdc, approval(stranger, 1_000_000n));
 expect("rogue key signs USDC.transfer", !transfer.ok && transfer.reason.startsWith("NoPermission"), transfer.reason, transfer.tx);
+if (d.poolBuyer) {
+  const buy = encodeAbiParameters(parseAbiParameters("address, uint256, uint256"), [getAddress(d.products.cpn.note), 1_000_000n, 10n ** 16n]);
+  const byRogue = await governedCall("AGENT_ROGUE", rogue, "poolBuy", getAddress(d.poolBuyer), buy);
+  expect("rogue key signs SpearPoolBuyer.buy", !byRogue.ok && /NoPermission|SignerNotAuthorized|NotSupported|ResourceNotFound/.test(byRogue.reason), byRogue.reason, byRogue.tx);
+}
 if (failures) process.exit(1);
