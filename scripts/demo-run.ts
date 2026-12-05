@@ -32,6 +32,10 @@ const noteAbi = parseAbi([
   "function withdrawExcess() returns (uint256)",
   "function balanceOf(address) view returns (uint256)",
   "function maturity() view returns (uint64)",
+  "function observationDates() view returns (uint64[])",
+  "function issueDate() view returns (uint64)",
+  "function issueConfirmed() view returns (bool)",
+  "function confirmIssue(uint64 date)",
 ]);
 const fixingAbi = parseAbi(["function recordFixing(uint64 date, uint256 level)", "function hasFixing(uint64 date) view returns (bool)"]);
 
@@ -76,7 +80,7 @@ async function deployStep(log: (e: Record<string, unknown>) => void) {
   const firstObservationDelay = auctionSeconds + gap;
   const maturityOffset = firstObservationDelay + 2 * spacing;
   const timeScale = Math.round((arg("horizon-years", 1) * YEAR_SECONDS) / maturityOffset);
-  const fresh = deployProducts({ auctionStartDelayBlocks: startDelay, auctionBlocks, firstObservationDelay, observationSpacing: spacing, timeScale });
+  const fresh = deployProducts({ auctionStartDelayBlocks: startDelay, auctionBlocks, firstObservationDelay, observationSpacing: spacing, timeScale, issueDelay: auctionSeconds });
   const dates = Object.values<any>(fresh.products).flatMap((p) => p.observationDates.map(Number));
   const random = flag("random-path");
   const path = random
@@ -181,6 +185,29 @@ function seedPool(key: string, note: Address, priceQ96: bigint, poolNotes: bigin
   return pool;
 }
 
+export async function confirmIssue(products: [string, any][], lead: number, log: (e: Record<string, unknown>) => void) {
+  const read = (note: Address, functionName: "issueConfirmed" | "issueDate" | "observationDates") => publicClient.readContract({ address: note, abi: noteAbi, functionName }) as Promise<any>;
+  const states = await Promise.all(products.map(async ([key, p]) => ({ key, note: getAddress(p.note), confirmed: (await read(getAddress(p.note), "issueConfirmed")) as boolean, issueDate: (await read(getAddress(p.note), "issueDate")) as bigint })));
+  const already = states.find((s) => s.confirmed && s.issueDate > 0n)?.issueDate;
+  const issueAt = already ?? (await publicClient.getBlock()).timestamp + BigInt(lead);
+  for (const s of states) {
+    if (s.confirmed) continue;
+    const { hash } = await sendAs("DEPLOYER", { address: s.note, abi: noteAbi, functionName: "confirmIssue", args: [issueAt] });
+    log({ agent: "issuer", product: s.key, step: "issue", reason: `issue date confirmed at the real close of the auctions (${new Date(Number(issueAt) * 1000).toISOString()}), observation dates shifted to it`, issueDate: issueAt.toString(), tx: txUrl(hash) });
+  }
+  const moved = Object.fromEntries(await Promise.all(states.map(async (s) => [s.key, ((await read(s.note, "observationDates")) as bigint[]).map(Number)] as const)));
+  saveDeployments((d) => {
+    const before = [...new Set(Object.values<any>(d.products).flatMap((p) => p.observationDates.map(Number)))].sort((a, b) => a - b);
+    const after = [...new Set(Object.values(moved).flat())].sort((a, b) => a - b);
+    for (const [key, dates] of Object.entries(moved)) Object.assign(d.products[key], { observationDates: dates, issueDate: Number(issueAt) });
+    if (d.demo?.path && before.length === after.length) {
+      const path = d.demo.path as Record<string, string>;
+      d.demo.path = Object.fromEntries(before.map((date, i) => [String(after[i]), path[String(date)]]));
+    }
+  });
+  return issueAt;
+}
+
 const newRunId = () => `${DEPLOYMENTS_PATH.endsWith("sepolia.json") ? "sepolia" : "fork"}-demo-${new Date().toISOString().replace(/[:.]/g, "-")}`;
 
 async function main() {
@@ -242,6 +269,11 @@ async function main() {
       const pool = seedPool(key, getAddress(p.note), BigInt(steps()[`closed-${key}`]), BigInt(p.poolNotes ?? 100), log);
       if (pool) mark(`pool-${key}`, pool);
     }
+  }
+
+  if (!steps().issued) {
+    const issueAt = await confirmIssue(products, arg("issue-lead", 120), log);
+    mark("issued", issueAt.toString());
   }
 
   if (flag("publish") && !steps()["published-pools"]) {

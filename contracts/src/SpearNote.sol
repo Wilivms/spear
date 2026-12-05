@@ -19,8 +19,12 @@ contract SpearNote is ERC20 {
         string termsURI;
         uint8 riskClass;
         uint64[] observationDates;
+        uint64 issueDate;
+        bool anchoredAtIssue;
         uint256 supply;
     }
+
+    uint64 public constant MAX_ISSUE_LEAD = 1 days;
 
     address public immutable issuer;
     IERC20 public immutable usdc;
@@ -29,8 +33,11 @@ contract SpearNote is ERC20 {
     bytes32 public immutable termsHash;
     uint8 public immutable riskClass;
     string public termsURI;
+    bool public immutable anchoredAtIssue;
 
     uint64[] private _observationDates;
+    uint64 public issueDate;
+    bool public issueConfirmed;
     bool public settled;
     uint256 public fullPayoffPerNote;
     uint256 public redemptionPerNote;
@@ -38,16 +45,20 @@ contract SpearNote is ERC20 {
     event Funded(address indexed from, uint256 amount);
     event Settled(uint256 fullPayoffPerNote, uint256 redemptionPerNote);
     event Redeemed(address indexed holder, uint256 notes, uint256 usdcAmount);
+    event IssueConfirmed(uint64 issueDate, uint64[] observationDates);
 
     error InvalidSchedule();
     error NotIssuer();
     error NotMatured(uint64 maturity);
     error AlreadySettled();
     error NotSettled();
+    error ScheduleFixed();
+    error InvalidIssueDate();
+    error IssueNotConfirmed();
 
     constructor(string memory name_, string memory symbol_, Terms memory terms) ERC20(name_, symbol_) {
         uint64[] memory dates = terms.observationDates;
-        if (dates.length == 0) revert InvalidSchedule();
+        if (dates.length == 0 || dates[0] <= terms.issueDate) revert InvalidSchedule();
         for (uint256 i = 1; i < dates.length; ++i) {
             if (dates[i] <= dates[i - 1]) revert InvalidSchedule();
         }
@@ -59,11 +70,27 @@ contract SpearNote is ERC20 {
         termsURI = terms.termsURI;
         riskClass = terms.riskClass;
         _observationDates = dates;
+        issueDate = terms.issueDate;
+        anchoredAtIssue = terms.anchoredAtIssue;
+        issueConfirmed = !terms.anchoredAtIssue;
         _mint(terms.issuer, terms.supply);
     }
 
     function observationDates() external view returns (uint64[] memory) {
         return _observationDates;
+    }
+
+    function confirmIssue(uint64 date) external {
+        if (msg.sender != issuer) revert NotIssuer();
+        if (issueConfirmed) revert ScheduleFixed();
+        if (date < block.timestamp || date > block.timestamp + MAX_ISSUE_LEAD) revert InvalidIssueDate();
+        uint64 provisional = issueDate;
+        for (uint256 i; i < _observationDates.length; ++i) {
+            _observationDates[i] = _observationDates[i] - provisional + date;
+        }
+        issueDate = date;
+        issueConfirmed = true;
+        emit IssueConfirmed(date, _observationDates);
     }
 
     function maturity() public view returns (uint64) {
@@ -81,6 +108,7 @@ contract SpearNote is ERC20 {
 
     function settle() external {
         if (settled) revert AlreadySettled();
+        if (!issueConfirmed) revert IssueNotConfirmed();
         if (block.timestamp < maturity()) revert NotMatured(maturity());
         uint256 full = payoff.payoffPerNote(oracle.fixingsAt(_observationDates));
         uint256 supply = totalSupply();

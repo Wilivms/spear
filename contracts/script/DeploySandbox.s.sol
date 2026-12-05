@@ -79,6 +79,8 @@ contract DeploySandbox is Script {
                 string.concat(TERMS_BASE, TERMS_FILE),
                 1,
                 dates,
+                0,
+                false,
                 d.supply
             )
         );

@@ -42,7 +42,17 @@ contract SpearNoteTest is Test {
             "SPEAR KIRC",
             "sKIRC",
             SpearNote.Terms(
-                issuer, IERC20(address(usdc)), payoff, oracle, keccak256("terms"), "ipfs://terms", 3, dates, 1_000e18
+                issuer,
+                IERC20(address(usdc)),
+                payoff,
+                oracle,
+                keccak256("terms"),
+                "ipfs://terms",
+                3,
+                dates,
+                0,
+                false,
+                1_000e18
             )
         );
         usdc.mint(issuer, 200_000e6);
@@ -70,7 +80,9 @@ contract SpearNoteTest is Test {
         bad[0] = start + 2 days;
         bad[1] = start + 1 days;
         vm.expectRevert(SpearNote.InvalidSchedule.selector);
-        new SpearNote("x", "x", SpearNote.Terms(issuer, IERC20(address(usdc)), payoff, oracle, 0, "", 3, bad, 1));
+        new SpearNote(
+            "x", "x", SpearNote.Terms(issuer, IERC20(address(usdc)), payoff, oracle, 0, "", 3, bad, 0, false, 1)
+        );
     }
 
     function test_oracleRejectsFutureAndDuplicate() public {
@@ -114,7 +126,7 @@ contract SpearNoteTest is Test {
 
     function test_underfundedEscrowPaysProRata() public {
         SpearNote thin = new SpearNote(
-            "t", "t", SpearNote.Terms(issuer, IERC20(address(usdc)), payoff, oracle, 0, "", 3, dates, 100e18)
+            "t", "t", SpearNote.Terms(issuer, IERC20(address(usdc)), payoff, oracle, 0, "", 3, dates, 0, false, 100e18)
         );
         vm.startPrank(issuer);
         usdc.approve(address(thin), 5_000e6);
@@ -149,5 +161,99 @@ contract SpearNoteTest is Test {
         vm.prank(holder);
         vm.expectRevert(SpearNote.NotSettled.selector);
         note.redeem(1e18);
+    }
+
+    function _anchored(uint64 provisional) internal returns (SpearNote anchored) {
+        uint64[] memory planned = new uint64[](3);
+        planned[0] = provisional + 300;
+        planned[1] = provisional + 900;
+        planned[2] = provisional + 1_500;
+        anchored = new SpearNote(
+            "a",
+            "a",
+            SpearNote.Terms(issuer, IERC20(address(usdc)), payoff, oracle, 0, "", 3, planned, provisional, true, 10e18)
+        );
+    }
+
+    function test_confirmIssueShiftsScheduleToTheRealClose() public {
+        SpearNote anchored = _anchored(start + 1 hours);
+        assertFalse(anchored.issueConfirmed());
+        vm.warp(start + 1 hours + 20 minutes);
+        uint64 close = uint64(block.timestamp + 60);
+        vm.prank(issuer);
+        anchored.confirmIssue(close);
+        uint64[] memory moved = anchored.observationDates();
+        assertEq(moved[0], close + 300);
+        assertEq(moved[1] - moved[0], 600);
+        assertEq(moved[2] - moved[1], 600);
+        assertEq(anchored.maturity(), close + 1_500);
+        assertEq(anchored.issueDate(), close);
+        assertTrue(anchored.issueConfirmed());
+    }
+
+    function test_confirmIssueOnlyOnceOnlyIssuerNoBackdating() public {
+        SpearNote anchored = _anchored(start + 1 hours);
+        vm.warp(start + 2 hours);
+        vm.expectRevert(SpearNote.NotIssuer.selector);
+        anchored.confirmIssue(uint64(block.timestamp));
+        vm.startPrank(issuer);
+        vm.expectRevert(SpearNote.InvalidIssueDate.selector);
+        anchored.confirmIssue(uint64(block.timestamp - 1));
+        vm.expectRevert(SpearNote.InvalidIssueDate.selector);
+        anchored.confirmIssue(uint64(block.timestamp + 1 days + 1));
+        anchored.confirmIssue(uint64(block.timestamp));
+        vm.expectRevert(SpearNote.ScheduleFixed.selector);
+        anchored.confirmIssue(uint64(block.timestamp + 10));
+        vm.stopPrank();
+        vm.expectRevert(SpearNote.ScheduleFixed.selector);
+        vm.prank(issuer);
+        note.confirmIssue(uint64(block.timestamp));
+    }
+
+    function test_rejectsObservationBeforeIssue() public {
+        uint64[] memory early = new uint64[](1);
+        early[0] = start + 10;
+        vm.expectRevert(SpearNote.InvalidSchedule.selector);
+        new SpearNote(
+            "x",
+            "x",
+            SpearNote.Terms(issuer, IERC20(address(usdc)), payoff, oracle, 0, "", 3, early, start + 10, true, 1)
+        );
+    }
+
+    function test_timeTravel_anchoredNoteFromTodayToPlus30Days() public {
+        SpearNote anchored = _anchored(start + 1 hours);
+        for (uint256 day; day <= 30; ++day) {
+            vm.warp(start + day * 1 days);
+            vm.expectRevert(SpearNote.IssueNotConfirmed.selector);
+            anchored.settle();
+        }
+        uint64 close = uint64(block.timestamp);
+        vm.prank(issuer);
+        anchored.confirmIssue(close);
+        uint64[] memory moved = anchored.observationDates();
+        uint256[3] memory bps = [uint256(9_000), 5_500, 8_000];
+        for (uint256 i; i < 3; ++i) {
+            vm.warp(moved[i] - 1);
+            vm.prank(issuer);
+            vm.expectRevert(abi.encodeWithSelector(SpearOracle.FutureFixing.selector, moved[i]));
+            oracle.recordFixing(moved[i], I);
+            if (i == 2) {
+                vm.expectRevert(abi.encodeWithSelector(SpearNote.NotMatured.selector, moved[2]));
+                anchored.settle();
+            }
+            vm.warp(moved[i]);
+            vm.prank(issuer);
+            oracle.recordFixing(moved[i], I * bps[i] / 10_000);
+        }
+        vm.startPrank(issuer);
+        usdc.approve(address(anchored), 1_100e6);
+        anchored.fund(1_100e6);
+        anchored.transfer(holder, 10e18);
+        vm.stopPrank();
+        anchored.settle();
+        assertEq(anchored.redemptionPerNote(), 88e6);
+        vm.prank(holder);
+        assertEq(anchored.redeem(10e18), 880e6);
     }
 }

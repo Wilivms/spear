@@ -10,6 +10,7 @@ export type Schedule = {
   firstObservationDelay: number;
   observationSpacing: number;
   timeScale: number;
+  issueDelay?: number;
 };
 
 export function deployProducts(schedule: Schedule, attempts = 3): Record<string, any> {
@@ -32,6 +33,7 @@ function deployOnce(schedule: Schedule) {
     FIRST_OBSERVATION_DELAY: String(schedule.firstObservationDelay),
     OBSERVATION_SPACING: String(schedule.observationSpacing),
     TIME_SCALE: String(schedule.timeScale),
+    ...(schedule.issueDelay !== undefined ? { ANCHOR_AT_ISSUE: "true", ISSUE_DELAY: String(schedule.issueDelay) } : {}),
     DEPLOYMENTS_FILE: out,
     POOL_NOTES: String(POOL_NOTES),
     ...Object.fromEntries(Object.entries(sizing).map(([key, s]) => [`AUCTION_NOTES_${key}`, String(s.auctionNotes)])),

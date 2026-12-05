@@ -50,6 +50,8 @@ contract Deploy is Script {
     bool createAuctions;
     uint64 auctionStart;
     uint64 auctionEnd;
+    uint64 issueDate;
+    bool anchoredAtIssue;
 
     function run() external {
         uint256 key = vm.envUint("DEPLOYER_PRIVATE_KEY");
@@ -63,6 +65,8 @@ contract Deploy is Script {
         auctionStart = uint64(block.number + vm.envOr("AUCTION_START_DELAY_BLOCKS", uint256(10)));
         auctionEnd = auctionStart + auctionBlocks;
         strikeDate = uint64(block.timestamp);
+        anchoredAtIssue = vm.envOr("ANCHOR_AT_ISSUE", false);
+        issueDate = anchoredAtIssue ? strikeDate + uint64(vm.envOr("ISSUE_DELAY", uint256(0))) : 0;
 
         vm.startBroadcast(key);
         oracle = new SpearOracle(vm.addr(fixingKey), "SPX-like index (simulated)");
@@ -143,6 +147,8 @@ contract Deploy is Script {
                 string.concat(TERMS_BASE, p.termsFile),
                 p.riskClass,
                 p.dates,
+                issueDate,
+                anchoredAtIssue,
                 auctionSupply + poolReserve
             )
         );
@@ -163,6 +169,8 @@ contract Deploy is Script {
         vm.serializeAddress(k, "payoff", address(p.payoff));
         vm.serializeAddress(k, "hook", address(hook));
         vm.serializeUint(k, "riskClass", p.riskClass);
+        vm.serializeUint(k, "issueDate", issueDate);
+        vm.serializeBool(k, "anchoredAtIssue", anchoredAtIssue);
         vm.serializeString(k, "termsFile", string.concat("contracts/terms/", p.termsFile));
         vm.serializeBytes32(k, "termsHash", termsHash);
         string memory product = vm.serializeUint(k, "observationDates", _toUint(p.dates));

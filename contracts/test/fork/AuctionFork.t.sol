@@ -64,7 +64,7 @@ contract AuctionForkTest is ForkBase {
         note = new SpearNote(
             "SPEAR Capital-Protected Note",
             "sCPN",
-            SpearNote.Terms(human, USDC, payoff, oracle, keccak256("cpn"), "terms/cpn.md", 1, dates, supply)
+            SpearNote.Terms(human, USDC, payoff, oracle, keccak256("cpn"), "terms/cpn.md", 1, dates, 0, false, supply)
         );
         hook = new SpearValidationHook(ETH_REGISTRY, FLEET, BLOX_FACTORY, 1);
 
