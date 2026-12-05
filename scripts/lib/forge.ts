@@ -1,7 +1,7 @@
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
-import { ROOT, redact, rpcLabel, rpcUrls } from "./env.js";
+import { PRIORITY_FEE, ROOT, maxFeeFor, redact, rpcLabel, rpcUrls } from "./env.js";
 
 const RPC_FAILURE = /429|too many requests|rate limit|timed? ?out|timeout|error sending request|connection (refused|reset|closed)|ECONNRESET|ECONNREFUSED|EOF while parsing|block not found|header not found|missing trie node|unknown block|50[234]|bad gateway|service unavailable/i;
 
@@ -16,6 +16,14 @@ function pointResumeAt(cache: string, url: string) {
 
 export type ForgeRun = { result: SpawnSyncReturns<string>; output: string; url: string; attempts: string[] };
 
+const rpcEnv = (url: string) => ({ ...process.env, ETH_RPC_URL: url, FOUNDRY_ETH_RPC_URL: url });
+
+export function forgeFees(url: string) {
+  const result = spawnSync("cast", ["base-fee"], { encoding: "utf8", env: rpcEnv(url), timeout: 30_000 });
+  const base = result.status === 0 ? BigInt(result.stdout.trim()) : undefined;
+  return base === undefined ? undefined : { base, maxFee: maxFeeFor(base), priority: PRIORITY_FEE };
+}
+
 export function forgeScript(script: string, env: Record<string, string>, outputs: string[] = [], chainId = 11155111): ForgeRun {
   const urls = rpcUrls();
   const broadcast = resolve(ROOT, "contracts", "broadcast", basename(script), String(chainId), "run-latest.json");
@@ -26,14 +34,20 @@ export function forgeScript(script: string, env: Record<string, string>, outputs
   let firstBroadcast: { stdout: string; files: Map<string, string> } | undefined;
   for (const [i, url] of urls.entries()) {
     const started = Date.now();
-    const args = ["script", script, "--rpc-url", url, "--broadcast", "--slow", "--no-storage-caching", "--gas-estimate-multiplier", process.env.SPEAR_GAS_MULTIPLIER ?? "1000"];
+    const price = forgeFees(url);
+    if (!price) {
+      attempts.push(`${rpcLabel(url)}: base fee unreadable`);
+      if (i < urls.length - 1) continue;
+      throw new Error(`forge ${basename(script)}: base fee unreadable on every RPC`);
+    }
+    const args = ["script", script, "--broadcast", "--slow", "--no-storage-caching", "--gas-estimate-multiplier", process.env.SPEAR_GAS_MULTIPLIER ?? "1000", "--with-gas-price", price.maxFee.toString(), "--priority-gas-price", price.priority.toString()];
     if (resume) {
       args.push("--resume");
       pointResumeAt(cache, url);
     }
-    const result = spawnSync("forge", args, { cwd: resolve(ROOT, "contracts"), stdio: ["ignore", "pipe", "pipe"], encoding: "utf8", env: { ...process.env, ...env } });
+    const result = spawnSync("forge", args, { cwd: resolve(ROOT, "contracts"), stdio: ["ignore", "pipe", "pipe"], encoding: "utf8", env: { ...rpcEnv(url), ...env } });
     const output = redact(`${result.stdout ?? ""}\n${result.stderr ?? ""}`);
-    attempts.push(`${rpcLabel(url)}${resume ? " (resume)" : ""}: ${result.status === 0 ? "ok" : "failed"}`);
+    attempts.push(`${rpcLabel(url)}${resume ? " (resume)" : ""}: ${result.status === 0 ? "ok" : "failed"}, max fee ${price.maxFee} wei (base ${price.base})`);
     if (firstBroadcast) {
       for (const [file, content] of firstBroadcast.files) writeFileSync(file, content);
       result.stdout = firstBroadcast.stdout;

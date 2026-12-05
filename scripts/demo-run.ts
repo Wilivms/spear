@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
+import { spawn } from "node:child_process";
 import { encodeAbiParameters, getAddress, parseAbi, parseAbiParameters, type Address } from "viem";
-import { DEPLOYMENTS_PATH, ROOT, SEPOLIA, address, loadDeployments, publicClient, redact, saveDeployments, sendAs, txUrl } from "./lib/env.js";
+import { DEPLOYMENTS_PATH, ROOT, SEPOLIA, address, loadDeployments, publicClient, redact, replaceStuck, saveDeployments, sendAs, txUrl } from "./lib/env.js";
 import { forgeScript } from "./lib/forge.js";
 import { publishFeed } from "./lib/publish.js";
 import { provisionAgents } from "./bloxchain.js";
@@ -192,6 +193,13 @@ async function main() {
     stopWatching = director.watchOutsiders([address("DEPLOYER"), address("BROADCASTER"), address("FIXING_AGENT")]);
     banner("director mode: cues in agents/logs/" + `${pendingRunId}.cues.json`, "terminal");
   }
+  const watcher = spawn(process.execPath, ["--import", "tsx", "scripts/watch-stuck.ts", `--log=${resolve(ROOT, "agents", "logs", `${pendingRunId}.jsonl`)}`, `--after=${arg("stuck-after", 180)}`, ...(directing ? ["--director"] : [])], { cwd: ROOT, stdio: ["ignore", "inherit", "inherit", "ipc"] });
+  const stopAll = () => {
+    stopWatching();
+    watcher.kill();
+  };
+  process.on("exit", () => watcher.kill());
+  for (const role of ["DEPLOYER", "BROADCASTER", "FIXING_AGENT", "HUMAN_OWNER"] as const) await replaceStuck(role, logger(pendingRunId).log);
   if (fresh) {
     const runId = pendingRunId;
     await deployStep(logger(runId).log);
@@ -276,7 +284,7 @@ async function main() {
   }
   log({ step: "done", reason: "demo cycle complete: issue, auction, bids, fixings, settlement, redemption" });
   if (flag("publish")) publishFeed("cycle complete", log);
-  stopWatching();
+  stopAll();
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

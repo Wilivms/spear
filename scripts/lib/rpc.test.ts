@@ -39,3 +39,17 @@ describe("rpc order and redaction", () => {
     expect(isRpcFailure("script failed: revert: NotOwner")).toBe(false);
   });
 });
+
+describe("transaction fees", () => {
+  it("never signs below 0.01 gwei, and keeps 20 times the base fee above that", async () => {
+    const { maxFeeFor, PRIORITY_FEE, MIN_MAX_FEE } = await import("./env.js");
+    expect(maxFeeFor(96n)).toBe(MIN_MAX_FEE + PRIORITY_FEE);
+    expect(maxFeeFor(205n)).toBe(10_000_000n + 2_000n);
+    expect(maxFeeFor(1_000_000n)).toBe(20_000_000n + 2_000n);
+  });
+  it("replaces the stuck nonce 209 (max fee 96 wei, tip 8 wei): both fees at least 10% higher", async () => {
+    const { maxFeeFor, PRIORITY_FEE } = await import("./env.js");
+    expect(maxFeeFor(205n) * 10n >= 96n * 11n).toBe(true);
+    expect(PRIORITY_FEE * 10n >= 8n * 11n).toBe(true);
+  });
+});

@@ -113,11 +113,33 @@ export function artifactAbi(contract: string): any[] {
   return JSON.parse(readFileSync(path, "utf8")).abi;
 }
 
+export const PRIORITY_FEE = 2_000n;
+export const MIN_MAX_FEE = 10_000_000n;
+
+export const maxFeeFor = (base: bigint) => (base * 20n > MIN_MAX_FEE ? base * 20n : MIN_MAX_FEE) + PRIORITY_FEE;
+
 export async function fees() {
   const block = await publicClient.getBlock();
-  const base = block.baseFeePerGas ?? 1_000n;
-  const maxPriorityFeePerGas = 2_000n;
-  return { maxFeePerGas: base * 20n + maxPriorityFeePerGas + 100_000n, maxPriorityFeePerGas };
+  return { maxFeePerGas: maxFeeFor(block.baseFeePerGas ?? 1_000n), maxPriorityFeePerGas: PRIORITY_FEE };
+}
+
+export async function pendingNonces(target: Address) {
+  const [latest, pending] = await Promise.all([
+    publicClient.getTransactionCount({ address: target, blockTag: "latest" }),
+    publicClient.getTransactionCount({ address: target, blockTag: "pending" }),
+  ]);
+  return { latest, pending };
+}
+
+export async function replaceStuck(role: Role, log: (e: Record<string, unknown>) => void) {
+  const self = address(role);
+  const { latest, pending } = await pendingNonces(self);
+  for (let nonce = latest; nonce < pending; nonce++) {
+    const client = walletClient(role);
+    const hash = await client.sendTransaction({ to: self, value: 0n, nonce, gas: 21_000n, ...(await fees()) } as any);
+    const receipt = await publicClient.waitForTransactionReceipt({ hash });
+    log({ agent: role.toLowerCase(), step: "replace-stuck", ok: receipt.status === "success", reason: `nonce ${nonce} was pending: replaced by a 0 ETH transfer to itself at the current fee`, tx: txUrl(hash) });
+  }
 }
 
 export async function waitForCode(target: Address, timeoutMs = 90_000) {

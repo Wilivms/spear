@@ -64,6 +64,7 @@ export function createDirector(file: string, products: () => { products: Product
     const product = e.product as string | undefined;
     const name = product ? NAMES[product] ?? product : "";
     const ens = e.agent ? `${e.agent}.spear.eth` : "";
+    if (e.step === "replace-stuck") return cue("replace-stuck", `STUCK TX REPLACED: ${String(e.agent ?? "").toUpperCase()}, ${String(e.reason).split(":")[0]}`, PAGE.terminal, { tx: txOf(e) });
     if (e.step === "deploy") return cue("deploy", "DEPLOYED: 3 NOTES, 3 AUCTIONS", PAGE.terminal);
     if (e.step === "ready") return cue("ready", "BIDS PREPARED, WAITING FOR THE OPENING", PAGE.auction);
     if (e.step === "late") return cue("late", "PREPARATION LATE, RUN STOPPED", PAGE.terminal);
