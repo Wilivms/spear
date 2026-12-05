@@ -9,6 +9,7 @@ import { TryToBid } from "./TryToBid";
 import { LiveAuction } from "./LiveAuction";
 import { Passport } from "./Passport";
 import { FleetBoard } from "./FleetBoard";
+import { MarketSeries } from "./MarketSeries";
 
 export function Live() {
   const [feed, setFeed] = useState<Feed | null>(null);
@@ -69,6 +70,11 @@ export function Live() {
           <p>
             <b>You can</b> connect a Sepolia wallet, mint test USDC, bid on the sandbox auction and see the validation hook refuse you and why, then read the fleet board, an agent passport, and on the <Link href="/">home page</Link> the full cycle already played onchain (bids, clearing, fixings, settlements, redemptions, all with Etherscan links).
           </p>
+          {feed?.market && (
+            <p>
+              <b>You can also</b> record a fixing of the market series yourself (section 5): once its date has passed, the button reads Chainlink onchain from your wallet, and the contract refuses an early, stale or repeated fixing.
+            </p>
+          )}
           <p>
             <b>You cannot</b> watch an auction run live or rerun the cycle: that needs the issuer and fixing keys and the API keys of three LLMs, held by the agents&apos; operator. The video shows the live run.
           </p>
@@ -83,6 +89,7 @@ export function Live() {
       )}
       {feed && <FleetBoard feed={feed} />}
       {feed && <Passport feed={feed} />}
+      {feed?.market && <MarketSeries market={feed.market} />}
     </main>
   );
 }

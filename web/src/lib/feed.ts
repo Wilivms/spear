@@ -40,6 +40,7 @@ export type Feed = {
   timeScale: number;
   demo?: { runId: string; startedAt: string; vol: number; path: Record<string, string>; steps: Record<string, unknown> };
   products: Record<string, FeedProduct>;
+  market?: { runId?: string; oracle: string; priceFeed?: string; initialLevel: number; strikeDate: number; observationDates: number[]; products: Record<string, FeedProduct>; events: FeedEvent[] };
   agents: Record<string, FeedAgent>;
   events: FeedEvent[];
 };

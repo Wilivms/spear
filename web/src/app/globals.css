@@ -1100,6 +1100,63 @@ pre {
   color: var(--ash);
 }
 
+.market-lede {
+  max-width: 72ch;
+  margin-bottom: 24px;
+}
+
+.market-products {
+  display: grid;
+  gap: 8px;
+  margin: 28px 0;
+}
+
+.market-product {
+  display: grid;
+  grid-template-columns: 260px 1fr auto;
+  gap: 16px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.market-name {
+  font-family: var(--font-mono), monospace;
+  font-size: 13px;
+}
+
+.market-fixings {
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+
+.market-fixings li {
+  display: grid;
+  grid-template-columns: 260px 1fr auto;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+}
+
+.market-fixings li.is-due {
+  border-color: var(--bone);
+}
+
+.market-date {
+  font-family: var(--font-mono), monospace;
+  font-size: 12px;
+  color: var(--ash);
+}
+
+@media (max-width: 800px) {
+  .market-product,
+  .market-fixings li {
+    grid-template-columns: 1fr;
+  }
+}
+
 .live-form {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
