@@ -48,7 +48,19 @@ function marketSeries() {
     observationDates: [...new Set(Object.values<any>(m.products).flatMap((p) => p.observationDates.map(Number)))].sort((a, b) => a - b),
     products: describe(m.products),
     events: readEvents(file),
+    secondary: secondaryOf(m),
   };
+}
+
+function secondaryOf(m: any) {
+  const pools = Object.fromEntries(
+    Object.entries<any>(m.products)
+      .filter(([key]) => m.demo?.steps?.[`pool-${key}`]?.poolId)
+      .map(([key, p]) => [key, { poolId: m.demo.steps[`pool-${key}`].poolId, note: p.note, seedTx: m.demo.steps[`pool-${key}`].liquidityTx }]),
+  );
+  if (!Object.keys(pools).length) return undefined;
+  const fromBlock = Math.min(...Object.values<any>(m.products).map((p) => Number(p.auctionEndBlock ?? 0)));
+  return { poolBuyer: m.poolBuyer, fromBlock, pools };
 }
 
 function main() {

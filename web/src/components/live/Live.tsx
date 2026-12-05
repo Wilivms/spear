@@ -10,6 +10,7 @@ import { LiveAuction } from "./LiveAuction";
 import { Passport } from "./Passport";
 import { FleetBoard } from "./FleetBoard";
 import { MarketSeries } from "./MarketSeries";
+import { SecondaryMarket } from "./SecondaryMarket";
 
 export function Live() {
   const [feed, setFeed] = useState<Feed | null>(null);
@@ -90,6 +91,7 @@ export function Live() {
       {feed && <FleetBoard feed={feed} />}
       {feed && <Passport feed={feed} />}
       {feed?.market && <MarketSeries market={feed.market} />}
+      {feed?.market?.secondary && <SecondaryMarket feed={feed} />}
     </main>
   );
 }

@@ -1,6 +1,6 @@
 {
  "network": "sepolia",
- "exportedAt": "2026-12-05T03:27:02.078Z",
+ "exportedAt": "2026-12-05T06:32:01.681Z",
  "chainId": 11155111,
  "issuer": "0xFF4Af203c81A4d0A024E7BFe87C3961Ffdb79a3e",
  "oracle": "0x540C4eE5233eB57bc4796eFb7f48d115a1428D95",
@@ -1288,8 +1288,40 @@
     "initializeTx": "0xc07e480f443527ab4407cf1097b729d2a715fb4abbf0766d7887d8d5abd22dea",
     "liquidityTx": "0x15861d3104074cb76e7d04852f437aa3f34699e159ff5ad2b21cc371d4d62edd",
     "tx": "https://sepolia.etherscan.io/tx/0x15861d3104074cb76e7d04852f437aa3f34699e159ff5ad2b21cc371d4d62edd"
+   },
+   {
+    "ts": "2026-12-05T03:27:04.193Z",
+    "step": "publish",
+    "ok": true,
+    "reason": "feed pushed (auctions closed, pools seeded), Vercel redeploys in about a minute"
+   },
+   {
+    "ts": "2026-12-05T03:27:04.302Z",
+    "step": "pending",
+    "reason": "market fixing 1 due 2026-12-07T14:00:00.000Z: anyone can trigger it from /live once the date has passed"
    }
-  ]
+  ],
+  "secondary": {
+   "poolBuyer": "0xd2e7713D955493F8C247444578eFf54EB785865f",
+   "fromBlock": 12273499,
+   "pools": {
+    "cpn": {
+     "poolId": "0xcd228d452ee964e1589ea36e4b806df95c4e765f8d4f71e5a48b37ba98b8143d",
+     "note": "0xa7d0236E064951356D7990CA6950e6fdc51a39d8",
+     "seedTx": "0x682332200347d5d03f500c9a260af97ae37a1f119e2dbe580456c50be36ac38c"
+    },
+    "fin": {
+     "poolId": "0x6df4e256ffffdec00f4ad0ddf75f039caa9ff2249db176921269ac734801775a",
+     "note": "0xdB9b43fC51f97924E4Df4b9e4a8f508950e14d45",
+     "seedTx": "0xbf966c126bb60472200083ccc3649c02c220dfa9e2b53d7f890122a131fed835"
+    },
+    "kirc": {
+     "poolId": "0x9899a2addb72b4dda9b3e234f64c214948fe02455a7178cf015ae84af904862a",
+     "note": "0xEFB6F4170AB8d98061c1EBcB433896E151C85e87",
+     "seedTx": "0x15861d3104074cb76e7d04852f437aa3f34699e159ff5ad2b21cc371d4d62edd"
+    }
+   }
+  }
  },
  "agents": {
   "alpha": {

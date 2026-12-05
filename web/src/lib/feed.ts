@@ -30,6 +30,8 @@ export type FeedProduct = {
 
 export type FeedAgent = { name: string; ens: string; account: string; erc8004Id: string };
 
+export type FeedSecondary = { poolBuyer?: string; fromBlock: number; pools: Record<string, { poolId: string; note: string; seedTx?: string }> };
+
 export type Feed = {
   network: string;
   exportedAt: string;
@@ -40,7 +42,7 @@ export type Feed = {
   timeScale: number;
   demo?: { runId: string; startedAt: string; vol: number; path: Record<string, string>; steps: Record<string, unknown> };
   products: Record<string, FeedProduct>;
-  market?: { runId?: string; oracle: string; priceFeed?: string; initialLevel: number; strikeDate: number; observationDates: number[]; products: Record<string, FeedProduct>; events: FeedEvent[] };
+  market?: { runId?: string; oracle: string; priceFeed?: string; initialLevel: number; strikeDate: number; observationDates: number[]; products: Record<string, FeedProduct>; events: FeedEvent[]; secondary?: FeedSecondary };
   agents: Record<string, FeedAgent>;
   events: FeedEvent[];
 };
