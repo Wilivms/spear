@@ -46,6 +46,19 @@ Legend: **[W]** proposed by Wiliams, **[C]** proposed by Claude, **[W+C]** built
 - No product code written before the hackathon started.
 - Test scripts ran outside this repository and are not reused.
 
+## What Wiliams decided
+
+Every prompt Wiliams sent to Claude Code during the hackathon is in [`docs/ai/prompts.md`](docs/ai/prompts.md), verbatim and timed. The decisions below are his; Claude wrote and tested the code that carries them out.
+
+- **The idea**: tokenized structured products sold through a Uniswap CCA, where only verified agents under a mandate may bid (Dec 3, before the hackathon).
+- **The partners**: ENS + Uniswap + Bloxchain, on their latest features, after dropping Hedera and the Herd Reader idea.
+- **The official Bloxchain account**: keep the agents on Bloxchain's own governed account (a factory clone the hook can check), and list it in ENSIP-28 without a proof since it has no ERC-1271, rather than a custom account built to satisfy ENSIP-28. The missing piece is written up as a proposal to Bloxchain ([`proposals/bloxchain-erc1271`](proposals/bloxchain-erc1271)).
+- **No compromise, no decorative integration**: a partner only appears where it has a real role; the LLM never computes a price; limits are stated in the README rather than hidden.
+- **The Chainlink series**: a second series of the same three notes fixed on the live Chainlink ETH/USD feed by anyone, to answer the criticism that the filmed run follows a scripted fixing path.
+- **The secondary market and the approve hole**: spotting that an agent key could approve any spender, moving approvals to the owner, and adding alpha's mandate-bound buys on the v4 pools through a dedicated buyer contract rather than the Universal Router.
+- **The final review**: which findings to fix before the freeze, the wording of the limits, and freezing the repo at the deadline.
+- **The video**: filming run 5 and the live buy, writing the voice-over, and validating the edit shot by shot.
+
 ## During the hackathon
 
 | Date (Paris) | What | Who |

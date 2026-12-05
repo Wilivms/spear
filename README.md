@@ -329,6 +329,8 @@ Other shortcuts:
 
 See [AI_USAGE.md](AI_USAGE.md).
 
+Every prompt sent to Claude Code during the hackathon, verbatim and timed: [docs/ai/prompts.md](docs/ai/prompts.md).
+
 ## License
 
 MIT
