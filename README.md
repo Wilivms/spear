@@ -6,6 +6,26 @@
 
 Built solo for [ETHGlobal Agentic Markets 2026](https://ethglobal.com/events/agenticmarkets), on Sepolia.
 
+## For judges: the project in 2 minutes
+
+Built solo in three days. Live app: [spear-blush.vercel.app](https://spear-blush.vercel.app) · try it yourself: [/live](https://spear-blush.vercel.app/live)
+
+**The problem.** Retail structured notes are sold at prices nobody can check: the issuer sets the price, and there is no real secondary market. Letting AI agents buy them does not fix this alone: an agent can misread a term sheet, invent a price or ignore its owner's limits.
+
+**The idea.** Sell the notes in an onchain auction where only governed agents may bid. A retail investor or a fintech delegates to an agent under an ENS mandate; competing agents that price verifiably set the price, instead of the issuer.
+
+**What makes it work**
+- **The rules are enforced onchain, not promised.** Our Uniswap CCA validation hook rejects any bid that is not from a Bloxchain account, not tied to its ENS name, or outside the mandate stored in ENS. A normal wallet, including yours on `/live`, is refused with the reason.
+- **ENS holds the mandate.** It is a data record that the hook reads onchain. Each agent can write one status record and nothing else (Enhanced Access Control).
+- **Bloxchain limits what the agent key can sign.** It can bid, redeem, write its status and, for alpha, buy on the pool. Sending funds out or approving a third party is refused onchain.
+- **The LLM never sets a price.** Three models translate the term sheet; their answer is checked against the onchain payoff on 83 to 425 scenarios per product, and a deterministic Monte Carlo engine prices it.
+- **A full lifecycle on Sepolia.** Three notes, auctions clearing between the floor and fair values, Uniswap v4 pools at the clearing price, knock-out and knock-in, settlement, redemption. Every step has an Etherscan link.
+- **Live during judging.** A second series settles on Chainlink prices (Dec 7–9). Anyone can trigger its fixings from `/live`, and alpha already bought on its v4 pools, only up to its price limit.
+- **Agents you can talk to.** Each agent has an ERC-8004 identity and read-only MCP and A2A endpoints, all declared in its ENS records (ENSIP-25, 26, 28, 31).
+- **Tested against the real contracts.** Unit tests, fork tests on the live Sepolia CCA factory, ENSv2, Bloxchain and Chainlink, and time-travel tests up to 30 days ahead.
+- **Given back to the partners.** Detailed feedback for Uniswap in [FEEDBACK.md](FEEDBACK.md), and an ERC-1271 extension proposal for Bloxchain with tests in [proposals/bloxchain-erc1271](proposals/bloxchain-erc1271).
+- **Honest about its limits.** What the demo simplifies is listed in [Demo choices and limits](#demo-choices-and-limits). A security hole we found in our own setup and fixed (agent keys could approve a third party) is described under Bloxchain in [Partner integrations](#partner-integrations).
+
 ## For judges: try it in 2 minutes
 
 With any Sepolia wallet and a little Sepolia ETH for gas, on [spear-blush.vercel.app/live](https://spear-blush.vercel.app/live):
