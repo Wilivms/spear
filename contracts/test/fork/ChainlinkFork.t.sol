@@ -49,4 +49,44 @@ contract ChainlinkForkTest is Test {
         );
         oracle.fix(2);
     }
+
+    function test_fixAtRoundRefusesEveryRoundButTheOneInForce() public {
+        string memory rpc = vm.envOr("SEPOLIA_RPC_URL", string("https://ethereum-sepolia-rpc.publicnode.com"));
+        uint256 head = block.number;
+        uint80 inForce = latestRound - 1;
+        (,,, uint256 inForceAt,) = ETH_USD.getRoundData(inForce);
+        (,,, uint256 nextAt,) = ETH_USD.getRoundData(latestRound);
+        uint64 date = uint64(inForceAt + (nextAt - inForceAt) / 2);
+        uint256 target = inForceAt + (date - inForceAt) / 2;
+        uint256 back = (block.timestamp - target) / 12;
+        for (uint256 tries; tries < 6; ++tries) {
+            vm.createSelectFork(rpc, head - back);
+            if (block.timestamp >= inForceAt && block.timestamp < date) break;
+            if (block.timestamp > target) back += (block.timestamp - target) / 12 + 1;
+            else back -= (target - block.timestamp) / 12 + 1;
+        }
+        require(block.timestamp >= inForceAt && block.timestamp < date, "fork block outside the round window");
+        uint64[] memory schedule = new uint64[](2);
+        schedule[0] = date;
+        schedule[1] = date + 1;
+        ChainlinkFixingOracle early =
+            new ChainlinkFixingOracle(ETH_USD, "ETH / USD (Chainlink, Sepolia)", schedule, 2 hours, 500);
+        vm.makePersistent(address(early));
+        vm.rollFork(head);
+        assertGt(block.timestamp, nextAt);
+        vm.expectRevert(abi.encodeWithSelector(ChainlinkFixingOracle.NotInForce.selector, date, inForce - 1));
+        early.fixAtRound(0, inForce - 1);
+        vm.expectRevert(abi.encodeWithSelector(ChainlinkFixingOracle.NotInForce.selector, date, inForce + 1));
+        early.fixAtRound(0, inForce + 1);
+        (, int256 answer,,,) = ETH_USD.getRoundData(inForce);
+        if (date - inForceAt > 2 hours) {
+            vm.expectRevert(abi.encodeWithSelector(ChainlinkFixingOracle.StalePrice.selector, date, uint64(inForceAt)));
+            early.fixAtRound(0, inForce);
+            return;
+        }
+        assertEq(early.fixAtRound(0, inForce), uint256(answer));
+        assertEq(early.fixing(date).roundId, inForce);
+        assertEq(early.fix(1), uint256(answer));
+        assertEq(early.fixing(date + 1).roundId, inForce);
+    }
 }
