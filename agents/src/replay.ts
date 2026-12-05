@@ -1,6 +1,6 @@
-import type { PayoffDsl } from "./dsl.js";
-import { YEAR_SECONDS, observationTimes, price, type MarketAssumptions } from "./pricer.js";
-import { limitPrice, planBid, q96ToUsdc, type BidPlan } from "./plan.js";
+import type { PayoffDsl } from "./dsl";
+import { YEAR_SECONDS, observationTimes, price, type MarketAssumptions } from "./pricer";
+import { limitPrice, planBid, q96ToUsdc, type BidPlan } from "./plan";
 
 export const ISSUER_MARKUP = 0.08;
 export const ISSUER_SOURCE = {

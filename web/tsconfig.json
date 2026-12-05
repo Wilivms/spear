@@ -19,7 +19,9 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@agents/*": ["../agents/src/*"],
+      "zod": ["./node_modules/zod"]
     }
   },
   "include": [

@@ -1,4 +1,4 @@
-import { payoffFloat, type PayoffDsl } from "./dsl.js";
+import { payoffFloat, type PayoffDsl } from "./dsl";
 
 export const YEAR_SECONDS = 365 * 24 * 3600;
 
