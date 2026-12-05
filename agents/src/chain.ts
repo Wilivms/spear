@@ -1,6 +1,7 @@
 import { decodeAbiParameters, decodeErrorResult, encodeFunctionData, parseAbi, parseAbiParameters, type Abi, type Address, type Hex } from "viem";
 import { SEPOLIA, artifactAbi, publicClient } from "../../scripts/lib/env.js";
 import { MANDATE_KEY, agentName, decodeMandate, dnsEncode, fleetRecords, nodeOf, profileAbi, resolverAbi } from "../../scripts/lib/ens.js";
+import type { Mandate } from "./plan.js";
 
 const errorsOnly = (abi: any[]) => abi.filter((item) => item.type === "error");
 
@@ -41,7 +42,7 @@ export function revertData(error: unknown): Hex | undefined {
   return undefined;
 }
 
-export type Mandate = { maxNotional: bigint; maxRiskClass: number; expiry: bigint };
+export type { Mandate };
 
 export async function readMandate(label: string): Promise<Mandate | undefined> {
   const { resolver } = await fleetRecords(publicClient, SEPOLIA.ethRegistry, label);
