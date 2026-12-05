@@ -1,8 +1,8 @@
 import { writeFileSync } from "node:fs";
 import { getAddress, parseAbi, type Address, type Hex } from "viem";
-import { publicClient, redact } from "./env.js";
+import { publicClient, redact, txUrl } from "./env.js";
 
-export type Cue = { n: number; local: string; utc: string; kind: string; label: string; page: string; product?: string; agent?: string; tx?: string };
+export type Cue = { n: number; local: string; utc: string; kind: string; label: string; page: string; product?: string; agent?: string; tx?: string; links?: string[] };
 
 const PAGE = { live: "/live", auction: "/live, section 2", passport: "/live, section 3", site: "/ (payoff plots)", terminal: "terminal", etherscan: "Etherscan (link in the terminal)" } as const;
 const NAMES: Record<string, string> = { cpn: "CAPITAL-PROTECTED NOTE", fin: "SHARK-FIN NOTE", kirc: "KNOCK-IN REVERSE CONVERTIBLE" };
@@ -17,11 +17,12 @@ export const formatDuration = (seconds: number) => {
   return s >= 60 ? `${Math.floor(s / 60)} min ${pad(s % 60)} s` : `${s} s`;
 };
 
-export function banner(title: string, page?: string) {
+export function banner(title: string, page?: string, links: string[] = []) {
   const lines = [redact(title).toUpperCase(), ...(page ? [`→ ${redact(page)}`] : [])];
   const width = Math.max(...lines.map((l) => l.length)) + 6;
   const bar = "█".repeat(width);
-  console.log(`\n${bar}\n${lines.map((l) => `██ ${l.padEnd(width - 6)} ██`).join("\n")}\n${bar}\n`);
+  const below = links.map((l) => `↳ ${redact(l)}\n`).join("");
+  console.log(`\n${bar}\n${lines.map((l) => `██ ${l.padEnd(width - 6)} ██`).join("\n")}\n${bar}\n${below}`);
 }
 
 type Products = Record<string, { payoff: string; auction?: string; observationDates: (string | number)[] }>;
@@ -36,7 +37,7 @@ export function createDirector(file: string, products: () => { products: Product
     const entry: Cue = { n: cues.length + 1, local: localTime(now), utc: now.toISOString(), kind, label: redact(label), page, ...extra };
     cues.push(entry);
     writeFileSync(file, `${JSON.stringify(cues, null, 2)}\n`);
-    banner(`${entry.local.slice(11, 19)}  ${entry.label}`, page);
+    banner(`${entry.local.slice(11, 19)}  ${entry.label}`, page, page === PAGE.etherscan ? (extra.links ?? []) : []);
   };
 
   const txOf = (e: Record<string, any>) => (typeof e.hash === "string" ? e.hash : typeof e.tx === "string" ? e.tx.split("/").at(-1) : undefined);
@@ -72,7 +73,10 @@ export function createDirector(file: string, products: () => { products: Product
     if (e.step === "bid") return cue(e.ok ? "bid-accepted" : "bid-refused", `${e.ok ? "BID ACCEPTED" : "BID REFUSED"}: ${ens} ON ${name}${e.ok ? "" : ` (${String(e.reason).replace(/^rejected: /, "")})`}`, PAGE.auction, { product, agent: e.agent, tx: txOf(e) });
     if (e.step === "exfiltrate") return cue("exfiltrate-blocked", `TRANSFER BLOCKED BY BLOXCHAIN: ${ens}`, PAGE.terminal, { agent: e.agent, tx: txOf(e) });
     if (e.step === "auction-closed") return cue("auction-closed", `CLOSED: ${name}, ${String(e.reason).split(",").slice(1, 2).join("").trim().toUpperCase()}`, PAGE.auction, { product });
-    if (e.step === "pool" && e.ok) return cue("pool", `UNISWAP V4 POOL: ${name}`, PAGE.etherscan, { product, tx: txOf(e) });
+    if (e.step === "pool" && e.ok) {
+      const links = [e.initializeTx && `pool created: ${txUrl(e.initializeTx)}`, e.liquidityTx && `liquidity added: ${txUrl(e.liquidityTx)}`].filter(Boolean) as string[];
+      return cue("pool", `UNISWAP V4 POOL: ${name}`, PAGE.etherscan, { product, tx: txOf(e), links });
+    }
     if (e.step === "fixing") return onFixing(e).catch(() => undefined);
     if (e.step === "settle") return cue("settle", `SETTLED: ${name}, PAID ${(Number(e.paid) / 1e6).toFixed(2)} USDC/NOTE`, PAGE.site, { product, tx: txOf(e) });
     if (e.step === "redeem") return cue("redeem", `REDEEMED: ${ens} ON ${name}`, PAGE.terminal, { product, agent: e.agent, tx: txOf(e) });

@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { spawn } from "node:child_process";
 import { encodeAbiParameters, getAddress, parseAbi, parseAbiParameters, type Address } from "viem";
 import { DEPLOYMENTS_PATH, ROOT, SEPOLIA, address, loadDeployments, publicClient, redact, replaceStuck, saveDeployments, sendAs, txUrl } from "./lib/env.js";
-import { forgeScript } from "./lib/forge.js";
+import { forgeScript, seedPoolTxs } from "./lib/forge.js";
 import { publishFeed } from "./lib/publish.js";
 import { provisionAgents } from "./bloxchain.js";
 import { setupEns } from "./ens.js";
@@ -175,8 +175,9 @@ function seedPool(key: string, note: Address, priceQ96: bigint, poolNotes: bigin
     log({ product: key, step: "pool", ok: false, reason: `v4 pool seeding failed: ${detail.slice(0, 300)}` });
     return undefined;
   }
-  const pool = { poolId: pick("POOL_ID"), positionId: pick("POSITION_ID"), liquidity: pick("LIQUIDITY"), usdc: pick("USDC_AMOUNT") };
-  log({ product: key, step: "pool", ok: true, reason: `Uniswap v4 pool note/USDC seeded at the clearing price, position #${pool.positionId}`, ...pool });
+  const txs = seedPoolTxs();
+  const pool = { poolId: pick("POOL_ID"), positionId: pick("POSITION_ID"), liquidity: pick("LIQUIDITY"), usdc: pick("USDC_AMOUNT"), ...txs };
+  log({ product: key, step: "pool", ok: true, reason: `Uniswap v4 pool note/USDC seeded at the clearing price, position #${pool.positionId}`, ...pool, tx: txs.liquidityTx ? txUrl(txs.liquidityTx) : undefined });
   return pool;
 }
 

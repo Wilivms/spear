@@ -63,3 +63,10 @@ export function forgeScript(script: string, env: Record<string, string>, outputs
   }
   return last!;
 }
+
+export function seedPoolTxs(file = resolve(ROOT, "contracts", "broadcast", "SeedPool.s.sol", "11155111", "run-latest.json")) {
+  if (!existsSync(file)) return {};
+  const txs: { function?: string; hash?: `0x${string}` }[] = JSON.parse(readFileSync(file, "utf8")).transactions ?? [];
+  const hashOf = (name: string) => [...txs].reverse().find((t) => t.function?.startsWith(name))?.hash;
+  return { initializeTx: hashOf("initializePool"), liquidityTx: hashOf("modifyLiquidities") };
+}
