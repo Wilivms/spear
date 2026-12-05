@@ -170,5 +170,7 @@
       "published-pools": true
     },
     "runId": "sepolia-market-2026-12-05T02-35-17-022Z"
-  }
+  },
+  "poolBuyer": "0xd2e7713D955493F8C247444578eFf54EB785865f",
+  "poolBuyerBlock": 12274340
 }

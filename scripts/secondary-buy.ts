@@ -73,7 +73,8 @@ function verifiedDsl(runId: string, key: string) {
 async function buy() {
   const d = loadDeployments();
   if (!d.poolBuyer) throw new Error("SpearPoolBuyer not deployed: run with --setup first");
-  const { log } = logger(d.demo.runId);
+  const dry = flag("dry-run");
+  const log = dry ? (e: Record<string, unknown>) => console.log(`[${e.agent ?? "desk"}] ${e.product ?? ""} ${e.step}: ${e.reason}`) : logger(d.demo.runId).log;
   const alpha = PROFILES[0];
   const account = getAddress(d.agents.alpha.account);
   const buyer = getAddress(d.poolBuyer);
@@ -124,6 +125,7 @@ async function buy() {
       continue;
     }
     log({ agent: alpha.name, product: key, step: "secondary-plan", reason: plan.reason, plan });
+    if (dry) continue;
     say(`alpha buys ${plan.notes.toFixed(2)} ${key.toUpperCase()} on the v4 pool`, PAGE.terminal, [plan.reason]);
     const notesRaw = BigInt(Math.round(plan.notes * 100)) * 10n ** 16n;
     const maxRaw = BigInt(Math.floor(plan.maxUsdcIn * 1e6));
@@ -137,6 +139,7 @@ async function buy() {
     outcomes.push(`bought ${plan.notes.toFixed(2)} ${key.toUpperCase()} at ${(paid / plan.notes).toFixed(2)}, up to my limit ${plan.limit.toFixed(2)}`);
   }
 
+  if (dry) return;
   const text = `v4 pools: ${outcomes.join("; ")}. I buy until the marginal price reaches fair value minus 150 bps.`;
   const status = await publishStatus(alpha, account, getAddress(d.agents.alpha.resolver), text);
   log({ agent: alpha.name, step: "status", reason: `agent-status = "${text}"`, tx: status });

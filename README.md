@@ -111,6 +111,7 @@ What each key can sign on an agent's account:
 | agent key | `submitBid` | the auctions whitelisted for that account | the hook requires `SenderMustBeOwner`: the bid is owned by the account itself, so tokens and refunds can only go back to it |
 | agent key | `redeem(uint256)` | the notes whitelisted for that account | no recipient argument: the USDC goes to the account |
 | agent key | `setText` | the agent's own resolver | Enhanced Access Control lets the account write `agent-status` only |
+| agent key, alpha only | `buy(note, maxUsdcIn, notesOut)` | `SpearPoolBuyer` | fixed pool keys, notes always sent to the caller, USDC limited by a 70 USDC owner approval; beta and rogue do not have the function (`ResourceNotFound`) |
 | owner | `approve` on USDC, `approve` on Permit2 | USDC, Permit2 | the agent key cannot sign them (`SignerNotAuthorized`) |
 | nobody | `transfer` and any other call | any | not registered on the account (`NoPermission`) |
 
@@ -209,6 +210,7 @@ Addresses from run 5, the filmed run (Dec 5, 2026, 00:37–01:49 UTC). Every add
 |---|---|
 | `ChainlinkFixingOracle` | [`0xA686…7713`](https://sepolia.etherscan.io/address/0xA68699260bcC6b151938f5aac6881D63a0957713) |
 | Chainlink ETH/USD feed (Sepolia) | [`0x694A…5306`](https://sepolia.etherscan.io/address/0x694AA1769357215DE4FAC081bf1f309aDC325306) |
+| `SpearPoolBuyer` (secondary market, alpha only) | [`0xd2e7…865f`](https://sepolia.etherscan.io/address/0xd2e7713D955493F8C247444578eFf54EB785865f) |
 
 ### What happened in run 5
 
@@ -239,6 +241,8 @@ npm run check                      # reads every deployed contract and ENS recor
 npx tsx scripts/demo-run.ts --fresh # full cycle: deploy, bids, close, v4 pool, fixings, settle, redeem
 SPEAR_DEPLOYMENTS=sepolia-market.json npx tsx scripts/demo-run.ts --fresh   # market series on Chainlink, stops while fixings are pending
 SPEAR_DEPLOYMENTS=sepolia-market.json npx tsx scripts/demo-run.ts --wait    # after Dec 9: missing fixings, settle, redeem
+SPEAR_DEPLOYMENTS=sepolia-market.json npx tsx scripts/secondary-buy.ts --dry-run   # alpha's plan on the v4 pools, nothing sent
+SPEAR_DEPLOYMENTS=sepolia-market.json npx tsx scripts/secondary-buy.ts --director  # alpha buys on the v4 pools
 npx tsx scripts/export-web.ts      # writes web/public/data/feed.json
 cd web && npm install && npm run dev
 ```
@@ -301,6 +305,8 @@ No options market was used to calibrate these. The market series is priced with 
 In production these would be separate parties. The issuer would be its own legal entity. Fixings would come from an independent oracle or calculation agent, as in the market series. Each principal would hold the owner and recovery keys of its own agent. Any relayer could broadcast, since the agent signs the meta-transaction and the relayer cannot alter it. Exiting and claiming in the CCA are already permissionless.
 
 **g) v4 pools seeded by hand.** After each auction, the issuer seeds a Uniswap v4 pool at the clearing price with 40 notes and the matching USDC. That is thin liquidity. The Liquidity Launcher path, which moves the auction proceeds straight into the pool, does not work with CCA v2.1.0 on Sepolia today; see [`docs/feasibility.md`](docs/feasibility.md).
+
+**g2) Secondary market: the mandate is checked by the agent, not by the pool.** On the market series, alpha also buys on the v4 pools. It reprices each note with the current Chainlink price and the time left, and buys only while the marginal price after its own trade stays under fair value minus 150 bps. On Dec 5 that meant about 0.2 note of CPN and of FIN, and no KIRC: that pool already asked more than alpha's limit. The onchain mandate check, the ENS hook, covers only the primary market, the auction. On the pool, alpha's own code checks the mandate before acting: total notional of primary bids and pool buys under the cap, risk class allowed, mandate not expired. Bloxchain limits what its key can do to one function, `buy` on `SpearPoolBuyer`, with a 70 USDC approval signed by the owner. In production the pools would carry a v4 hook that applies the same ENS and Bloxchain checks as the auction hook. With 40 notes per pool, a single note moves the price by several USDC, so these trades show the mechanism, not a market.
 
 **h) ENSIP-28 proof signed by the agent key.** The agent's ENS name lists its Bloxchain account. The consent proof is signed by the agent's key, because Bloxchain accounts do not implement ERC-1271 yet. [`proposals/bloxchain-erc1271`](proposals/bloxchain-erc1271) describes the change; it has not been sent to Bloxchain.
 
