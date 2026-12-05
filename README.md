@@ -21,7 +21,7 @@ What a judge cannot do: watch an auction run live, or rerun the full cycle. A ru
 
 ## The problem
 
-Retail structured products (capital-protected notes, reverse convertibles, shark fins) are sold at prices nobody can check. Studies of issuer pricing find a systematic markup over fair value, there is no real secondary market, and access depends on whether a distributor decides the buyer "understands" the product.
+Retail structured products (capital-protected notes, reverse convertibles, shark fins) are sold at prices nobody can check. Issuer pricing carries a systematic markup over fair value ([Henderson & Pearson, "The dark side of financial innovation", Journal of Financial Economics, 2011](https://doi.org/10.1016/j.jfineco.2010.12.006)), there is no real secondary market, and access depends on whether a distributor decides the buyer "understands" the product.
 
 Letting AI agents buy them does not fix this by itself. An agent can misread a term sheet, hallucinate a price, or simply ignore what its owner allowed it to do.
 
@@ -31,7 +31,7 @@ Letting AI agents buy them does not fix this by itself. An agent can misread a t
 2. The auction's **validation hook** accepts a bid only if:
    - the bidder is a **Bloxchain governed account** (a clone from the Bloxchain factory), the ENSv2 name it presents resolves to that account, and the account's owner also owns the name;
    - the **mandate** stored in that ENS name (max notional, max risk class, expiry) allows this bid.
-3. The agent's own account is a Bloxchain governed account: its key can only sign the calls its owner whitelisted (bid, redeem, its own status). Token approvals are signed by the owner. Anything else, like sending or approving USDC to a stranger, is refused onchain.
+3. The agent's own account is a Bloxchain governed account: its key can only sign the calls its owner whitelisted (bid, redeem, its own status; for alpha, also `buy` on the v4 pools). Token approvals are signed by the owner. Anything else, like sending or approving USDC to a stranger, is refused onchain.
 4. Before bidding, each agent:
    - checks the term sheet against the `termsHash` stored in the note;
    - asks **three LLMs** (Claude Opus, plus GPT-OSS and Qwen on Groq: three model families) to translate it into a small payoff DSL, and needs 2 identical answers out of 3;
@@ -39,7 +39,7 @@ Letting AI agents buy them does not fix this by itself. An agent can misread a t
    - prices it with a deterministic Monte Carlo engine and bids below fair value minus its margin.
 
    **The LLM never computes a price.** It only translates. A wrong translation is caught by the onchain check, not trusted.
-5. Each auction offers about 2.5 times fewer notes than the mandate-compliant agents can buy at par ([`sizing.ts`](scripts/lib/sizing.ts)), with a floor at 90 USDC, well below the agents' fair values (~102). Demand exceeds supply, so the clearing price rises above the floor toward fair value.
+5. Each auction offers about 1.5 times fewer notes than the mandate-compliant agents can buy at par ([`sizing.ts`](scripts/lib/sizing.ts)), with a floor at 90 USDC, well below the agents' fair values (~102). Demand exceeds supply, so the clearing price rises above the floor toward fair value.
 6. When the auction ends, a **Uniswap v4 pool** is seeded at the clearing price and becomes the note's secondary market.
 7. Fixings are posted by a dedicated oracle key, the note settles, and the agents redeem through their governed accounts. Demo fixing path chosen to exercise the barriers; trusted oracle on testnet: 132% (the shark fin knocks out, rebate 105), then 55% (the reverse convertible knocks in), then 80% at maturity (below strike: the reverse convertible pays 88, the capital-protected note 100).
 
@@ -64,7 +64,7 @@ The demo runs three agents:
          └────────────────────┬─────────────────────┘
                               │ signed meta-tx
                  ┌────────────▼────────────┐
-                 │ Bloxchain account       │  agent key: bid, redeem, status
+                 │ Bloxchain account       │  agent key: bid, redeem, status (+ buy on the v4 pool, alpha)
                  └────────────┬────────────┘
                               │ submitBid(hookData = ENS label)
  ┌──────────────┐    ┌────────▼─────────┐    ┌───────────────────────────┐
@@ -168,11 +168,11 @@ Code: [`web/src/app/api/agents/`](web/src/app/api/agents/), [`web/src/lib/agent/
 
 **Bloxchain**
 
-- Governed account cloned from the Bloxchain factory: [`blox.ts#L73`](https://github.com/Wilivms/spear/blob/main/scripts/lib/blox.ts#L73)
+- Governed account cloned from the Bloxchain factory: [`blox.ts#L76`](https://github.com/Wilivms/spear/blob/main/scripts/lib/blox.ts#L76)
 - Function whitelist (bid, redeem, status, approvals) per target: [`blox.ts#L45`](https://github.com/Wilivms/spear/blob/main/scripts/lib/blox.ts#L45)
-- Guard batch that registers functions and whitelists targets: [`bloxchain.ts#L77`](https://github.com/Wilivms/spear/blob/main/scripts/bloxchain.ts#L77)
-- Agent role: may only sign meta-transactions; approvals are signed by the owner: [`bloxchain.ts#L114`](https://github.com/Wilivms/spear/blob/main/scripts/bloxchain.ts#L114), [`blox.ts#L53`](https://github.com/Wilivms/spear/blob/main/scripts/lib/blox.ts#L53)
-- Every agent action goes through a signed meta-transaction: [`blox.ts#L165`](https://github.com/Wilivms/spear/blob/main/scripts/lib/blox.ts#L165)
+- Guard batch that registers functions and whitelists targets: [`bloxchain.ts#L80`](https://github.com/Wilivms/spear/blob/main/scripts/bloxchain.ts#L80)
+- Agent role: may only sign meta-transactions; approvals are signed by the owner: [`bloxchain.ts#L154`](https://github.com/Wilivms/spear/blob/main/scripts/bloxchain.ts#L154), [`blox.ts#L54`](https://github.com/Wilivms/spear/blob/main/scripts/lib/blox.ts#L54)
+- Every agent action goes through a signed meta-transaction: [`blox.ts#L168`](https://github.com/Wilivms/spear/blob/main/scripts/lib/blox.ts#L168)
 - Hook refuses any bidder that is not a Bloxchain clone: [`SpearValidationHook.sol#L77`](https://github.com/Wilivms/spear/blob/main/contracts/src/SpearValidationHook.sol#L77)
 <!-- verify:end -->
 
@@ -306,7 +306,7 @@ In production these would be separate parties. The issuer would be its own legal
 
 **g) v4 pools seeded by hand.** After each auction, the issuer seeds a Uniswap v4 pool at the clearing price with 40 notes and the matching USDC. That is thin liquidity. The Liquidity Launcher path, which moves the auction proceeds straight into the pool, does not work with CCA v2.1.0 on Sepolia today; see [`docs/feasibility.md`](docs/feasibility.md).
 
-**g2) Secondary market: the mandate is checked by the agent, not by the pool.** On the market series, alpha also buys on the v4 pools. It reprices each note with the current Chainlink price and the time left, and buys only while the marginal price after its own trade stays under fair value minus 150 bps. On Dec 5 that meant about 0.2 note of CPN and of FIN, and no KIRC: that pool already asked more than alpha's limit. The onchain mandate check, the ENS hook, covers only the primary market, the auction. On the pool, alpha's own code checks the mandate before acting: total notional of primary bids and pool buys under the cap, risk class allowed, mandate not expired. Bloxchain limits what its key can do to one function, `buy` on `SpearPoolBuyer`, with a 70 USDC approval signed by the owner. In production the pools would carry a v4 hook that applies the same ENS and Bloxchain checks as the auction hook. With 40 notes per pool, a single note moves the price by several USDC, so these trades show the mechanism, not a market.
+**g2) Secondary market: the mandate is checked by the agent, not by the pool.** On the market series, alpha also buys on the v4 pools. It reprices each note with the current Chainlink price and the time left, and buys only while the marginal price after its own trade stays under fair value minus 150 bps. On Dec 5 alpha bought [0.31 CPN](https://sepolia.etherscan.io/tx/0xf3a907b1d1c0335b234d51a814418a575f318eab5680a3f2f1046a2cddf9e3a7) for 30.61 USDC (average 98.75, limit 99.53) and [0.34 FIN](https://sepolia.etherscan.io/tx/0x592485d65ed4ce7fd4ea9c3f8ba0dc6432840323a2fa2cb11de8f40568f885ef) for 33.71 USDC (average 99.14, limit 99.99), and no KIRC: that pool already asked 106.64, above alpha's limit of 106.33. The onchain mandate check, the ENS hook, covers only the primary market, the auction. On the pool, alpha's own code checks the mandate before acting: total notional of primary bids and pool buys under the cap, risk class allowed, mandate not expired. Bloxchain limits what its key can do to one function, `buy` on `SpearPoolBuyer`, with a 70 USDC approval signed by the owner. In production the pools would carry a v4 hook that applies the same ENS and Bloxchain checks as the auction hook. With 40 notes per pool, a single note moves the price by several USDC, so these trades show the mechanism, not a market.
 
 **g3) The onchain mandate cap is per product.** Each auction has its own hook, and each hook counts what an agent has bid on that auction only ([`notionalOf`](contracts/src/SpearValidationHook.sol#L66), checked at [L95](contracts/src/SpearValidationHook.sol#L95)). On the primary market the agent reads the same per-auction counter before bidding ([`run.ts#L108`](agents/src/run.ts#L108)), so with three products an agent could commit up to three times its cap. The agent checks the global total, across the three auctions and the pool buys, only on the secondary market ([`secondary-buy.ts#L91`](scripts/secondary-buy.ts#L91)). The counter never goes down when a bid exits the auction unfilled, which is conservative: an agent can be refused earlier than needed, never later. In production a registry shared by all the hooks of an issuer would hold one counter per agent and apply the cap globally.
 
@@ -316,9 +316,10 @@ In production these would be separate parties. The issuer would be its own legal
 
 Other shortcuts:
 
-- **Fully funded escrow.** Before the auction, the issuer escrows the maximum payoff of every note: 200, 135 and 110 USDC. Redemption is therefore guaranteed by the escrow, not by the issuer's credit. Real issuers do not collateralise this way.
+- **Fully funded escrow.** Before the auction, the issuer escrows 200 (CPN), 135 (FIN) and 110 (KIRC) USDC per note. That covers the maximum payoff of the shark fin and of the reverse convertible. The capital-protected note has no cap (100 plus 70% of the rise), so 200 covers it up to a final level of about 243% of the strike; above that, `settle` pays pro rata from the escrow. Redemption is therefore guaranteed by the escrow, not by the issuer's credit. Real issuers do not collateralise this way.
 - **Settling the market series.** `settle()` is permissionless, but the agents redeem through their governed accounts, so redemption after Dec 9 needs our run script (`demo-run.ts` resumed with `--wait`).
 - **No fallback if Chainlink stops.** If the feed stops for more than two hours around a fixing date, that fixing can never be recorded and the note cannot settle.
+- **Chainlink phase change.** `fix()` walks back round by round and stops at the first round of a phase; if the aggregator changes phase right after a fixing date, that fixing cannot be recorded.
 - **Priced on the provisional schedule.** The agents price before the auction closes, on the provisional dates. If the close is late, `confirmIssue` moves maturity later by that delay, which the fair values do not include.
 - **Agents are imperfect too.** Three LLMs voting reduces translation errors but does not remove them; that is why the onchain check exists. The A2A endpoint answers questions about the agent; it does not take orders.
 
