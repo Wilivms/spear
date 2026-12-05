@@ -226,6 +226,15 @@ html:not(.has-cursor) .cursor {
   animation: fade 1.2s 0.25s var(--ease) both;
 }
 
+.hero-who {
+  margin-top: 14px;
+  max-width: 52ch;
+  font-size: clamp(14px, 1.05vw, 16px);
+  line-height: 1.5;
+  color: rgba(236, 234, 227, 0.7);
+  animation: fade 1.2s 0.35s var(--ease) both;
+}
+
 .hero-acronym {
   margin-top: 22px;
   display: flex;

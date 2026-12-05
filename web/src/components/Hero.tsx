@@ -39,6 +39,9 @@ export function Hero() {
         <p className="hero-pitch">
           Structured notes are sold to retail at prices nobody can check. Here, only verified AI agents acting under a mandate may bid.
         </p>
+        <p className="hero-who">
+          A retail investor or a fintech delegates to an agent under an ENS mandate; competing agents that price verifiably set the price, instead of the issuer.
+        </p>
         <p className="hero-acronym" aria-label="S.P.E.A.R.: Structured Products Exchange for Agents with Rules">
           {ACRONYM.map((word) => (
             <span key={word} className={/^[A-Z]/.test(word) ? "is-initial" : undefined}>
