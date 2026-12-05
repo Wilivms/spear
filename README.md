@@ -21,12 +21,15 @@ Built solo in three days. Live app: [spear-blush.vercel.app](https://spear-blush
 - **The LLM never sets a price.** Three models translate the term sheet; their answer is checked against the onchain payoff on 83 to 425 scenarios per product, and a deterministic Monte Carlo engine prices it.
 - **A full lifecycle on Sepolia.** Three notes, auctions clearing between the floor and fair values, Uniswap v4 pools at the clearing price, knock-out and knock-in, settlement, redemption. Every step has an Etherscan link.
 - **Live during judging.** A second series settles on Chainlink prices (Dec 7–9). Anyone can trigger its fixings from `/live`, and alpha already bought on its v4 pools, only up to its price limit.
+- **Replay it with your own mandate.** On [/demo](https://spear-blush.vercel.app/demo), give an agent a budget, a risk class and a margin: it runs the real agent code on run 5's prices and fixings, and shows each decision, your P&L and what the issuer price would have cost. Nothing is sent onchain.
 - **Agents you can talk to.** Each agent has an ERC-8004 identity and read-only MCP and A2A endpoints, all declared in its ENS records (ENSIP-25, 26, 28, 31).
 - **Tested against the real contracts.** Unit tests, fork tests on the live Sepolia CCA factory, ENSv2, Bloxchain and Chainlink, and time-travel tests up to 30 days ahead.
 - **Given back to the partners.** Detailed feedback for Uniswap in [FEEDBACK.md](FEEDBACK.md), and an ERC-1271 extension proposal for Bloxchain with tests in [proposals/bloxchain-erc1271](proposals/bloxchain-erc1271).
 - **Honest about its limits.** What the demo simplifies is listed in [Demo choices and limits](#demo-choices-and-limits). A security hole we found in our own setup and fixed (agent keys could approve a third party) is described under Bloxchain in [Partner integrations](#partner-integrations).
 
 ## For judges: try it in 2 minutes
+
+Without a wallet: open [/demo](https://spear-blush.vercel.app/demo), set a mandate (budget, risk class, margin) and see what the agent would have bought in run 5, at which price, and what it paid back. It runs the real agent code; nothing is sent onchain.
 
 With any Sepolia wallet and a little Sepolia ETH for gas, on [spear-blush.vercel.app/live](https://spear-blush.vercel.app/live):
 
@@ -44,6 +47,24 @@ What a judge cannot do: watch an auction run live, or rerun the full cycle. A ru
 Retail structured products (capital-protected notes, reverse convertibles, shark fins) are sold at prices nobody can check. Issuer pricing carries a systematic markup over fair value ([Henderson & Pearson, "The dark side of financial innovation", Journal of Financial Economics, 2011](https://doi.org/10.1016/j.jfineco.2010.12.006)), there is no real secondary market, and access depends on whether a distributor decides the buyer "understands" the product.
 
 Letting AI agents buy them does not fix this by itself. An agent can misread a term sheet, hallucinate a price, or simply ignore what its owner allowed it to do.
+
+## Who gains, and by how much
+
+**The buyer.** Measured on run 5, per note, in USDC. The table is printed by [`scripts/who-gains.ts`](scripts/who-gains.ts) from the [run 5 log](agents/logs/sepolia-demo-2026-12-05T00-37-45-624Z.jsonl), and a test checks that the README shows exactly its output.
+
+| Note | Fair value alpha / beta / rogue | Clearing (run 5) | Issuer price (mean fair value + 8%) | Buyer pays less than the issuer price by | Clearing below mean fair value by |
+| --- | --- | --- | --- | --- | --- |
+| Capital-Protected Note | 102.45 / 103.98 / 100.98 | 100.86 | 110.67 | 9.81 USDC (8.9%) | 1.6% |
+| Shark-Fin Note | 102.25 / 101.62 / 102.32 | 98.56 | 110.23 | 11.67 USDC (10.6%) | 3.4% |
+| Knock-In Reverse Convertible | 104.43 / 104.05 / 104.48 | 102.86 | 112.67 | 9.81 USDC (8.7%) | 1.4% |
+
+The issuer price is the mean of the three agents' fair values plus 8%: Henderson & Pearson found that the offering prices of 64 issues of a retail structured product were on average almost 8% above fair value ([Journal of Financial Economics, 2011](https://doi.org/10.1016/j.jfineco.2010.12.006)). Stoimenov & Wilkens report the same overpricing at issue in the German market, larger for products with exotic features ([Journal of Banking & Finance, 2005](https://doi.org/10.1016/j.jbankfin.2004.11.001)); the shark fin and the knock-in reverse convertible are barrier products of that kind.
+
+So on run 5 the agents paid 8.7% to 10.6% less than a typical issuer price, and 1.4% to 3.4% less than their own mean fair value.
+
+These gains are measured with each agent's model, which is not calibrated: flat volatility, no smile, no issuer credit risk (see e) in [Demo choices and limits](#demo-choices-and-limits)). With a calibrated model the fair values move, and these numbers with them. The 8% is an average from another market and another product, not a quote for these notes.
+
+**The issuer.** In the demo the floor is 90, below fair value, so that the auction sets the price. In production the issuer sets its floor at its hedging cost plus an explicit fee. It trades a hidden margin and distribution costs for a thin, visible margin, and gets direct access to demand from agents that compete for its notes.
 
 ## What S.P.E.A.R. does
 
