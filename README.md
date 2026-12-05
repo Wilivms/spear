@@ -43,8 +43,6 @@ What a judge cannot do: watch an auction run live, or rerun the full cycle. A ru
 
 Retail structured products (capital-protected notes, reverse convertibles, shark fins) are sold at prices nobody can check. Issuer pricing carries a systematic markup over fair value ([Henderson & Pearson, "The dark side of financial innovation", Journal of Financial Economics, 2011](https://doi.org/10.1016/j.jfineco.2010.12.006)), there is no real secondary market, and access depends on whether a distributor decides the buyer "understands" the product.
 
-A retail investor or a fintech delegates to an agent under an ENS mandate; competing agents that price verifiably set the price, instead of the issuer.
-
 Letting AI agents buy them does not fix this by itself. An agent can misread a term sheet, hallucinate a price, or simply ignore what its owner allowed it to do.
 
 ## What S.P.E.A.R. does
