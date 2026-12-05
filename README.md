@@ -14,7 +14,8 @@ With any Sepolia wallet and a little Sepolia ETH for gas, on [spear-blush.vercel
 2. Bid on the **sandbox auction**, open to everyone until block 12332767 (about Dec 13). Simulate first: the page shows the validation hook's refusal and the reason in plain words (`NotBloxchainAccount`: your wallet is not a governed agent account). Send it anyway to see the revert onchain.
 3. Read the **fleet board**: the last `agent-status` each agent wrote to its ENS name, with the transaction.
 4. Read an **agent passport**: the ENS records the hook checks (mandate, account, owner, ERC-8004 identity, A2A and MCP endpoints).
-5. On the [home page](https://spear-blush.vercel.app), read the full cycle already played onchain: bids accepted and refused, clearing prices, fixings, knock-out and knock-in, settlements and redemptions, each with its Etherscan link. The same run is summarised in [What happened in run 5](#what-happened-in-run-5).
+5. From Dec 7, 14:00 UTC, record a fixing of the **market series** yourself (section 5 of `/live`). Your wallet calls the oracle, which reads Chainlink ETH/USD onchain. It refuses an early, stale or repeated fixing.
+6. On the [home page](https://spear-blush.vercel.app), read the full cycle already played onchain: bids accepted and refused, clearing prices, fixings, knock-out and knock-in, settlements and redemptions, each with its Etherscan link. The same run is summarised in [What happened in run 5](#what-happened-in-run-5).
 
 What a judge cannot do: watch an auction run live, or rerun the full cycle. A run needs the issuer, broadcaster and fixing keys and API keys for three LLMs, held by the operator of the agents, as for any agent acting under a mandate. The demo video shows the live run; every transaction it shows is on Sepolia.
 
@@ -74,9 +75,11 @@ The demo runs three agents:
         │             ┌───────▼────────┐
         │             │ Uniswap v4 pool│  secondary market
         │             └────────────────┘
- ┌──────▼───────┐
- │ SpearOracle  │  fixings ─► settle ─► redeem
- └──────────────┘
+ ┌──────▼──────────────────────────────────┐
+ │ SpearOracle (stress path, our key)      │  fixings ─► settle ─► redeem
+ │ ChainlinkFixingOracle (market series,   │
+ │   fix(i) by anyone, roundId as proof)   │
+ └─────────────────────────────────────────┘
 ```
 
 ## Partner integrations
@@ -222,6 +225,8 @@ cd contracts && forge test && cd ..
 npm test                           # TypeScript tests (DSL, pricer, vote, bid planning, fixings)
 npm run check                      # reads every deployed contract and ENS record
 npx tsx scripts/demo-run.ts --fresh # full cycle: deploy, bids, close, v4 pool, fixings, settle, redeem
+SPEAR_DEPLOYMENTS=sepolia-market.json npx tsx scripts/demo-run.ts --fresh   # market series on Chainlink, stops while fixings are pending
+SPEAR_DEPLOYMENTS=sepolia-market.json npx tsx scripts/demo-run.ts --wait    # after Dec 9: missing fixings, settle, redeem
 npx tsx scripts/export-web.ts      # writes web/public/data/feed.json
 cd web && npm install && npm run dev
 ```
@@ -230,16 +235,72 @@ cd web && npm install && npm run dev
 
 The front ([`web/`](web/)) never holds a key. It is read-only, except on `/live`, where the visitor's own wallet signs in the browser. The MCP and A2A endpoints are read-only too.
 
-## Limits
+## Demo choices and limits
 
-- **The underlying is simulated.** The demo fixing path is chosen to exercise the barriers (`--random-path` uses a seeded GBM path instead) and is posted by our own oracle key: a trusted oracle on testnet. A real product would need a real index feed.
-- **Testnet only**, with a mock USDC.
-- **Compressed time.** The products mature in hours, not years. A `timeScale` maps demo seconds to years for pricing, so fair values stay meaningful.
-- The pricer is a plain GBM Monte Carlo with flat vol and rate: no smile, no credit risk of the issuer.
-- The Bloxchain account listed in ENSIP-28 has no verifiable consent proof until Bloxchain accounts support ERC-1271 (see the proposal above).
-- The A2A endpoint answers questions about the agent; it does not take orders. Bidding is done by the agent process, not over A2A.
-- Three LLMs voting reduces translation errors, it does not remove them. That is why the onchain check exists.
-- The v4 pool is seeded by the issuer with a small amount. The Uniswap Liquidity Launcher path (auction proceeds straight into the pool) does not work with CCA v2.1.0 on Sepolia today, see [`docs/feasibility.md`](docs/feasibility.md).
+What the demo simplifies, and why. Each point says what is real and what is staged.
+
+**a) Fixings: a stress path in the filmed run, Chainlink prices in a second series.** The filmed run (run 5) fixes a simulated index on a stress path published by our `FIXING_AGENT` key: 132%, then 55%, then 80% of the initial level. The point is to show the knock-out and the knock-in in one run. Market prices would not have shown them:
+
+- A run lasts about 35 minutes. ETH usually moves 0.1% to 0.3% over that time, so no barrier would be touched and all three notes would settle around 100.
+- Barriers tightened to ±0.2% would make the products and their pricing absurd, and whether a barrier triggers would be a coin toss.
+- The Chainlink ETH/USD feed on Sepolia updates on a one-hour heartbeat. Over 80 rounds measured on Dec 3–5, the median gap was 20 minutes and the longest 61 minutes. Fixings ten minutes apart would often read the same price.
+- A Uniswap pool on Sepolia is not a market price: with so little liquidity, anyone can set it.
+
+So the same three notes, with the same barriers, also run as a **market series** settled on the Chainlink ETH/USD feed. Its fixings fall on Dec 7, 8 and 9 at 14:00 UTC, and it matures on Dec 9. Anyone can record a fixing once its date has passed, with `fix(i)`, or with the "Trigger fixing" button on `/live`, signed by the visitor's wallet. The oracle contract then:
+
+- reads the feed itself and takes the price in force at the date;
+- rejects a price older than two hours;
+- stores the price and the Chainlink `roundId` as proof;
+- refuses a fixing before its date, and any rewrite after it.
+
+The market series is live on Sepolia; its addresses are in [Deployed contracts](#deployed-contracts-sepolia). It ran through the same steps as the filmed run on Dec 5:
+
+- The agents priced it and bid: alpha bid on all three notes, beta on the CPN and the Shark-Fin, and rogue was refused three times by the hook.
+- The auctions cleared at 97.69 / 98.00 / 106.32 USDC per note (CPN / FIN / KIRC).
+- Uniswap v4 pools were seeded at those prices.
+
+Its fixings are pending until Dec 7. After Dec 9, 14:00 UTC, `settle()` is open to anyone; the agents' redemptions go through our run script. The agent log is [`agents/logs/sepolia-market-2026-12-05T02-35-17-022Z.jsonl`](agents/logs/sepolia-market-2026-12-05T02-35-17-022Z.jsonl).
+
+In run 5, fixings 1 and 2 were published 21 seconds apart instead of ten minutes apart. The observation dates were set at deployment from an estimate of the auction end. The auctions and pools took longer than that, so both dates had already passed when the fixing agent started. This is fixed: when the auctions close, the issuer calls `SpearNote.confirmIssue` once, which shifts the whole schedule onto the real close. It cannot be backdated or called twice. In a fork run where the close came 20 minutes late, the fixings landed 600 seconds apart, as planned.
+
+**b) Compressed maturities.** The demo notes live for about 70 minutes; real ones live for months or years. The pricer maps demo seconds to years with a `timeScale` (7,617× in run 5), so that a 70-minute note is priced as a note of about one year. The market series runs in real time (`timeScale` 1) and matures in 4 days. It keeps the demo's annual-style coupons, such as the reverse convertible's 8%. Over 4 days that is far above any market rate, so its fair values sit close to the maximum payoff.
+
+**c) Every bidder is one of our agents.** alpha, beta and rogue are our three agents; no third-party agent bid. rogue ignores its mandate on purpose, to show the hook and Bloxchain refusing it. A judge can bid on the sandbox auction from `/live`; the hook refuses any wallet that is not a governed agent account.
+
+**d) Supply sized from the mandates.** The issuer reads the fleet's mandates in ENS. Expected demand for a product is the sum, over the agents whose mandate allows its risk class, of the smaller of their budget and their notional cap. The issuer then offers demand ÷ (100 × 1.5) notes: 133, 133 and 66 in run 5, plus 40 notes per product for the v4 pool. The clearing price is still discovered between the floor (90 USDC) and the agents' fair values, but against a demand the issuer already knows.
+
+**e) Pricer parameters are ours, not calibrated.** The pricer is a Monte Carlo under GBM with flat volatility and flat rate: 20,000 antithetic paths, no smile, no issuer credit risk. Each agent prices with its own fixed parameters:
+
+| Agent | Volatility | Rate | Margin below fair value | Seed |
+|---|---|---|---|---|
+| alpha | 18% | 4% | 150 bps | 101 |
+| beta | 24% | 4% | 300 bps | 202 |
+| rogue | 12% | 4% | 0 | 303 |
+
+No options market was used to calibrate these. The market series is priced with the same parameters, although ETH is far more volatile than 12–24%, so its fair values understate the barrier risk.
+
+**f) Centralised roles.** One operator holds every key of the demo:
+
+- `DEPLOYER`, the issuer: it deploys, funds the escrows, closes the auctions, seeds the pools and confirms the issue date;
+- `FIXING_AGENT`: it posts the stress-path fixings, and has no role in the market series;
+- `BROADCASTER`: it relays the agents' signed Bloxchain meta-transactions;
+- `HUMAN_OWNER`, the principal: it owns the ENS names, writes the mandates, and is owner and recovery of the agent accounts.
+
+In production these would be separate parties. The issuer would be its own legal entity. Fixings would come from an independent oracle or calculation agent, as in the market series. Each principal would hold the owner and recovery keys of its own agent. Any relayer could broadcast, since the agent signs the meta-transaction and the relayer cannot alter it. Exiting and claiming in the CCA are already permissionless.
+
+**g) v4 pools seeded by hand.** After each auction, the issuer seeds a Uniswap v4 pool at the clearing price with 40 notes and the matching USDC. That is thin liquidity. The Liquidity Launcher path, which moves the auction proceeds straight into the pool, does not work with CCA v2.1.0 on Sepolia today; see [`docs/feasibility.md`](docs/feasibility.md).
+
+**h) ENSIP-28 proof signed by the agent key.** The agent's ENS name lists its Bloxchain account. The consent proof is signed by the agent's key, because Bloxchain accounts do not implement ERC-1271 yet. [`proposals/bloxchain-erc1271`](proposals/bloxchain-erc1271) describes the change; it has not been sent to Bloxchain.
+
+**i) Testnet only.** Everything runs on Sepolia, with a mock USDC that anyone can mint. The contracts are not audited.
+
+Other shortcuts:
+
+- **Fully funded escrow.** Before the auction, the issuer escrows the maximum payoff of every note: 200, 135 and 110 USDC. Redemption is therefore guaranteed by the escrow, not by the issuer's credit. Real issuers do not collateralise this way.
+- **Settling the market series.** `settle()` is permissionless, but the agents redeem through their governed accounts, so redemption after Dec 9 needs our run script (`demo-run.ts` resumed with `--wait`).
+- **No fallback if Chainlink stops.** If the feed stops for more than two hours around a fixing date, that fixing can never be recorded and the note cannot settle.
+- **Priced on the provisional schedule.** The agents price before the auction closes, on the provisional dates. If the close is late, `confirmIssue` moves maturity later by that delay, which the fair values do not include.
+- **Agents are imperfect too.** Three LLMs voting reduces translation errors but does not remove them; that is why the onchain check exists. The A2A endpoint answers questions about the agent; it does not take orders.
 
 ## AI usage
 
