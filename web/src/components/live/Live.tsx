@@ -77,6 +77,9 @@ export function Live() {
             </p>
           )}
           <p>
+            <b>Without a wallet</b>, <Link href="/demo">/demo</Link> replays run 5 with a mandate you choose: the real agent code, prices and fixings, nothing sent onchain.
+          </p>
+          <p>
             <b>You cannot</b> watch an auction run live or rerun the cycle: that needs the issuer and fixing keys and the API keys of three LLMs, held by the agents&apos; operator. The video shows the live run.
           </p>
         </aside>

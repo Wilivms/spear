@@ -49,7 +49,10 @@ export function Hero() {
             </span>
           ))}
         </p>
-        <Link className="hero-live" href="/live">Try to bid · watch the auction live →</Link>
+        <div className="hero-links">
+          <Link className="hero-live" href="/live">Try to bid · watch the auction live →</Link>
+          <Link className="hero-live is-quiet" href="/demo">Replay run 5 with your own mandate →</Link>
+        </div>
       </div>
       <div ref={anchor} className="hero-visual" aria-hidden="true" />
       <p className="hero-hint">Scroll to see the auction</p>
