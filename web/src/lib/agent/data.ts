@@ -6,7 +6,7 @@ export const SKILLS = [
   { id: "get_mandate", name: "Mandate", description: "The spear.mandate data record its principal wrote in ENS: notional cap per product, maximum risk class, expiry.", tags: ["ens", "mandate"], examples: ["What is your mandate?"] },
   { id: "get_status", name: "Last status", description: "The agent-status text record, the only ENS record the agent may write, updated after each decision.", tags: ["ens", "status"], examples: ["What is your status?"] },
   { id: "get_past_bids", name: "Past bids", description: "Bids accepted by the validation hooks, read from their events, and every attempt from the run log, refusals included.", tags: ["uniswap-cca", "bids"], examples: ["Which bids did you place?"] },
-  { id: "get_fair_value", name: "Fair value", description: "The fair value the agent's deterministic Monte Carlo engine computed for each product during the run, with its assumptions.", tags: ["pricing"], examples: ["What fair value did you compute for the shark fin?"] },
+  { id: "get_fair_value", name: "Fair value", description: "The fair value the agent's deterministic Monte Carlo engine computed for each product during run 5, the filmed run of Dec 5 (stress path, compressed maturities), with its assumptions. It does not cover the market series on Chainlink.", tags: ["pricing"], examples: ["What fair value did you compute for the shark fin?"] },
 ] as const;
 
 export type SkillId = (typeof SKILLS)[number]["id"];
