@@ -12,6 +12,7 @@ import {
   encodeAddWallet,
   encodeCreateRole,
   encodeRegisterFunction,
+  encodeRemoveFunctionFromRole,
   getBitValue,
   resolveHandlerForSelectors,
   type GuardConfigAction,
@@ -23,6 +24,8 @@ import {
   AGENT_ROLE_NAME,
   BROADCASTER_ROLE,
   GOVERNED,
+  OWNER_ROLE,
+  OWNER_SIGNED,
   REQUEST_AND_APPROVE,
   cloneAccount,
   guardDefinitions,
@@ -115,6 +118,7 @@ async function ensureRoles(name: string, role: Role, blox: Address) {
   const roleExists = roles.includes(AGENT_ROLE.toLowerCase());
   const agentGrants = roleExists ? await reader.getActiveRolePermissions(AGENT_ROLE, address(OWNER)) : [];
   const broadcasterGrants = await reader.getActiveRolePermissions(BROADCASTER_ROLE, address(OWNER));
+  const ownerGrants = await reader.getActiveRolePermissions(OWNER_ROLE, address(OWNER));
   const has = (grants: any[], selector: Hex) =>
     grants.some((g) => String(g.functionSelector).toLowerCase() === selector.toLowerCase());
 
@@ -139,9 +143,17 @@ async function ensureRoles(name: string, role: Role, blox: Address) {
   if (!has(broadcasterGrants, REQUEST_AND_APPROVE)) {
     grant(BROADCASTER_ROLE, REQUEST_AND_APPROVE, [TxAction.EXECUTE_META_REQUEST_AND_APPROVE], await resolveHandlerForSelectors(guard, REQUEST_AND_APPROVE));
   }
+  if (!has(ownerGrants, REQUEST_AND_APPROVE)) {
+    grant(OWNER_ROLE, REQUEST_AND_APPROVE, [TxAction.SIGN_META_REQUEST_AND_APPROVE], await resolveHandlerForSelectors(guard, REQUEST_AND_APPROVE));
+  }
   for (const key of KEYS) {
     const selector = selectorOf(key);
-    if (!has(agentGrants, selector)) grant(AGENT_ROLE, selector, [TxAction.SIGN_META_REQUEST_AND_APPROVE], [selector]);
+    if (OWNER_SIGNED.includes(key)) {
+      if (has(agentGrants, selector)) {
+        actions.push({ actionType: RoleConfigActionType.REMOVE_FUNCTION_FROM_ROLE, data: encodeRemoveFunctionFromRole(publicClient, rbacDefinitions, AGENT_ROLE, selector) });
+      }
+      if (!has(ownerGrants, selector)) grant(OWNER_ROLE, selector, [TxAction.SIGN_META_REQUEST_AND_APPROVE], [selector]);
+    } else if (!has(agentGrants, selector)) grant(AGENT_ROLE, selector, [TxAction.SIGN_META_REQUEST_AND_APPROVE], [selector]);
     if (!has(broadcasterGrants, selector)) grant(BROADCASTER_ROLE, selector, [TxAction.EXECUTE_META_REQUEST_AND_APPROVE], [selector]);
   }
   if (actions.length === 0) return console.log(`${name}: roles already configured`);

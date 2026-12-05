@@ -50,6 +50,8 @@ export const GOVERNED = {
   ensStatus: { signature: "setText(bytes,string,string)", operation: "SPEAR_ENS_STATUS" },
 } as const;
 
+export const OWNER_SIGNED: readonly GovernedKey[] = ["usdcApprove", "permit2Approve"];
+
 export const FORBIDDEN = {
   usdcTransfer: { signature: "transfer(address,uint256)", operation: "ERC20_TRANSFER" },
   ensData: { signature: "setData(bytes,string,bytes)", operation: "ENS_SET_DATA" },

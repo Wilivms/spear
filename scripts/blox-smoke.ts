@@ -30,8 +30,8 @@ async function main() {
   const permit2 = getAddress(SEPOLIA.permit2);
 
   const approve = encodeAbiParameters(parseAbiParameters("address, uint256"), [permit2, maxUint256]);
-  const allowed = await governedCall("AGENT_ALPHA", alpha, "usdcApprove", usdc, approve);
-  console.log("ALPHA approve USDC -> Permit2:", allowed);
+  const allowed = await governedCall("HUMAN_OWNER", alpha, "usdcApprove", usdc, approve);
+  console.log("OWNER approves USDC -> Permit2 for ALPHA's account:", allowed);
   const allowance = await publicClient.readContract({ address: usdc, abi: erc20, functionName: "allowance", args: [alpha, permit2] });
   console.log("allowance(alpha, permit2) =", allowance === maxUint256 ? "max" : allowance.toString());
 

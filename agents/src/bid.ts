@@ -1,9 +1,11 @@
 import { encodeAbiParameters, maxUint256, parseAbiParameters, parseEventLogs, type Address, type Hex } from "viem";
 import { readInnerOutcomes } from "@bloxchain/sdk";
-import { SEPOLIA, publicClient, txUrl } from "../../scripts/lib/env.js";
+import { SEPOLIA, publicClient, txUrl, type Role } from "../../scripts/lib/env.js";
 import { executeAsAgent, type GovernedKey } from "../../scripts/lib/blox.js";
 import { auctionAbi, auctionState, erc20Abi, explainRevert, permit2Abi, readMandate, revertData, type Mandate } from "./chain.js";
 import type { AgentProfile } from "./profiles.js";
+
+const OWNER: Role = "HUMAN_OWNER";
 
 const Q96 = 1n << 96n;
 const MAX_UINT160 = (1n << 160n) - 1n;
@@ -61,8 +63,8 @@ export function planBid(params: {
   return { action: "bid", maxPriceQ96, maxPriceUsdc: q96ToUsdc(maxPriceQ96), amount, ignoresMandate: !profile.respectsMandate };
 }
 
-export async function governed(profile: AgentProfile, account: Address, key: GovernedKey, target: Address, params: Hex) {
-  const { hash, receipt, rejection } = await executeAsAgent({ blox: account, agent: profile.role, broadcaster: "BROADCASTER", target, key, executionParams: params });
+export async function governed(profile: AgentProfile, account: Address, key: GovernedKey, target: Address, params: Hex, signer: Role = profile.role) {
+  const { hash, receipt, rejection } = await executeAsAgent({ blox: account, agent: signer, broadcaster: "BROADCASTER", target, key, executionParams: params });
   if (rejection || !receipt) throw new Error(`${key} rejected: ${rejection?.errorName ?? "no receipt"}`);
   const outcome = readInnerOutcomes(receipt, { address: account })[0];
   if (outcome?.statusName !== "COMPLETED") throw new Error(`${key} failed: ${outcome?.statusName ?? "no outcome"}`);
@@ -75,7 +77,7 @@ export async function ensureAllowances(profile: AgentProfile, account: Address, 
   const txs: string[] = [];
   const erc20Allowance = await publicClient.readContract({ address: usdc, abi: erc20Abi, functionName: "allowance", args: [account, permit2] });
   if (erc20Allowance < amount) {
-    txs.push(await governed(profile, account, "usdcApprove", usdc, encodeAbiParameters(parseAbiParameters("address, uint256"), [permit2, maxUint256])));
+    txs.push(await governed(profile, account, "usdcApprove", usdc, encodeAbiParameters(parseAbiParameters("address, uint256"), [permit2, maxUint256]), OWNER));
   }
   const [allowed, expiration] = await publicClient.readContract({ address: permit2, abi: permit2Abi, functionName: "allowance", args: [account, usdc, auction] });
   if (allowed < amount || BigInt(expiration) * 1000n < BigInt(Date.now())) {
@@ -86,6 +88,7 @@ export async function ensureAllowances(profile: AgentProfile, account: Address, 
         "permit2Approve",
         permit2,
         encodeAbiParameters(parseAbiParameters("address, address, uint160, uint48"), [usdc, auction, MAX_UINT160, Number(MAX_UINT48)]),
+        OWNER,
       ),
     );
   }
