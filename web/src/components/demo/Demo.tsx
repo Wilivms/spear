@@ -15,6 +15,11 @@ const RISK_LABELS: Record<number, string> = {
 
 const usd = (x: number) => x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const signed = (x: number) => `${x >= 0 ? "+" : "−"}${usd(Math.abs(x))}`;
+const maxPrice = (d: NoteDecision) => {
+  if (d.plan.action !== "bid") return "";
+  const sent = usd(d.plan.maxPriceUsdc);
+  return sent === usd(d.limit) ? `at max ${sent}` : `at max ${sent} (limit rounded down to the auction tick)`;
+};
 const utc = (seconds: number) => new Date(seconds * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
 
 function Decision({ d }: { d: NoteDecision }) {
@@ -58,11 +63,11 @@ function Decision({ d }: { d: NoteDecision }) {
         </p>
       ) : d.filled ? (
         <p className="demo-verdict is-filled">
-          <b>Bids {usd(Number(d.plan.amount) / 1e6)} USDC at max {usd(d.plan.maxPriceUsdc)}: filled</b> at the clearing price. {d.notes.toFixed(4)} notes for {usd(d.paid)} USDC, redeemed for {usd(d.recovered)}: P&amp;L {signed(d.pnl)} USDC. The same notes at the typical issuer price ({usd(d.issuerPrice)}) would have cost {usd(d.issuerCost)}: P&amp;L {signed(d.issuerPnl)}.
+          <b>Bids {usd(Number(d.plan.amount) / 1e6)} USDC {maxPrice(d)}: filled</b> at the clearing price. {d.notes.toFixed(4)} notes for {usd(d.paid)} USDC, redeemed for {usd(d.recovered)}: P&amp;L {signed(d.pnl)} USDC. The same notes at the typical issuer price ({usd(d.issuerPrice)}) would have cost {usd(d.issuerCost)}: P&amp;L {signed(d.issuerPnl)}.
         </p>
       ) : (
         <p className="demo-verdict is-missed">
-          <b>Bids {usd(Number(d.plan.amount) / 1e6)} USDC at max {usd(d.plan.maxPriceUsdc)}: not filled.</b> The auction cleared at {usd(d.clearing)}, above your limit; the USDC comes back.
+          <b>Bids {usd(Number(d.plan.amount) / 1e6)} USDC {maxPrice(d)}: not filled.</b> The auction cleared at {usd(d.clearing)}, above your limit; the USDC comes back.
         </p>
       )}
       <p className="live-dim demo-fixings">
@@ -178,6 +183,15 @@ export function Demo() {
             <dd>{usd(result.issuerCost - result.paid)} USDC</dd>
           </div>
         </dl>
+        {result.decisions.flatMap((d) =>
+          d.plan.action === "abstain"
+            ? [
+                <p key={d.key} className="live-dim demo-fixed">
+                  {result.perNoteBudget.toLocaleString("en-US")} USDC unused: {d.name} {d.plan.reason.startsWith("risk class") ? "outside the mandate" : `(${d.plan.reason})`}
+                </p>,
+              ]
+            : [],
+        )}
         {!anyFilled && <p className="live-dim demo-fixed">No order filled with this mandate: nothing paid, nothing at risk.</p>}
       </section>
 
