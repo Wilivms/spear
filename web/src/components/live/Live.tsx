@@ -90,7 +90,7 @@ export function Live() {
       )}
       {feed && <FleetBoard feed={feed} />}
       {feed && <Passport feed={feed} />}
-      {feed?.market && <MarketSeries market={feed.market} />}
+      {feed?.market && <MarketSeries market={feed.market} agents={feed.agents} />}
       {feed?.market?.secondary && <SecondaryMarket feed={feed} />}
     </main>
   );

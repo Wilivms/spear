@@ -5,6 +5,7 @@ import type { Address, Hex } from "viem";
 import { etherscan, short, type Feed } from "@/lib/feed";
 import { connect, type Wallet } from "@/lib/live";
 import { explainFix, readMarket, triggerFixing, type MarketState } from "@/lib/market";
+import { readSettlement, type NoteSettlement } from "@/lib/settlement";
 
 const POLL_MS = 15_000;
 const LEVELS: Record<string, { label: string; bps: number }> = {
@@ -23,9 +24,10 @@ function wait(seconds: number) {
   return d ? `${d} d ${h} h` : h ? `${h} h ${m} min` : `${m} min`;
 }
 
-export function MarketSeries({ market }: { market: NonNullable<Feed["market"]> }) {
+export function MarketSeries({ market, agents }: { market: NonNullable<Feed["market"]>; agents: Feed["agents"] }) {
   const oracle = market.oracle as Address;
   const [state, setState] = useState<MarketState>();
+  const [settlements, setSettlements] = useState<Record<string, NoteSettlement>>({});
   const [failed, setFailed] = useState(false);
   const [account, setAccount] = useState<Address>();
   const [wallet, setWallet] = useState<Wallet>();
@@ -33,13 +35,19 @@ export function MarketSeries({ market }: { market: NonNullable<Feed["market"]> }
   const [error, setError] = useState("");
   const [sent, setSent] = useState<Record<number, { hash: Hex; status: string; via: string }>>({});
 
-  const refresh = () =>
-    readMarket(oracle)
+  const refresh = () => {
+    Object.values(market.products).forEach((p) =>
+      readSettlement(p)
+        .then((s) => setSettlements((prev) => ({ ...prev, [p.key]: s })))
+        .catch(() => undefined),
+    );
+    return readMarket(oracle)
       .then((s) => {
         setState(s);
         setFailed(false);
       })
       .catch(() => setFailed(true));
+  };
 
   useEffect(() => {
     refresh();
@@ -69,6 +77,8 @@ export function MarketSeries({ market }: { market: NonNullable<Feed["market"]> }
       setBusy(undefined);
     }
   };
+
+  const agentName = (holder: string) => Object.values(agents).find((a) => a.account.toLowerCase() === holder.toLowerCase())?.ens ?? short(holder);
 
   const clearing = (key: string) => {
     const closed = market.events.find((e) => e.step === "auction-closed" && e.product === key);
@@ -143,6 +153,40 @@ export function MarketSeries({ market }: { market: NonNullable<Feed["market"]> }
         })}
       </ol>
       {error && <p className="product-status is-error">{error}</p>}
+
+      <h3 className="secondary-title">Settlement and redemptions</h3>
+      <div className="market-products">
+        {Object.values(market.products).map((p) => {
+          const s = settlements[p.key];
+          return (
+            <div key={p.key} className="market-product">
+              <span className="market-name">{p.name}</span>
+              <span className={s?.settled ? "" : "live-dim"}>
+                {!s && "…"}
+                {s && !s.settled && `not settled yet: after the last fixing (${utc(s.maturity)}), anyone can call settle(); the agents then redeem`}
+                {s?.settled && (
+                  <>
+                    settled, pays <b className="doto">{usd(s.paid!)}</b> USDC/note
+                    {s.redemptions.map((r) => (
+                      <span key={r.tx}>
+                        {" · "}
+                        {agentName(r.holder)} redeemed {r.notes.toFixed(2)} notes for {usd(r.usdc)} USDC{" "}
+                        <a href={etherscan("tx", r.tx)} target="_blank" rel="noreferrer">↗</a>
+                      </span>
+                    ))}
+                    {s.logsFailed && " · redemptions: log history unreachable, retrying"}
+                  </>
+                )}
+              </span>
+              {s?.settleTx ? (
+                <a href={etherscan("tx", s.settleTx)} target="_blank" rel="noreferrer">settle tx ↗</a>
+              ) : (
+                <span />
+              )}
+            </div>
+          );
+        })}
+      </div>
     </section>
   );
 }
