@@ -1,6 +1,6 @@
 {
  "network": "sepolia",
- "exportedAt": "2026-12-05T06:32:01.681Z",
+ "exportedAt": "2026-12-05T11:09:55.823Z",
  "chainId": 11155111,
  "issuer": "0xFF4Af203c81A4d0A024E7BFe87C3961Ffdb79a3e",
  "oracle": "0x540C4eE5233eB57bc4796eFb7f48d115a1428D95",
@@ -1299,6 +1299,122 @@
     "ts": "2026-12-05T03:27:04.302Z",
     "step": "pending",
     "reason": "market fixing 1 due 2026-12-07T14:00:00.000Z: anyone can trigger it from /live once the date has passed"
+   },
+   {
+    "ts": "2026-12-05T07:13:50.363Z",
+    "agent": "alpha",
+    "step": "secondary-mandate",
+    "reason": "mandate: max notional 50000 USDC, risk class ≤ 3, expires 2027-01-04; used 30000.00 USDC (primary bids on this series plus earlier pool buys)"
+   },
+   {
+    "ts": "2026-12-05T07:13:50.420Z",
+    "agent": "alpha",
+    "product": "cpn",
+    "step": "secondary-price",
+    "reason": "fair value 101.041 USDC/note with ETH at 1410.08 (101.20% of strike), T 0.0117y; pool holds 40.00 notes and 3907.60 USDC",
+    "valuation": {
+     "fairValue": 101.04061911777825,
+     "stdError": 0.007644754180848874,
+     "paths": 20000,
+     "maturityYears": 0.011731735159817352
+    }
+   },
+   {
+    "ts": "2026-12-05T07:13:50.421Z",
+    "agent": "alpha",
+    "product": "cpn",
+    "step": "secondary-plan",
+    "reason": "buy 0.31 CPN for about 30.61 USDC: the marginal price rises from 97.98 to 99.52, and I stop there because my limit is 99.53 (fair value 101.04 minus 150 bps)",
+    "plan": {
+     "action": "buy",
+     "notes": 0.31,
+     "cost": 30.612270154416226,
+     "averagePrice": 98.74925856263299,
+     "marginalAfter": 99.52054276909347,
+     "limit": 99.52500983101157,
+     "maxUsdcIn": 30.852753,
+     "reason": "buy 0.31 CPN for about 30.61 USDC: the marginal price rises from 97.98 to 99.52, and I stop there because my limit is 99.53 (fair value 101.04 minus 150 bps)"
+    }
+   },
+   {
+    "ts": "2026-12-05T07:14:02.974Z",
+    "agent": "alpha",
+    "product": "cpn",
+    "step": "secondary-buy",
+    "reason": "bought 0.31 Capital-Protected Note for 30.61 USDC (average 98.75), marginal price now 99.52, limit 99.53",
+    "tx": "https://sepolia.etherscan.io/tx/0xf3a907b1d1c0335b234d51a814418a575f318eab5680a3f2f1046a2cddf9e3a7"
+   },
+   {
+    "ts": "2026-12-05T07:14:03.109Z",
+    "agent": "alpha",
+    "product": "fin",
+    "step": "secondary-price",
+    "reason": "fair value 101.516 USDC/note with ETH at 1410.08 (101.20% of strike), T 0.0117y; pool holds 40.00 notes and 3920.00 USDC",
+    "valuation": {
+     "fairValue": 101.5159258037545,
+     "stdError": 0.011043923298140272,
+     "paths": 20000,
+     "maturityYears": 0.011731735159817352
+    }
+   },
+   {
+    "ts": "2026-12-05T07:14:03.110Z",
+    "agent": "alpha",
+    "product": "fin",
+    "step": "secondary-plan",
+    "reason": "buy 0.34 FIN for about 33.71 USDC: the marginal price rises from 98.29 to 99.99, and I stop there because my limit is 99.99 (fair value 101.52 minus 150 bps)",
+    "plan": {
+     "action": "buy",
+     "notes": 0.34,
+     "cost": 33.70676829534592,
+     "averagePrice": 99.13755380984092,
+     "marginalAfter": 99.9874471102783,
+     "limit": 99.99318691669818,
+     "maxUsdcIn": 33.997683,
+     "reason": "buy 0.34 FIN for about 33.71 USDC: the marginal price rises from 98.29 to 99.99, and I stop there because my limit is 99.99 (fair value 101.52 minus 150 bps)"
+    }
+   },
+   {
+    "ts": "2026-12-05T07:14:27.671Z",
+    "agent": "alpha",
+    "product": "fin",
+    "step": "secondary-buy",
+    "reason": "bought 0.34 Shark-Fin Note for 33.71 USDC (average 99.14), marginal price now 99.99, limit 99.99",
+    "tx": "https://sepolia.etherscan.io/tx/0x592485d65ed4ce7fd4ea9c3f8ba0dc6432840323a2fa2cb11de8f40568f885ef"
+   },
+   {
+    "ts": "2026-12-05T07:14:27.774Z",
+    "agent": "alpha",
+    "product": "kirc",
+    "step": "secondary-price",
+    "reason": "fair value 107.949 USDC/note with ETH at 1410.08 (101.20% of strike), T 0.0117y; pool holds 40.00 notes and 4252.80 USDC",
+    "valuation": {
+     "fairValue": 107.94933079379358,
+     "stdError": 0,
+     "paths": 20000,
+     "maturityYears": 0.011731735159817352
+    }
+   },
+   {
+    "ts": "2026-12-05T07:14:27.774Z",
+    "agent": "alpha",
+    "product": "kirc",
+    "step": "secondary-skip",
+    "reason": "pool asks 106.64 with the 0.3% fee, above my limit 106.33 (fair value 107.95 minus 150 bps)",
+    "plan": {
+     "action": "skip",
+     "reason": "pool asks 106.64 with the 0.3% fee, above my limit 106.33 (fair value 107.95 minus 150 bps)",
+     "short": "pool 106.64 > limit 106.33",
+     "limit": 106.33009083188668,
+     "askWithFee": 106.63991972753114
+    }
+   },
+   {
+    "ts": "2026-12-05T07:14:40.306Z",
+    "agent": "alpha",
+    "step": "status",
+    "reason": "agent-status = \"v4 pools: bought 0.31 CPN at 98.75, up to my limit 99.53; bought 0.34 FIN at 99.14, up to my limit 99.99; no KIRC: pool 106.64 > limit 106.33. I buy until the marginal price reaches fair value minus 150 bps.\"",
+    "tx": "https://sepolia.etherscan.io/tx/0xc0e697653cfb8c309455c12246a577c63ce5fc350ddfc881aab012ed1d87fb67"
    }
   ],
   "secondary": {

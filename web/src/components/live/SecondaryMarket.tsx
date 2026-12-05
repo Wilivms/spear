@@ -16,7 +16,7 @@ export function SecondaryMarket({ feed }: { feed: Feed }) {
   useEffect(() => {
     if (!secondary) return;
     const refresh = () =>
-      readSecondary(secondary)
+      readSecondary(secondary, feed.market?.events ?? [], Object.fromEntries(Object.entries(feed.agents).map(([name, a]) => [name, a.account])))
         .then((s) => {
           setState(s);
           setFailed(false);
@@ -25,7 +25,7 @@ export function SecondaryMarket({ feed }: { feed: Feed }) {
     refresh();
     const id = setInterval(refresh, POLL_MS);
     return () => clearInterval(id);
-  }, [secondary]);
+  }, [secondary, feed]);
 
   if (!secondary) return null;
   const agentOf = (account?: string) => Object.values(feed.agents).find((a) => a.account.toLowerCase() === account?.toLowerCase());
@@ -37,8 +37,9 @@ export function SecondaryMarket({ feed }: { feed: Feed }) {
         After the auctions, each note of the market series trades in a v4 pool seeded at the clearing price with 40 notes. Read only: there is no buy button here. alpha is the only account allowed to buy, and only through SpearPoolBuyer. It buys while the marginal price stays under its fair value minus its margin. The liquidity is thin, so a single note moves the price by several USDC.
       </p>
       {failed && <p className="live-bad">could not reach Sepolia, retrying</p>}
+      {state?.source === "feed" && <p className="live-dim">Swap history from the run log: the Sepolia log history is unreachable right now.</p>}
       <div className="secondary-pools">
-        {(state?.pools ?? Object.keys(secondary.pools).map((key) => ({ key }))).map((p: Partial<SecondaryState["pools"][number]> & { key: string }) => (
+        {(state?.pools.length ? state.pools : Object.keys(secondary.pools).map((key) => ({ key }))).map((p: Partial<SecondaryState["pools"][number]> & { key: string }) => (
           <div key={p.key} className="secondary-pool">
             <span className="market-name">{productName(p.key)}</span>
             <span>

@@ -1,6 +1,7 @@
 import { parseAbi, parseAbiItem, type Address, type Hex } from "viem";
 import { client } from "./chain";
-import type { FeedSecondary } from "./feed";
+import { txHash, type FeedEvent, type FeedSecondary } from "./feed";
+import { readLogs } from "./logs";
 
 export const STATE_VIEW = "0xe1dd9c3fa50edb962e442f60dfbc432e24537e4c" as Address;
 export const POOL_MANAGER = "0xE03A1074c86CFeDd5C142C4F04F1a1536e203543" as Address;
@@ -16,7 +17,7 @@ const boughtEvent = parseAbiItem("event Bought(address indexed buyer, address in
 
 export type PoolView = { key: string; poolId: Hex; price: number; ask: number; notes: number; usdc: number };
 export type SwapView = { key: string; tx: Hex; block: bigint; time?: number; notes: number; usdc: number; side: "buy" | "sell"; buyer?: Address };
-export type SecondaryState = { pools: PoolView[]; swaps: SwapView[] };
+export type SecondaryState = { pools: PoolView[]; swaps: SwapView[]; source: "chain" | "feed" };
 
 export function reserves(sqrtPriceX96: bigint, liquidity: bigint, noteIsToken0: boolean) {
   const sqrt = Number(sqrtPriceX96) / 2 ** 96;
@@ -27,9 +28,15 @@ export function reserves(sqrtPriceX96: bigint, liquidity: bigint, noteIsToken0: 
   return { notes, usdc, price: usdc / notes };
 }
 
-export async function readSecondary(secondary: FeedSecondary): Promise<SecondaryState> {
+export async function readSecondary(secondary: FeedSecondary, events: FeedEvent[] = [], accounts: Record<string, string> = {}): Promise<SecondaryState> {
+  const [pools, swaps] = await Promise.all([readPools(secondary).catch(() => [] as PoolView[]), readSwaps(secondary).catch(() => undefined)]);
+  if (!pools.length && !swaps) throw new Error("Sepolia unreachable");
+  return swaps ? { pools, swaps, source: "chain" } : { pools, swaps: feedSwaps(secondary, events, accounts), source: "feed" };
+}
+
+async function readPools(secondary: FeedSecondary): Promise<PoolView[]> {
   const entries = Object.entries(secondary.pools);
-  const pools = await Promise.all(
+  return Promise.all(
     entries.map(async ([key, p]) => {
       const [slot0, liquidity] = await Promise.all([
         client.readContract({ address: STATE_VIEW, abi: stateViewAbi, functionName: "getSlot0", args: [p.poolId as Hex] }),
@@ -39,10 +46,14 @@ export async function readSecondary(secondary: FeedSecondary): Promise<Secondary
       return { key, poolId: p.poolId as Hex, price: r.price, ask: r.price / POOL_FEE, notes: r.notes, usdc: r.usdc };
     }),
   );
+}
+
+async function readSwaps(secondary: FeedSecondary): Promise<SwapView[]> {
+  const entries = Object.entries(secondary.pools);
   const fromBlock = BigInt(secondary.fromBlock);
   const [swapLogs, boughtLogs] = await Promise.all([
-    client.getLogs({ address: POOL_MANAGER, event: swapEvent, args: { id: entries.map(([, p]) => p.poolId as Hex) }, fromBlock, toBlock: "latest" }),
-    secondary.poolBuyer ? client.getLogs({ address: secondary.poolBuyer as Address, event: boughtEvent, fromBlock, toBlock: "latest" }) : Promise.resolve([]),
+    readLogs(fromBlock, (c, from, to) => c.getLogs({ address: POOL_MANAGER, event: swapEvent, args: { id: entries.map(([, p]) => p.poolId as Hex) }, fromBlock: from, toBlock: to })),
+    secondary.poolBuyer ? readLogs(fromBlock, (c, from, to) => c.getLogs({ address: secondary.poolBuyer as Address, event: boughtEvent, fromBlock: from, toBlock: to })) : Promise.resolve([]),
   ]);
   const byTx = new Map(boughtLogs.map((l) => [l.transactionHash, l.args.buyer as Address]));
   const swaps = swapLogs.map((l) => {
@@ -54,5 +65,16 @@ export async function readSecondary(secondary: FeedSecondary): Promise<Secondary
   });
   const blocks = await Promise.all([...new Set(swaps.map((s) => s.block))].map((n) => client.getBlock({ blockNumber: n })));
   const time = new Map(blocks.map((b) => [b.number, Number(b.timestamp)]));
-  return { pools, swaps: swaps.map((s) => ({ ...s, time: time.get(s.block) })).reverse() };
+  return swaps.map((s) => ({ ...s, time: time.get(s.block) })).reverse();
+}
+
+export function feedSwaps(secondary: FeedSecondary, events: FeedEvent[], accounts: Record<string, string>): SwapView[] {
+  return events
+    .filter((e) => e.step === "secondary-buy" && e.product && secondary.pools[e.product] && txHash(e))
+    .map((e) => {
+      const [, notes, usdc] = String(e.reason ?? "").match(/bought ([\d.]+) .+? for ([\d.]+) USDC/) ?? [];
+      return { key: e.product!, tx: txHash(e) as Hex, block: 0n, time: Math.floor(Date.parse(e.ts) / 1000), notes: Number(notes ?? 0), usdc: Number(usdc ?? 0), side: "buy" as const, buyer: accounts[e.agent ?? ""] as Address | undefined };
+    })
+    .filter((s) => s.notes > 0)
+    .reverse();
 }
