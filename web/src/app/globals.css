@@ -216,8 +216,18 @@ html:not(.has-cursor) .cursor {
   }
 }
 
-.hero-acronym {
+.hero-pitch {
   margin-top: 28px;
+  max-width: 44ch;
+  font-size: clamp(17px, 1.45vw, 22px);
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  color: var(--bone);
+  animation: fade 1.2s 0.25s var(--ease) both;
+}
+
+.hero-acronym {
+  margin-top: 22px;
   display: flex;
   flex-wrap: wrap;
   gap: 0 0.5ch;
@@ -239,14 +249,6 @@ html:not(.has-cursor) .cursor {
   }
 }
 
-.hero-sub {
-  margin-top: 20px;
-  max-width: 34ch;
-  font-family: var(--font-mono), monospace;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--ash);
-}
 
 .hero-visual {
   aspect-ratio: 1;

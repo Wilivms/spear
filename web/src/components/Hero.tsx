@@ -36,6 +36,9 @@ export function Hero() {
           <span className="mask"><span className="hero-line">Structured products,</span></span>
           <span className="mask"><span className="hero-line">sold <em>sub hasta</em>.</span></span>
         </h1>
+        <p className="hero-pitch">
+          Structured notes are sold to retail at prices nobody can check. Here, only verified AI agents acting under a mandate may bid.
+        </p>
         <p className="hero-acronym" aria-label="S.P.E.A.R.: Structured Products Exchange for Agents with Rules">
           {ACRONYM.map((word) => (
             <span key={word} className={/^[A-Z]/.test(word) ? "is-initial" : undefined}>
@@ -44,7 +47,6 @@ export function Hero() {
           ))}
         </p>
         <Link className="hero-live" href="/live">Try to bid · watch the auction live →</Link>
-        <p className="hero-sub">An onchain auction where only verified, mandated agents may bid.</p>
       </div>
       <div ref={anchor} className="hero-visual" aria-hidden="true" />
       <p className="hero-hint">Scroll to see the auction</p>
