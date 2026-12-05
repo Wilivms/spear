@@ -1,6 +1,6 @@
 {
  "network": "sepolia",
- "exportedAt": "2026-12-05T01:09:40.517Z",
+ "exportedAt": "2026-12-05T01:36:25.830Z",
  "chainId": 11155111,
  "issuer": "0xFF4Af203c81A4d0A024E7BFe87C3961Ffdb79a3e",
  "oracle": "0x540C4eE5233eB57bc4796eFb7f48d115a1428D95",
@@ -16,7 +16,28 @@
    "1796435208": "400000000000"
   },
   "steps": {
-   "bids": true
+   "bids": true,
+   "closed-cpn": "7990952471188697298",
+   "closed-fin": "7808727697405889408",
+   "closed-kirc": "8149408796217225898",
+   "pool-cpn": {
+    "poolId": "0x1079f3f48c907fb7925232d6ffc41ae4b71fc94f54b6e0563af925eaed3c43bf",
+    "positionId": "42949",
+    "liquidity": "401716317722815",
+    "usdc": "4034399999"
+   },
+   "pool-fin": {
+    "poolId": "0xd8561aefe8d0a4f493f7ff196f897e88178445100148919499c791d32170b742",
+    "positionId": "42950",
+    "liquidity": "397109556570981",
+    "usdc": "3942399999"
+   },
+   "pool-kirc": {
+    "poolId": "0xc4478b7d1d6baafacea8268d39ce79f17ca44d3613249f167376c6596e8f5913",
+    "positionId": "42951",
+    "liquidity": "405679676496477",
+    "usdc": "4114399999"
+   }
   }
  },
  "products": {
@@ -1085,6 +1106,107 @@
    "ts": "2026-12-05T01:09:39.478Z",
    "step": "end",
    "reason": "/Users/zion/Desktop/ETHGLOBAL/spear/agents/logs/sepolia-demo-2026-12-05T00-37-45-624Z.jsonl"
+  },
+  {
+   "ts": "2026-12-05T01:09:42.575Z",
+   "step": "publish",
+   "ok": true,
+   "reason": "feed pushed (bids placed), Vercel redeploys in about a minute"
+  },
+  {
+   "ts": "2026-12-05T01:09:42.575Z",
+   "step": "wait",
+   "reason": "auctions end at block 12272996"
+  },
+  {
+   "ts": "2026-12-05T01:29:04.456Z",
+   "product": "cpn",
+   "step": "auction-closed",
+   "reason": "2 bid(s), clearing 100.86 USDC/note, graduated true",
+   "clearingPrice": "7990952471188697298",
+   "bids": [
+    {
+     "id": "0",
+     "owner": "0x78BeBAAE52D226De07b3c911f5CB1fb4cFD59a53",
+     "maxPrice": "7994913879314410513",
+     "tokensFilled": "99389025425115101463"
+    },
+    {
+     "id": "1",
+     "owner": "0xA6a3304f74D7b62B79b34353be84c099d65C7dA2",
+     "maxPrice": "7990952471188697298",
+     "tokensFilled": "33610974574884898536"
+    }
+   ]
+  },
+  {
+   "ts": "2026-12-05T01:30:26.991Z",
+   "product": "fin",
+   "step": "auction-closed",
+   "reason": "2 bid(s), clearing 98.56 USDC/note, graduated true",
+   "clearingPrice": "7808727697405889408",
+   "bids": [
+    {
+     "id": "0",
+     "owner": "0x78BeBAAE52D226De07b3c911f5CB1fb4cFD59a53",
+     "maxPrice": "7979068246811557653",
+     "tokensFilled": "101668567394373894228"
+    },
+    {
+     "id": "1",
+     "owner": "0xA6a3304f74D7b62B79b34353be84c099d65C7dA2",
+     "maxPrice": "7808727697405889408",
+     "tokensFilled": "31331432605626105771"
+    }
+   ]
+  },
+  {
+   "ts": "2026-12-05T01:31:49.052Z",
+   "product": "kirc",
+   "step": "auction-closed",
+   "reason": "1 bid(s), clearing 102.86 USDC/note, graduated true",
+   "clearingPrice": "8149408796217225898",
+   "bids": [
+    {
+     "id": "0",
+     "owner": "0x78BeBAAE52D226De07b3c911f5CB1fb4cFD59a53",
+     "maxPrice": "8149408796217225898",
+     "tokensFilled": "66000000000000000000"
+    }
+   ]
+  },
+  {
+   "ts": "2026-12-05T01:33:13.770Z",
+   "product": "cpn",
+   "step": "pool",
+   "ok": true,
+   "reason": "Uniswap v4 pool note/USDC seeded at the clearing price, position #42949",
+   "poolId": "0x1079f3f48c907fb7925232d6ffc41ae4b71fc94f54b6e0563af925eaed3c43bf",
+   "positionId": "42949",
+   "liquidity": "401716317722815",
+   "usdc": "4034399999"
+  },
+  {
+   "ts": "2026-12-05T01:34:49.417Z",
+   "product": "fin",
+   "step": "pool",
+   "ok": true,
+   "reason": "Uniswap v4 pool note/USDC seeded at the clearing price, position #42950",
+   "poolId": "0xd8561aefe8d0a4f493f7ff196f897e88178445100148919499c791d32170b742",
+   "positionId": "42950",
+   "liquidity": "397109556570981",
+   "usdc": "3942399999"
+  },
+  {
+   "ts": "2026-12-05T01:36:24.824Z",
+   "product": "kirc",
+   "step": "pool",
+   "ok": true,
+   "reason": "Uniswap v4 pool note/USDC seeded at the clearing price, position #42951",
+   "poolId": "0xc4478b7d1d6baafacea8268d39ce79f17ca44d3613249f167376c6596e8f5913",
+   "positionId": "42951",
+   "liquidity": "405679676496477",
+   "usdc": "4114399999"
   }
  ]
 }
