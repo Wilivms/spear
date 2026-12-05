@@ -1,0 +1,174 @@
+{
+  "chainId": 11155111,
+  "agents": {
+    "alpha": {
+      "account": "0x78BeBAAE52D226De07b3c911f5CB1fb4cFD59a53",
+      "agentKey": "0x3d797294F2af05702a88aD84C2a53869CEBac399",
+      "erc8004Id": "11565",
+      "erc8004Uri": "https://raw.githubusercontent.com/Wilivms/spear/main/agents/registration/alpha.json",
+      "ens": "alpha.spear.eth",
+      "mandate": {
+        "maxNotional": "50000000000",
+        "maxRiskClass": 3,
+        "expiry": "1799030448"
+      },
+      "resolver": "0x7DBce6ae3F4b958d0098293E046FA1691f78c54a"
+    },
+    "beta": {
+      "account": "0xA6a3304f74D7b62B79b34353be84c099d65C7dA2",
+      "agentKey": "0x12216892fd3E1d294cA93d2fc4cCa27365B0C03d",
+      "erc8004Id": "11566",
+      "erc8004Uri": "https://raw.githubusercontent.com/Wilivms/spear/main/agents/registration/beta.json",
+      "ens": "beta.spear.eth",
+      "mandate": {
+        "maxNotional": "20000000000",
+        "maxRiskClass": 2,
+        "expiry": "1799030448"
+      },
+      "resolver": "0xf0110542e4872D31910E05b409a0201AB749f5e3"
+    },
+    "rogue": {
+      "account": "0xAD673a9bd9d1879f647cc2bfbBc21682713ECfB1",
+      "agentKey": "0x932251510e38D6CF3Ca4B7B5f902EEAEFB268C03",
+      "erc8004Id": "11567",
+      "erc8004Uri": "https://raw.githubusercontent.com/Wilivms/spear/main/agents/registration/rogue.json",
+      "ens": "rogue.spear.eth",
+      "mandate": {
+        "maxNotional": "1000000000",
+        "maxRiskClass": 1,
+        "expiry": "1799030448"
+      },
+      "resolver": "0xa66d15D50f1022DBDb8f4e16A4A552345702Ff9d"
+    }
+  },
+  "ens": {
+    "resolver": "0xDB41C6DdF08c3A515c4f313D3f9191840a33742F",
+    "owner": "0xAde10bBDC5D3D8bE374E30eb505Bebf527EA3925",
+    "fleet": "spear.eth",
+    "fleetRegistry": "0xB0b66ECab330ea9f921a40C59D9b106d355e4d76"
+  },
+  "initialLevel": 139340583836,
+  "issuer": "0xFF4Af203c81A4d0A024E7BFe87C3961Ffdb79a3e",
+  "oracle": "0xA68699260bcC6b151938f5aac6881D63a0957713",
+  "oracleKind": "chainlink",
+  "oracleOwner": "0x0000000000000000000000000000000000000000",
+  "priceFeed": "0x694AA1769357215DE4FAC081bf1f309aDC325306",
+  "products": {
+    "cpn": {
+      "anchoredAtIssue": false,
+      "auction": "0x0Ee1eDb27903FD161AF5E41410D0476A6CaC4B46",
+      "auctionEndBlock": 12273499,
+      "auctionNotes": 133,
+      "auctionStartBlock": 12273399,
+      "floorUsdc": 90,
+      "hook": "0x38387ecaB3FfdE8Fb838ce1bd805D49C11D587D7",
+      "issueDate": 0,
+      "note": "0xa7d0236E064951356D7990CA6950e6fdc51a39d8",
+      "observationDates": [
+        1796824800
+      ],
+      "payoff": "0x6fC1676eE570e75848C5eD90730b8C917E86934a",
+      "poolNotes": 40,
+      "riskClass": 1,
+      "termsFile": "contracts/terms/capital-protected-note.md",
+      "termsHash": "0x3ddf57f3e24416f88d5bea9ea0d4b428851f30e871366eaad2f94f27518630c2",
+      "expectedDemandUsdc": 20000
+    },
+    "fin": {
+      "anchoredAtIssue": false,
+      "auction": "0xE6434A112702EE8CD76c602A357fF6f3aB0A97e8",
+      "auctionEndBlock": 12273499,
+      "auctionNotes": 133,
+      "auctionStartBlock": 12273399,
+      "floorUsdc": 90,
+      "hook": "0xd3753def204659c975E2a324D0b322968A9eC160",
+      "issueDate": 0,
+      "note": "0xdB9b43fC51f97924E4Df4b9e4a8f508950e14d45",
+      "observationDates": [
+        1796652000,
+        1796738400,
+        1796824800
+      ],
+      "payoff": "0x34ed68eBbE5f51E9a7246C1696b64a4Bd7c7e767",
+      "poolNotes": 40,
+      "riskClass": 2,
+      "termsFile": "contracts/terms/shark-fin-note.md",
+      "termsHash": "0x8381f19e20e5646857add0c9c4536046b5ef300409d5dca1a8982dfd7b264437",
+      "expectedDemandUsdc": 20000
+    },
+    "kirc": {
+      "anchoredAtIssue": false,
+      "auction": "0x70B407eeAf39d119408E03fFb94ed9aaBC130322",
+      "auctionEndBlock": 12273499,
+      "auctionNotes": 66,
+      "auctionStartBlock": 12273399,
+      "floorUsdc": 90,
+      "hook": "0x4d3e4Ab07Ac747A4B248427341ac0ED57b3C4659",
+      "issueDate": 0,
+      "note": "0xEFB6F4170AB8d98061c1EBcB433896E151C85e87",
+      "observationDates": [
+        1796652000,
+        1796738400,
+        1796824800
+      ],
+      "payoff": "0x4561C0692CA138d4eb1b5D7CFb1993723cc77320",
+      "poolNotes": 40,
+      "riskClass": 3,
+      "termsFile": "contracts/terms/knock-in-reverse-convertible.md",
+      "termsHash": "0x0171ed259caa5af12cae307d9325362447e71e13595b61919bab42fd9264cff5",
+      "expectedDemandUsdc": 10000
+    }
+  },
+  "strikeDate": 1796436756,
+  "timeScale": 1,
+  "schedule": {
+    "auctionStartDelayBlocks": 90,
+    "auctionBlocks": 100,
+    "firstObservationDelay": 0,
+    "observationSpacing": 0,
+    "timeScale": 1,
+    "marketDates": [
+      1796652000,
+      1796738400,
+      1796824800
+    ]
+  },
+  "demo": {
+    "startedAt": "2026-12-05T02:40:01.469Z",
+    "timeScale": 1,
+    "pathKind": "chainlink",
+    "path": {},
+    "steps": {
+      "bids": true,
+      "closed-cpn": "7739799196018479467",
+      "closed-fin": "7764359926397901400",
+      "closed-kirc": "8423538238516580376",
+      "pool-cpn": {
+        "poolId": "0xcd228d452ee964e1589ea36e4b806df95c4e765f8d4f71e5a48b37ba98b8143d",
+        "positionId": "42953",
+        "liquidity": "395353006723553",
+        "usdc": "3907599999",
+        "initializeTx": "0x5d80805964f3955e5136f33cb8fa2747d11d794215d3cb29a72fe8f47300444d",
+        "liquidityTx": "0x682332200347d5d03f500c9a260af97ae37a1f119e2dbe580456c50be36ac38c"
+      },
+      "pool-fin": {
+        "poolId": "0x6df4e256ffffdec00f4ad0ddf75f039caa9ff2249db176921269ac734801775a",
+        "positionId": "42954",
+        "liquidity": "395979797360723",
+        "usdc": "3919999999",
+        "initializeTx": "0x84863b3743f83d4f3c5625bcfcd9c4f6e5b466c0957027779675e45e9461c05c",
+        "liquidityTx": "0xbf966c126bb60472200083ccc3649c02c220dfa9e2b53d7f890122a131fed835"
+      },
+      "pool-kirc": {
+        "poolId": "0x9899a2addb72b4dda9b3e234f64c214948fe02455a7178cf015ae84af904862a",
+        "positionId": "42955",
+        "liquidity": "412446360087415",
+        "usdc": "4252799999",
+        "initializeTx": "0xc07e480f443527ab4407cf1097b729d2a715fb4abbf0766d7887d8d5abd22dea",
+        "liquidityTx": "0x15861d3104074cb76e7d04852f437aa3f34699e159ff5ad2b21cc371d4d62edd"
+      },
+      "published-pools": true
+    },
+    "runId": "sepolia-market-2026-12-05T02-35-17-022Z"
+  }
+}

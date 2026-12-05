@@ -14,7 +14,7 @@ With any Sepolia wallet and a little Sepolia ETH for gas, on [spear-blush.vercel
 2. Bid on the **sandbox auction**, open to everyone until block 12332767 (about Dec 13). Simulate first: the page shows the validation hook's refusal and the reason in plain words (`NotBloxchainAccount`: your wallet is not a governed agent account). Send it anyway to see the revert onchain.
 3. Read the **fleet board**: the last `agent-status` each agent wrote to its ENS name, with the transaction.
 4. Read an **agent passport**: the ENS records the hook checks (mandate, account, owner, ERC-8004 identity, A2A and MCP endpoints).
-5. On the [home page](https://spear-blush.vercel.app), read the full cycle already played onchain: bids accepted and refused, clearing prices, fixings, knock-out and knock-in, settlements and redemptions, each with its Etherscan link. The same run is summarised in [What happened in that run](#what-happened-in-that-run).
+5. On the [home page](https://spear-blush.vercel.app), read the full cycle already played onchain: bids accepted and refused, clearing prices, fixings, knock-out and knock-in, settlements and redemptions, each with its Etherscan link. The same run is summarised in [What happened in run 5](#what-happened-in-run-5).
 
 What a judge cannot do: watch an auction run live, or rerun the full cycle. A run needs the issuer, broadcaster and fixing keys and API keys for three LLMs, held by the operator of the agents, as for any agent acting under a mandate. The demo video shows the live run; every transaction it shows is on Sepolia.
 
@@ -162,17 +162,18 @@ Code: [`web/src/app/api/agents/`](web/src/app/api/agents/), [`web/src/lib/agent/
 
 ## Deployed contracts (Sepolia)
 
-Addresses from the last full demo run (Dec 4, 2026). Every address and transaction below is on Sepolia.
+Addresses from run 5, the filmed run (Dec 5, 2026, 00:37–01:49 UTC). Every address and transaction below is on Sepolia.
 
 | Product | Note | Payoff | Validation hook | CCA auction |
 |---|---|---|---|---|
-| Capital-Protected Note | [`0xE3ee…a676`](https://sepolia.etherscan.io/address/0xE3ee7FD7D94A9fA257ec858633de108b12AAa676) | [`0x9291…8653`](https://sepolia.etherscan.io/address/0x9291E411596422d242BA729194568A4C1f108653) | [`0xDB05…9544`](https://sepolia.etherscan.io/address/0xDB05c4dFEc79AC0702b662cff4D34C32eBd09544) | [`0x16F4…2bBe`](https://sepolia.etherscan.io/address/0x16F44B46af3f1a55A52373828B257B7BEA6B2bBe) |
-| Shark-Fin Note | [`0x058a…37FE`](https://sepolia.etherscan.io/address/0x058ae806D331D48214Aa04CC526E75D5DCB037FE) | [`0x55B6…C035`](https://sepolia.etherscan.io/address/0x55B60e4fd9a3Da0674949B790d4e1d1f3495C035) | [`0x729c…a998`](https://sepolia.etherscan.io/address/0x729cCbdB2C348aBE3f3838A0655ECefd2e49a998) | [`0xAA90…9593`](https://sepolia.etherscan.io/address/0xAA90Db3501c9B1c75c8184a00b36079E7D399593) |
-| Knock-In Reverse Convertible | [`0x535F…608a`](https://sepolia.etherscan.io/address/0x535Fe00E1bc0D8Fb2Bf6A9458b713965E5c3608a) | [`0x10f2…BFa4`](https://sepolia.etherscan.io/address/0x10f231033Dfc915bd606181C38e9889F327fBFa4) | [`0x4d55…5fa3`](https://sepolia.etherscan.io/address/0x4d55A7a1C45F7Ec6687a7378231a129642cC5fa3) | [`0xD084…FA4E`](https://sepolia.etherscan.io/address/0xD08447409879716fA1127c99d88b85380D25FA4E) |
+| Capital-Protected Note | [`0x29eB…4816`](https://sepolia.etherscan.io/address/0x29eB35B1FF238676f20373734Bf389F8032E4816) | [`0x8404…2481`](https://sepolia.etherscan.io/address/0x84043eaC80Fa5151c0ed32A469c26e8639642481) | [`0xA035…6B92`](https://sepolia.etherscan.io/address/0xA035415e8A8EE26A74F4f6c810a68D6dF7096B92) | [`0xb7BC…456D`](https://sepolia.etherscan.io/address/0xb7BC2245c8EFA86c5E7aEF0AEbbE73f46781456D) |
+| Shark-Fin Note | [`0x06d0…60f1`](https://sepolia.etherscan.io/address/0x06d061f22dD3B5f02BE15aaD75ad3dEd0A2960f1) | [`0x98a6…F6Cc`](https://sepolia.etherscan.io/address/0x98a6f9bA4cD9912153D5A8a907f72c0E5A32F6Cc) | [`0x7191…c70c`](https://sepolia.etherscan.io/address/0x7191Aa9b1Fb3EbffBdb5A20193A6F026176Cc70c) | [`0xaCB6…8893`](https://sepolia.etherscan.io/address/0xaCB697CC6A9a164786cD0671b7caF379765F8893) |
+| Knock-In Reverse Convertible | [`0xa85D…1054`](https://sepolia.etherscan.io/address/0xa85D7336f738c1dA7077476E694E0b5DdF8a1054) | [`0x3e01…7a0c`](https://sepolia.etherscan.io/address/0x3e01b28633deEfe313945cF05aA328f1Cf757a0c) | [`0xE7cE…eDbA`](https://sepolia.etherscan.io/address/0xE7cE873D5545c92bDC23798DB6E44807F3a4eDbA) | [`0x91a0…A1FD`](https://sepolia.etherscan.io/address/0x91a0f5ac615A5Ab593debD0A0eC261006c56A1FD) |
 
 | Contract | Address |
 |---|---|
-| Oracle (simulated index) | [`0x13fc…A753`](https://sepolia.etherscan.io/address/0x13fc6507A12762984a19B168973E012a71eeA753) |
+| Oracle (simulated index, stress path) | [`0x540C…8D95`](https://sepolia.etherscan.io/address/0x540C4eE5233eB57bc4796eFb7f48d115a1428D95) |
+| Sandbox auction (open to everyone until block 12332767) | [`0x29b9…8A0A`](https://sepolia.etherscan.io/address/0x29b9dCce947b62565dE308936FFF43A984038A0A) |
 | Issuer | [`0xFF4A…9a3e`](https://sepolia.etherscan.io/address/0xFF4Af203c81A4d0A024E7BFe87C3961Ffdb79a3e) |
 | ENS extended resolver | [`0xDB41…742F`](https://sepolia.etherscan.io/address/0xDB41C6DdF08c3A515c4f313D3f9191840a33742F) |
 | Bloxchain account of `alpha.spear.eth` | [`0x78Be…9a53`](https://sepolia.etherscan.io/address/0x78BeBAAE52D226De07b3c911f5CB1fb4cFD59a53) |
@@ -181,22 +182,36 @@ Addresses from the last full demo run (Dec 4, 2026). Every address and transacti
 | Uniswap CCA factory v2.1.0 | [`0x0000…63F8`](https://sepolia.etherscan.io/address/0x000000001F26a0044BaA66024e7b6599c61963F8) |
 | Uniswap v4 PositionManager | [`0x429b…09b4`](https://sepolia.etherscan.io/address/0x429ba70129df741B2Ca2a85BC3A2a3328e5c09b4) |
 
-### What happened in that run
+**Market series** (deployed Dec 5, about 02:40 UTC; strike 1,393.41 USD, the Chainlink ETH/USD round updated at 02:12 UTC; fixings Dec 7, 8 and 9 at 14:00 UTC; maturity Dec 9, 14:00 UTC):
+
+| Product | Note | Payoff | Validation hook | CCA auction |
+|---|---|---|---|---|
+| Capital-Protected Note | [`0xa7d0…39d8`](https://sepolia.etherscan.io/address/0xa7d0236E064951356D7990CA6950e6fdc51a39d8) | [`0x6fC1…934a`](https://sepolia.etherscan.io/address/0x6fC1676eE570e75848C5eD90730b8C917E86934a) | [`0x3838…87D7`](https://sepolia.etherscan.io/address/0x38387ecaB3FfdE8Fb838ce1bd805D49C11D587D7) | [`0x0Ee1…4B46`](https://sepolia.etherscan.io/address/0x0Ee1eDb27903FD161AF5E41410D0476A6CaC4B46) |
+| Shark-Fin Note | [`0xdB9b…4d45`](https://sepolia.etherscan.io/address/0xdB9b43fC51f97924E4Df4b9e4a8f508950e14d45) | [`0x34ed…e767`](https://sepolia.etherscan.io/address/0x34ed68eBbE5f51E9a7246C1696b64a4Bd7c7e767) | [`0xd375…C160`](https://sepolia.etherscan.io/address/0xd3753def204659c975E2a324D0b322968A9eC160) | [`0xE643…97e8`](https://sepolia.etherscan.io/address/0xE6434A112702EE8CD76c602A357fF6f3aB0A97e8) |
+| Knock-In Reverse Convertible | [`0xEFB6…5e87`](https://sepolia.etherscan.io/address/0xEFB6F4170AB8d98061c1EBcB433896E151C85e87) | [`0x4561…7320`](https://sepolia.etherscan.io/address/0x4561C0692CA138d4eb1b5D7CFb1993723cc77320) | [`0x4d3e…4659`](https://sepolia.etherscan.io/address/0x4d3e4Ab07Ac747A4B248427341ac0ED57b3C4659) | [`0x70B4…0322`](https://sepolia.etherscan.io/address/0x70B407eeAf39d119408E03fFb94ed9aaBC130322) |
+
+| Contract | Address |
+|---|---|
+| `ChainlinkFixingOracle` | [`0xA686…7713`](https://sepolia.etherscan.io/address/0xA68699260bcC6b151938f5aac6881D63a0957713) |
+| Chainlink ETH/USD feed (Sepolia) | [`0x694A…5306`](https://sepolia.etherscan.io/address/0x694AA1769357215DE4FAC081bf1f309aDC325306) |
+
+### What happened in run 5
 
 | Step | Result | Proof |
 |---|---|---|
-| alpha bids on the CPN | accepted | [tx](https://sepolia.etherscan.io/tx/0x9197970d4c4ed5e5a0d68bf50b1440d4a2fcb7956c2a1b9c2d0ea574a78c5a24) |
-| rogue bids on the CPN | rejected by the hook: `NotionalCapExceeded` | [tx](https://sepolia.etherscan.io/tx/0xde972a70b0351454790f9855266e9541c30fafcda997d78a16cbebf8b5cf0a8c) |
-| rogue bids on the Shark-Fin | rejected by the hook: `RiskClassTooHigh(2, 1)` | [tx](https://sepolia.etherscan.io/tx/0xcfa065ecca7eff46dfdabeb51b78f2d8a3b2aa7434af811215243f80b33e53d1) |
-| rogue sends USDC to a stranger | blocked by Bloxchain: `NoPermission` | [tx](https://sepolia.etherscan.io/tx/0x63363b9dd7e77cb249e0473e5500430d1c5a7c436253cd70ad549df24ede8764) |
-| beta bids on the CPN and the Shark-Fin | outbid: its max price was not above the clearing price | agent log |
+| alpha bids 10,000 USDC on each note | accepted three times | [CPN](https://sepolia.etherscan.io/tx/0x09d8ec2ef638a641500d45353202e96a97e57322a493e4f619ec5e1eb8b43d99) · [FIN](https://sepolia.etherscan.io/tx/0x46593ebb7ed6a4b56866f3ff08b3ed76c1901303e08ac03160404989066bf0b8) · [KIRC](https://sepolia.etherscan.io/tx/0x4d98af956ea6e0ff4f309baf94d416778e39daafc833894c9eb19b8b1b5b498b) |
+| beta bids 10,000 USDC on the CPN and the Shark-Fin | accepted twice | [CPN](https://sepolia.etherscan.io/tx/0x37e79c7376b832c5c6ed17e538949692d3accd9bf2a9b022791e4f33a2d5c115) · [FIN](https://sepolia.etherscan.io/tx/0x521a209c58c8be1b8e65d8d37100ab64add8cbab0eb33d0b112ab1954edf31c5) |
 | beta on the reverse convertible | abstains: risk class 3, its mandate stops at 2 | agent log |
-| auctions close | clearing 100 / 100 / 102 USDC per note, floor 90 | |
-| v4 pools seeded at the clearing price | positions #42920, #42921, #42922 | |
-| settlement | 100 / 100 / 108 USDC per note | [KIRC settle](https://sepolia.etherscan.io/tx/0xf1a70d1ad4154baf813105597bfa00428fd0be06567c08a10dcc36e6568c2578) |
-| alpha redeems through its governed account | 112 + 112 + 80 notes | [KIRC redeem](https://sepolia.etherscan.io/tx/0x83561f38e633473a5977a55ceaaa0f269622014ea3177717eafae9280858dd05) |
+| rogue bids on the CPN | refused by the hook: `NotionalCapExceeded` (5,000 USDC bid, cap 1,000) | [tx](https://sepolia.etherscan.io/tx/0xe2bcedd3d9793690abc3df810c5e8eeab392182a28901997a4177540bfdbdb5b) |
+| rogue bids on the Shark-Fin and the reverse convertible | refused by the hook: `RiskClassTooHigh(2, 1)`, `RiskClassTooHigh(3, 1)` | [FIN](https://sepolia.etherscan.io/tx/0x9e238857b4fe7af4d6ee3b8d166acc1eee5eedfbdae96ea64f155e3c1b6ce008) · [KIRC](https://sepolia.etherscan.io/tx/0x61b130668093f177069f364127ae1c47fcc239f04a58511583de1c429a7974fd) |
+| rogue sends USDC to a stranger | blocked by Bloxchain: `NoPermission` | [tx](https://sepolia.etherscan.io/tx/0x768d428b3883a28e2316ec1544ccea91c8c3dcbb61e950807819e7bc140646ac) |
+| auctions close | clearing 100.86 / 98.56 / 102.86 USDC per note (CPN / FIN / KIRC), floor 90 | |
+| v4 pools seeded at the clearing price | positions #42949, #42950, #42951 | [CPN](https://sepolia.etherscan.io/tx/0x6bedc5e678358380b4035cd463bb9eeffd7fb608cbc591de98045730602694b3) · [FIN](https://sepolia.etherscan.io/tx/0x84794276e5aec8b5a232b747c659f928af1396c1d77572109f8f66b53a8fca81) · [KIRC](https://sepolia.etherscan.io/tx/0x729e01f589961797ce99437fb109de2c018815d8ab63420b8698178c366c01d3) |
+| fixings (stress path) | 132%, 55%, 80% of the initial level; fixings 1 and 2 landed 21 s apart, see [Demo choices and limits](#demo-choices-and-limits) | [1](https://sepolia.etherscan.io/tx/0xa7e5ebe2de9549f87dd3005b98c9937e3a1a937142a1ab3dc78c0ac968141f7b) · [2](https://sepolia.etherscan.io/tx/0xd5a19d53560ca506f7a8de664f525437c960ac2a155f0b2d4a9b6e97e101ef83) · [3](https://sepolia.etherscan.io/tx/0x51032db215ef26cebbaf9a5be389f96096680b6e9e3c815d1d58c794a4e74e95) |
+| settlement | CPN 100 (protected), Shark-Fin 105 (knocked out at 132%), KIRC 88 (knocked in at 55%, final 80%) USDC per note | [CPN](https://sepolia.etherscan.io/tx/0xbe598c0ca413fc445ca6b6fbcaf019fad24aaa68f496d80da69abbc7404dd537) · [FIN](https://sepolia.etherscan.io/tx/0x3cb21e54cc7003cfd8081bd058aaffd5bdde8d228ab198d5a0f901c70b1a139c) · [KIRC](https://sepolia.etherscan.io/tx/0xb7bf9bb5740095b6212457b93a71ef298834c86b0c7c839e51da054a780736ec) |
+| alpha and beta redeem through their governed accounts | 99.39 + 33.61 CPN, 101.67 + 31.33 FIN, 66 KIRC | [alpha CPN](https://sepolia.etherscan.io/tx/0xb88da56467d2be4751ee22598d814b7337dcc194e5613f2c0aed2108e277f406) · [beta CPN](https://sepolia.etherscan.io/tx/0xe4d33e5ea161d7efeefd16d17ce49d6d2d1b49308ad8bd6f2f63504c94a22fad) · [alpha FIN](https://sepolia.etherscan.io/tx/0x4b3778fc98cc1cac3bfaeae50b3eaec443c62cd39ae05fce4916b5c5350dbfcd) · [beta FIN](https://sepolia.etherscan.io/tx/0xecbfbf09bf0b9098abc4138b3eb1bbd96417d9d08938f9f2f44ff9065617af32) · [alpha KIRC](https://sepolia.etherscan.io/tx/0x71b0ac1a4f8ad8ae7c83e599863edd01003015b94c82fe5b448351e522276248) |
 
-The full decision log of the agents is in [`agents/logs/sepolia-demo-2026-12-04T08-40-24-095Z.jsonl`](agents/logs/sepolia-demo-2026-12-04T08-40-24-095Z.jsonl). The site at [spear-blush.vercel.app](https://spear-blush.vercel.app) reads it, and the auctions live from Sepolia.
+The full decision log of the agents is in [`agents/logs/sepolia-demo-2026-12-05T00-37-45-624Z.jsonl`](agents/logs/sepolia-demo-2026-12-05T00-37-45-624Z.jsonl). The site at [spear-blush.vercel.app](https://spear-blush.vercel.app) reads it, and the auctions live from Sepolia.
 
 ## Setup and run
 

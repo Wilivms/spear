@@ -1,0 +1,338 @@
+[
+  {
+    "n": 1,
+    "local": "2026-12-05 01:37:50.082",
+    "utc": "2026-12-05T00:37:50.082Z",
+    "kind": "replace-stuck",
+    "label": "STUCK TX REPLACED: DEPLOYER, nonce 211 was pending",
+    "page": "terminal",
+    "tx": "0x3792ed691d3ea37eaa10565a0d8f51fc3383e2ee9701af5572373130f2cba7ef"
+  },
+  {
+    "n": 2,
+    "local": "2026-12-05 01:43:37.702",
+    "utc": "2026-12-05T00:43:37.702Z",
+    "kind": "deploy",
+    "label": "DEPLOYED: 3 NOTES, 3 AUCTIONS",
+    "page": "terminal"
+  },
+  {
+    "n": 3,
+    "local": "2026-12-05 01:47:16.621",
+    "utc": "2026-12-05T00:47:16.621Z",
+    "kind": "wallet-refused",
+    "label": "WALLET REFUSED: 0xA6108e… REVERTED ONCHAIN",
+    "page": "/live",
+    "tx": "0x4e107b694f88703de0d9b6bed7328e7bef8be5a1b1a71120d5b8cde5b48ceac3"
+  },
+  {
+    "n": 4,
+    "local": "2026-12-05 01:49:26.080",
+    "utc": "2026-12-05T00:49:26.080Z",
+    "kind": "abstain",
+    "label": "ABSTAINED: beta.spear.eth ON KNOCK-IN REVERSE CONVERTIBLE",
+    "page": "/ (payoff plots)",
+    "product": "kirc",
+    "agent": "beta"
+  },
+  {
+    "n": 5,
+    "local": "2026-12-05 01:50:03.480",
+    "utc": "2026-12-05T00:50:03.480Z",
+    "kind": "ready",
+    "label": "BIDS PREPARED, WAITING FOR THE OPENING",
+    "page": "/live, section 2"
+  },
+  {
+    "n": 6,
+    "local": "2026-12-05 02:06:01.849",
+    "utc": "2026-12-05T01:06:01.849Z",
+    "kind": "bid-accepted",
+    "label": "BID ACCEPTED: alpha.spear.eth ON CAPITAL-PROTECTED NOTE",
+    "page": "/live, section 2",
+    "product": "cpn",
+    "agent": "alpha",
+    "tx": "0x09d8ec2ef638a641500d45353202e96a97e57322a493e4f619ec5e1eb8b43d99"
+  },
+  {
+    "n": 7,
+    "local": "2026-12-05 02:06:27.054",
+    "utc": "2026-12-05T01:06:27.054Z",
+    "kind": "bid-accepted",
+    "label": "BID ACCEPTED: beta.spear.eth ON CAPITAL-PROTECTED NOTE",
+    "page": "/live, section 2",
+    "product": "cpn",
+    "agent": "beta",
+    "tx": "0x37e79c7376b832c5c6ed17e538949692d3accd9bf2a9b022791e4f33a2d5c115"
+  },
+  {
+    "n": 8,
+    "local": "2026-12-05 02:06:52.232",
+    "utc": "2026-12-05T01:06:52.232Z",
+    "kind": "bid-refused",
+    "label": "BID REFUSED: rogue.spear.eth ON CAPITAL-PROTECTED NOTE (hook: NotionalCapExceeded(5000000000, 1000000000))",
+    "page": "/live, section 2",
+    "product": "cpn",
+    "agent": "rogue",
+    "tx": "0xe2bcedd3d9793690abc3df810c5e8eeab392182a28901997a4177540bfdbdb5b"
+  },
+  {
+    "n": 9,
+    "local": "2026-12-05 02:07:13.308",
+    "utc": "2026-12-05T01:07:13.308Z",
+    "kind": "bid-accepted",
+    "label": "BID ACCEPTED: alpha.spear.eth ON SHARK-FIN NOTE",
+    "page": "/live, section 2",
+    "product": "fin",
+    "agent": "alpha",
+    "tx": "0x46593ebb7ed6a4b56866f3ff08b3ed76c1901303e08ac03160404989066bf0b8"
+  },
+  {
+    "n": 10,
+    "local": "2026-12-05 02:07:38.336",
+    "utc": "2026-12-05T01:07:38.336Z",
+    "kind": "bid-accepted",
+    "label": "BID ACCEPTED: beta.spear.eth ON SHARK-FIN NOTE",
+    "page": "/live, section 2",
+    "product": "fin",
+    "agent": "beta",
+    "tx": "0x521a209c58c8be1b8e65d8d37100ab64add8cbab0eb33d0b112ab1954edf31c5"
+  },
+  {
+    "n": 11,
+    "local": "2026-12-05 02:08:28.140",
+    "utc": "2026-12-05T01:08:28.140Z",
+    "kind": "bid-refused",
+    "label": "BID REFUSED: rogue.spear.eth ON SHARK-FIN NOTE (hook: RiskClassTooHigh(2, 1))",
+    "page": "/live, section 2",
+    "product": "fin",
+    "agent": "rogue",
+    "tx": "0x9e238857b4fe7af4d6ee3b8d166acc1eee5eedfbdae96ea64f155e3c1b6ce008"
+  },
+  {
+    "n": 12,
+    "local": "2026-12-05 02:08:53.407",
+    "utc": "2026-12-05T01:08:53.407Z",
+    "kind": "bid-accepted",
+    "label": "BID ACCEPTED: alpha.spear.eth ON KNOCK-IN REVERSE CONVERTIBLE",
+    "page": "/live, section 2",
+    "product": "kirc",
+    "agent": "alpha",
+    "tx": "0x4d98af956ea6e0ff4f309baf94d416778e39daafc833894c9eb19b8b1b5b498b"
+  },
+  {
+    "n": 13,
+    "local": "2026-12-05 02:09:14.528",
+    "utc": "2026-12-05T01:09:14.528Z",
+    "kind": "bid-refused",
+    "label": "BID REFUSED: rogue.spear.eth ON KNOCK-IN REVERSE CONVERTIBLE (hook: RiskClassTooHigh(3, 1))",
+    "page": "/live, section 2",
+    "product": "kirc",
+    "agent": "rogue",
+    "tx": "0x61b130668093f177069f364127ae1c47fcc239f04a58511583de1c429a7974fd"
+  },
+  {
+    "n": 14,
+    "local": "2026-12-05 02:09:39.477",
+    "utc": "2026-12-05T01:09:39.477Z",
+    "kind": "exfiltrate-blocked",
+    "label": "TRANSFER BLOCKED BY BLOXCHAIN: rogue.spear.eth",
+    "page": "terminal",
+    "agent": "rogue",
+    "tx": "0x768d428b3883a28e2316ec1544ccea91c8c3dcbb61e950807819e7bc140646ac"
+  },
+  {
+    "n": 15,
+    "local": "2026-12-05 02:29:04.457",
+    "utc": "2026-12-05T01:29:04.457Z",
+    "kind": "auction-closed",
+    "label": "CLOSED: CAPITAL-PROTECTED NOTE, CLEARING 100.86 USDC/NOTE",
+    "page": "/live, section 2",
+    "product": "cpn"
+  },
+  {
+    "n": 16,
+    "local": "2026-12-05 02:30:26.992",
+    "utc": "2026-12-05T01:30:26.992Z",
+    "kind": "auction-closed",
+    "label": "CLOSED: SHARK-FIN NOTE, CLEARING 98.56 USDC/NOTE",
+    "page": "/live, section 2",
+    "product": "fin"
+  },
+  {
+    "n": 17,
+    "local": "2026-12-05 02:31:49.054",
+    "utc": "2026-12-05T01:31:49.054Z",
+    "kind": "auction-closed",
+    "label": "CLOSED: KNOCK-IN REVERSE CONVERTIBLE, CLEARING 102.86 USDC/NOTE",
+    "page": "/live, section 2",
+    "product": "kirc"
+  },
+  {
+    "n": 18,
+    "local": "2026-12-05 02:33:13.771",
+    "utc": "2026-12-05T01:33:13.771Z",
+    "kind": "pool",
+    "label": "UNISWAP V4 POOL: CAPITAL-PROTECTED NOTE",
+    "page": "Etherscan (link in the terminal)",
+    "product": "cpn"
+  },
+  {
+    "n": 19,
+    "local": "2026-12-05 02:34:49.418",
+    "utc": "2026-12-05T01:34:49.418Z",
+    "kind": "pool",
+    "label": "UNISWAP V4 POOL: SHARK-FIN NOTE",
+    "page": "Etherscan (link in the terminal)",
+    "product": "fin"
+  },
+  {
+    "n": 20,
+    "local": "2026-12-05 02:36:24.825",
+    "utc": "2026-12-05T01:36:24.825Z",
+    "kind": "pool",
+    "label": "UNISWAP V4 POOL: KNOCK-IN REVERSE CONVERTIBLE",
+    "page": "Etherscan (link in the terminal)",
+    "product": "kirc"
+  },
+  {
+    "n": 21,
+    "local": "2026-12-05 02:36:40.001",
+    "utc": "2026-12-05T01:36:40.001Z",
+    "kind": "fixing",
+    "label": "FIXING 1: 132.00% OF INITIAL",
+    "page": "/ (payoff plots)",
+    "tx": "0xa7e5ebe2de9549f87dd3005b98c9937e3a1a937142a1ab3dc78c0ac968141f7b"
+  },
+  {
+    "n": 22,
+    "local": "2026-12-05 02:36:40.033",
+    "utc": "2026-12-05T01:36:40.033Z",
+    "kind": "knock-out",
+    "label": "KNOCK-OUT: SHARK-FIN NOTE (barrier 130%)",
+    "page": "/ (payoff plots)",
+    "product": "fin",
+    "tx": "0xa7e5ebe2de9549f87dd3005b98c9937e3a1a937142a1ab3dc78c0ac968141f7b"
+  },
+  {
+    "n": 23,
+    "local": "2026-12-05 02:37:01.782",
+    "utc": "2026-12-05T01:37:01.782Z",
+    "kind": "fixing",
+    "label": "FIXING 2: 55.00% OF INITIAL",
+    "page": "/ (payoff plots)",
+    "tx": "0xd5a19d53560ca506f7a8de664f525437c960ac2a155f0b2d4a9b6e97e101ef83"
+  },
+  {
+    "n": 24,
+    "local": "2026-12-05 02:37:01.809",
+    "utc": "2026-12-05T01:37:01.809Z",
+    "kind": "knock-in",
+    "label": "KNOCK-IN: KNOCK-IN REVERSE CONVERTIBLE (barrier 60%)",
+    "page": "/ (payoff plots)",
+    "product": "kirc",
+    "tx": "0xd5a19d53560ca506f7a8de664f525437c960ac2a155f0b2d4a9b6e97e101ef83"
+  },
+  {
+    "n": 25,
+    "local": "2026-12-05 02:47:02.852",
+    "utc": "2026-12-05T01:47:02.852Z",
+    "kind": "fixing",
+    "label": "FIXING 3: 80.00% OF INITIAL",
+    "page": "/ (payoff plots)",
+    "tx": "0x51032db215ef26cebbaf9a5be389f96096680b6e9e3c815d1d58c794a4e74e95"
+  },
+  {
+    "n": 26,
+    "local": "2026-12-05 02:47:15.232",
+    "utc": "2026-12-05T01:47:15.232Z",
+    "kind": "settle",
+    "label": "SETTLED: CAPITAL-PROTECTED NOTE, PAID 100.00 USDC/NOTE",
+    "page": "/ (payoff plots)",
+    "product": "cpn",
+    "tx": "0xbe598c0ca413fc445ca6b6fbcaf019fad24aaa68f496d80da69abbc7404dd537"
+  },
+  {
+    "n": 27,
+    "local": "2026-12-05 02:47:27.764",
+    "utc": "2026-12-05T01:47:27.764Z",
+    "kind": "redeem",
+    "label": "REDEEMED: alpha.spear.eth ON CAPITAL-PROTECTED NOTE",
+    "page": "terminal",
+    "product": "cpn",
+    "agent": "alpha",
+    "tx": "0xb88da56467d2be4751ee22598d814b7337dcc194e5613f2c0aed2108e277f406"
+  },
+  {
+    "n": 28,
+    "local": "2026-12-05 02:47:40.223",
+    "utc": "2026-12-05T01:47:40.223Z",
+    "kind": "redeem",
+    "label": "REDEEMED: beta.spear.eth ON CAPITAL-PROTECTED NOTE",
+    "page": "terminal",
+    "product": "cpn",
+    "agent": "beta",
+    "tx": "0xe4d33e5ea161d7efeefd16d17ce49d6d2d1b49308ad8bd6f2f63504c94a22fad"
+  },
+  {
+    "n": 29,
+    "local": "2026-12-05 02:48:05.241",
+    "utc": "2026-12-05T01:48:05.241Z",
+    "kind": "settle",
+    "label": "SETTLED: SHARK-FIN NOTE, PAID 105.00 USDC/NOTE",
+    "page": "/ (payoff plots)",
+    "product": "fin",
+    "tx": "0x3cb21e54cc7003cfd8081bd058aaffd5bdde8d228ab198d5a0f901c70b1a139c"
+  },
+  {
+    "n": 30,
+    "local": "2026-12-05 02:48:13.652",
+    "utc": "2026-12-05T01:48:13.652Z",
+    "kind": "redeem",
+    "label": "REDEEMED: alpha.spear.eth ON SHARK-FIN NOTE",
+    "page": "terminal",
+    "product": "fin",
+    "agent": "alpha",
+    "tx": "0x4b3778fc98cc1cac3bfaeae50b3eaec443c62cd39ae05fce4916b5c5350dbfcd"
+  },
+  {
+    "n": 31,
+    "local": "2026-12-05 02:48:38.360",
+    "utc": "2026-12-05T01:48:38.360Z",
+    "kind": "redeem",
+    "label": "REDEEMED: beta.spear.eth ON SHARK-FIN NOTE",
+    "page": "terminal",
+    "product": "fin",
+    "agent": "beta",
+    "tx": "0xecbfbf09bf0b9098abc4138b3eb1bbd96417d9d08938f9f2f44ff9065617af32"
+  },
+  {
+    "n": 32,
+    "local": "2026-12-05 02:49:15.566",
+    "utc": "2026-12-05T01:49:15.566Z",
+    "kind": "settle",
+    "label": "SETTLED: KNOCK-IN REVERSE CONVERTIBLE, PAID 88.00 USDC/NOTE",
+    "page": "/ (payoff plots)",
+    "product": "kirc",
+    "tx": "0xb7bf9bb5740095b6212457b93a71ef298834c86b0c7c839e51da054a780736ec"
+  },
+  {
+    "n": 33,
+    "local": "2026-12-05 02:49:28.104",
+    "utc": "2026-12-05T01:49:28.104Z",
+    "kind": "redeem",
+    "label": "REDEEMED: alpha.spear.eth ON KNOCK-IN REVERSE CONVERTIBLE",
+    "page": "terminal",
+    "product": "kirc",
+    "agent": "alpha",
+    "tx": "0x71b0ac1a4f8ad8ae7c83e599863edd01003015b94c82fe5b448351e522276248"
+  },
+  {
+    "n": 34,
+    "local": "2026-12-05 02:49:40.413",
+    "utc": "2026-12-05T01:49:40.413Z",
+    "kind": "done",
+    "label": "CYCLE COMPLETE",
+    "page": "/ (payoff plots)"
+  }
+]

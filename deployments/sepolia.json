@@ -2,68 +2,68 @@
   "chainId": 11155111,
   "initialLevel": 500000000000,
   "issuer": "0xFF4Af203c81A4d0A024E7BFe87C3961Ffdb79a3e",
-  "oracle": "0x13fc6507A12762984a19B168973E012a71eeA753",
+  "oracle": "0x540C4eE5233eB57bc4796eFb7f48d115a1428D95",
   "products": {
     "cpn": {
-      "auction": "0x16F44B46af3f1a55A52373828B257B7BEA6B2bBe",
-      "auctionEndBlock": 12268790,
-      "auctionNotes": 112,
-      "auctionStartBlock": 12268540,
+      "auction": "0xb7BC2245c8EFA86c5E7aEF0AEbbE73f46781456D",
+      "auctionEndBlock": 12272996,
+      "auctionNotes": 133,
+      "auctionStartBlock": 12272896,
       "floorUsdc": 90,
-      "hook": "0xDB05c4dFEc79AC0702b662cff4D34C32eBd09544",
-      "note": "0xE3ee7FD7D94A9fA257ec858633de108b12AAa676",
+      "hook": "0xA035415e8A8EE26A74F4f6c810a68D6dF7096B92",
+      "note": "0x29eB35B1FF238676f20373734Bf389F8032E4816",
       "observationDates": [
-        1796380644
+        1796435208
       ],
-      "payoff": "0x9291E411596422d242BA729194568A4C1f108653",
+      "payoff": "0x84043eaC80Fa5151c0ed32A469c26e8639642481",
       "poolNotes": 40,
       "riskClass": 1,
       "termsFile": "contracts/terms/capital-protected-note.md",
       "termsHash": "0x3ddf57f3e24416f88d5bea9ea0d4b428851f30e871366eaad2f94f27518630c2",
-      "expectedDemandUsdc": 28000
+      "expectedDemandUsdc": 20000
     },
     "fin": {
-      "auction": "0xAA90Db3501c9B1c75c8184a00b36079E7D399593",
-      "auctionEndBlock": 12268790,
-      "auctionNotes": 112,
-      "auctionStartBlock": 12268540,
+      "auction": "0xaCB697CC6A9a164786cD0671b7caF379765F8893",
+      "auctionEndBlock": 12272996,
+      "auctionNotes": 133,
+      "auctionStartBlock": 12272896,
       "floorUsdc": 90,
-      "hook": "0x729cCbdB2C348aBE3f3838A0655ECefd2e49a998",
-      "note": "0x058ae806D331D48214Aa04CC526E75D5DCB037FE",
+      "hook": "0x7191Aa9b1Fb3EbffBdb5A20193A6F026176Cc70c",
+      "note": "0x06d061f22dD3B5f02BE15aaD75ad3dEd0A2960f1",
       "observationDates": [
-        1796378244,
-        1796379444,
-        1796380644
+        1796434008,
+        1796434608,
+        1796435208
       ],
-      "payoff": "0x55B60e4fd9a3Da0674949B790d4e1d1f3495C035",
+      "payoff": "0x98a6f9bA4cD9912153D5A8a907f72c0E5A32F6Cc",
       "poolNotes": 40,
       "riskClass": 2,
       "termsFile": "contracts/terms/shark-fin-note.md",
       "termsHash": "0x8381f19e20e5646857add0c9c4536046b5ef300409d5dca1a8982dfd7b264437",
-      "expectedDemandUsdc": 28000
+      "expectedDemandUsdc": 20000
     },
     "kirc": {
-      "auction": "0xD08447409879716fA1127c99d88b85380D25FA4E",
-      "auctionEndBlock": 12268790,
-      "auctionNotes": 80,
-      "auctionStartBlock": 12268540,
+      "auction": "0x91a0f5ac615A5Ab593debD0A0eC261006c56A1FD",
+      "auctionEndBlock": 12272996,
+      "auctionNotes": 66,
+      "auctionStartBlock": 12272896,
       "floorUsdc": 90,
-      "hook": "0x4d55A7a1C45F7Ec6687a7378231a129642cC5fa3",
-      "note": "0x535Fe00E1bc0D8Fb2Bf6A9458b713965E5c3608a",
+      "hook": "0xE7cE873D5545c92bDC23798DB6E44807F3a4eDbA",
+      "note": "0xa85D7336f738c1dA7077476E694E0b5DdF8a1054",
       "observationDates": [
-        1796378244,
-        1796379444,
-        1796380644
+        1796434008,
+        1796434608,
+        1796435208
       ],
-      "payoff": "0x10f231033Dfc915bd606181C38e9889F327fBFa4",
+      "payoff": "0x3e01b28633deEfe313945cF05aA328f1Cf757a0c",
       "poolNotes": 40,
       "riskClass": 3,
       "termsFile": "contracts/terms/knock-in-reverse-convertible.md",
       "termsHash": "0x0171ed259caa5af12cae307d9325362447e71e13595b61919bab42fd9264cff5",
-      "expectedDemandUsdc": 20000
+      "expectedDemandUsdc": 10000
     }
   },
-  "strikeDate": 1796373624,
+  "strikeDate": 1796431068,
   "agents": {
     "alpha": {
       "account": "0x78BeBAAE52D226De07b3c911f5CB1fb4cFD59a53",
@@ -74,7 +74,7 @@
       "mandate": {
         "maxNotional": "50000000000",
         "maxRiskClass": 3,
-        "expiry": "1798990908"
+        "expiry": "1799023452"
       },
       "resolver": "0x7DBce6ae3F4b958d0098293E046FA1691f78c54a"
     },
@@ -87,7 +87,7 @@
       "mandate": {
         "maxNotional": "20000000000",
         "maxRiskClass": 2,
-        "expiry": "1798990908"
+        "expiry": "1799023452"
       },
       "resolver": "0xf0110542e4872D31910E05b409a0201AB749f5e3"
     },
@@ -100,7 +100,7 @@
       "mandate": {
         "maxNotional": "1000000000",
         "maxRiskClass": 1,
-        "expiry": "1798990908"
+        "expiry": "1799023452"
       },
       "resolver": "0xa66d15D50f1022DBDb8f4e16A4A552345702Ff9d"
     }
@@ -310,55 +310,124 @@
           "termsHash": "0x0171ed259caa5af12cae307d9325362447e71e13595b61919bab42fd9264cff5"
         }
       }
+    },
+    {
+      "oracle": "0x13fc6507A12762984a19B168973E012a71eeA753",
+      "strikeDate": 1796373624,
+      "products": {
+        "cpn": {
+          "auction": "0x16F44B46af3f1a55A52373828B257B7BEA6B2bBe",
+          "auctionEndBlock": 12268790,
+          "auctionNotes": 112,
+          "auctionStartBlock": 12268540,
+          "floorUsdc": 90,
+          "hook": "0xDB05c4dFEc79AC0702b662cff4D34C32eBd09544",
+          "note": "0xE3ee7FD7D94A9fA257ec858633de108b12AAa676",
+          "observationDates": [
+            1796380644
+          ],
+          "payoff": "0x9291E411596422d242BA729194568A4C1f108653",
+          "poolNotes": 40,
+          "riskClass": 1,
+          "termsFile": "contracts/terms/capital-protected-note.md",
+          "termsHash": "0x3ddf57f3e24416f88d5bea9ea0d4b428851f30e871366eaad2f94f27518630c2",
+          "expectedDemandUsdc": 28000
+        },
+        "fin": {
+          "auction": "0xAA90Db3501c9B1c75c8184a00b36079E7D399593",
+          "auctionEndBlock": 12268790,
+          "auctionNotes": 112,
+          "auctionStartBlock": 12268540,
+          "floorUsdc": 90,
+          "hook": "0x729cCbdB2C348aBE3f3838A0655ECefd2e49a998",
+          "note": "0x058ae806D331D48214Aa04CC526E75D5DCB037FE",
+          "observationDates": [
+            1796378244,
+            1796379444,
+            1796380644
+          ],
+          "payoff": "0x55B60e4fd9a3Da0674949B790d4e1d1f3495C035",
+          "poolNotes": 40,
+          "riskClass": 2,
+          "termsFile": "contracts/terms/shark-fin-note.md",
+          "termsHash": "0x8381f19e20e5646857add0c9c4536046b5ef300409d5dca1a8982dfd7b264437",
+          "expectedDemandUsdc": 28000
+        },
+        "kirc": {
+          "auction": "0xD08447409879716fA1127c99d88b85380D25FA4E",
+          "auctionEndBlock": 12268790,
+          "auctionNotes": 80,
+          "auctionStartBlock": 12268540,
+          "floorUsdc": 90,
+          "hook": "0x4d55A7a1C45F7Ec6687a7378231a129642cC5fa3",
+          "note": "0x535Fe00E1bc0D8Fb2Bf6A9458b713965E5c3608a",
+          "observationDates": [
+            1796378244,
+            1796379444,
+            1796380644
+          ],
+          "payoff": "0x10f231033Dfc915bd606181C38e9889F327fBFa4",
+          "poolNotes": 40,
+          "riskClass": 3,
+          "termsFile": "contracts/terms/knock-in-reverse-convertible.md",
+          "termsHash": "0x0171ed259caa5af12cae307d9325362447e71e13595b61919bab42fd9264cff5",
+          "expectedDemandUsdc": 20000
+        }
+      }
     }
   ],
   "oracleOwner": "0x86F7E90aFE4BF46179244103443ea47f345521e7",
-  "timeScale": 4492,
+  "timeScale": 7617,
   "schedule": {
-    "auctionStartDelayBlocks": 60,
-    "auctionBlocks": 250,
-    "firstObservationDelay": 4620,
-    "observationSpacing": 1200,
-    "timeScale": 4492
+    "auctionStartDelayBlocks": 120,
+    "auctionBlocks": 100,
+    "firstObservationDelay": 2940,
+    "observationSpacing": 600,
+    "timeScale": 7617
   },
   "demo": {
-    "startedAt": "2026-12-04T08:47:00.708Z",
-    "timeScale": 4492,
-    "vol": 0.2,
-    "seed": 2026,
+    "startedAt": "2026-12-05T00:43:37.701Z",
+    "timeScale": 7617,
+    "pathKind": "scripted",
+    "pathBps": [
+      13200,
+      5500,
+      8000
+    ],
     "path": {
-      "1796378244": "458668165195",
-      "1796379444": "503554303170",
-      "1796380644": "474826672125"
+      "1796434008": "660000000000",
+      "1796434608": "275000000000",
+      "1796435208": "400000000000"
     },
     "steps": {
       "bids": true,
-      "closed-cpn": "7922816251426433700",
-      "closed-fin": "7922816251426433700",
-      "closed-kirc": "8081272576454962374",
+      "closed-cpn": "7990952471188697298",
+      "closed-fin": "7808727697405889408",
+      "closed-kirc": "8149408796217225898",
       "pool-cpn": {
-        "poolId": "0x243ffc6e6e1bb8944a4ddec93abb7fb78431a37e3ec09c05968b142fd6a3df90",
-        "positionId": "42920",
-        "liquidity": "399999999915145",
-        "usdc": "3999999999"
+        "poolId": "0x1079f3f48c907fb7925232d6ffc41ae4b71fc94f54b6e0563af925eaed3c43bf",
+        "positionId": "42949",
+        "liquidity": "401716317722815",
+        "usdc": "4034399999"
       },
       "pool-fin": {
-        "poolId": "0x67cbc8a3860291a495b35f86b75973074e73fdfa143807f636d45143f00fc517",
-        "positionId": "42921",
-        "liquidity": "399999999900002",
-        "usdc": "3999999999"
+        "poolId": "0xd8561aefe8d0a4f493f7ff196f897e88178445100148919499c791d32170b742",
+        "positionId": "42950",
+        "liquidity": "397109556570981",
+        "usdc": "3942399999"
       },
       "pool-kirc": {
-        "poolId": "0x86d0e851813b26890b342bad39fd4e0840571043d44cbd56c6d56af4791eaffd",
-        "positionId": "42922",
-        "liquidity": "403980197480180",
-        "usdc": "4079999999"
+        "poolId": "0xc4478b7d1d6baafacea8268d39ce79f17ca44d3613249f167376c6596e8f5913",
+        "positionId": "42951",
+        "liquidity": "405679676496477",
+        "usdc": "4114399999"
       },
+      "published-pools": true,
       "excess-cpn": true,
       "excess-fin": true,
       "excess-kirc": true
     },
-    "runId": "sepolia-demo-2026-12-04T08-40-24-095Z"
+    "runId": "sepolia-demo-2026-12-05T00-37-45-624Z"
   },
   "sandbox": {
     "name": "Sandbox Capital-Protected Note",
