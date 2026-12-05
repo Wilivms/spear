@@ -2,8 +2,9 @@
 pragma solidity ^0.8.26;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {IFixingOracle} from "./interfaces/IFixingOracle.sol";
 
-contract SpearOracle is Ownable {
+contract SpearOracle is Ownable, IFixingOracle {
     uint8 public constant decimals = 8;
     string public underlying;
 

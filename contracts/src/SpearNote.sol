@@ -5,7 +5,7 @@ import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {IPayoff} from "./interfaces/IPayoff.sol";
-import {SpearOracle} from "./SpearOracle.sol";
+import {IFixingOracle} from "./interfaces/IFixingOracle.sol";
 
 contract SpearNote is ERC20 {
     using SafeERC20 for IERC20;
@@ -14,7 +14,7 @@ contract SpearNote is ERC20 {
         address issuer;
         IERC20 usdc;
         IPayoff payoff;
-        SpearOracle oracle;
+        IFixingOracle oracle;
         bytes32 termsHash;
         string termsURI;
         uint8 riskClass;
@@ -29,7 +29,7 @@ contract SpearNote is ERC20 {
     address public immutable issuer;
     IERC20 public immutable usdc;
     IPayoff public immutable payoff;
-    SpearOracle public immutable oracle;
+    IFixingOracle public immutable oracle;
     bytes32 public immutable termsHash;
     uint8 public immutable riskClass;
     string public termsURI;

@@ -7,6 +7,8 @@ import {IPayoff} from "../src/interfaces/IPayoff.sol";
 import {IEnsRegistryV2} from "../src/interfaces/IEnsV2.sol";
 import {IBasicFactory} from "../src/interfaces/IBasicFactory.sol";
 import {SpearOracle} from "../src/SpearOracle.sol";
+import {ChainlinkFixingOracle, AggregatorV3Interface} from "../src/ChainlinkFixingOracle.sol";
+import {IFixingOracle} from "../src/interfaces/IFixingOracle.sol";
 import {SpearNote} from "../src/SpearNote.sol";
 import {SpearValidationHook} from "../src/SpearValidationHook.sol";
 import {CapitalProtectedNote} from "../src/payoffs/CapitalProtectedNote.sol";
@@ -26,6 +28,9 @@ contract Deploy is Script {
 
     uint256 constant NOTIONAL = 100e6;
     uint256 constant INITIAL_LEVEL = 5_000e8;
+    AggregatorV3Interface constant ETH_USD = AggregatorV3Interface(0x694AA1769357215DE4FAC081bf1f309aDC325306);
+    uint64 constant MAX_STALENESS = 2 hours;
+    uint256 constant MAX_SCAN = 500;
     uint256 constant TICK = (uint256(1e4) << 96) / 1e18;
     uint256 constant TICKS_PER_USDC = 100;
     uint256 constant FLOOR_USDC = 90;
@@ -44,7 +49,9 @@ contract Deploy is Script {
     }
 
     address issuer;
-    SpearOracle oracle;
+    IFixingOracle oracle;
+    address oracleOwner;
+    uint256 initialLevel;
     uint64 strikeDate;
     string json;
     bool createAuctions;
@@ -68,21 +75,36 @@ contract Deploy is Script {
         anchoredAtIssue = vm.envOr("ANCHOR_AT_ISSUE", false);
         issueDate = anchoredAtIssue ? strikeDate + uint64(vm.envOr("ISSUE_DELAY", uint256(0))) : 0;
 
-        vm.startBroadcast(key);
-        oracle = new SpearOracle(vm.addr(fixingKey), "SPX-like index (simulated)");
-        vm.stopBroadcast();
-
-        vm.broadcast(fixingKey);
-        oracle.recordFixing(strikeDate, INITIAL_LEVEL);
-
-        vm.startBroadcast(key);
+        uint64[] memory three = new uint64[](3);
+        uint256[] memory market = vm.envOr("MARKET_DATES", ",", new uint256[](0));
+        if (market.length > 0) {
+            require(market.length == 3, "MARKET_DATES needs 3 dates");
+            for (uint256 i; i < 3; ++i) {
+                three[i] = uint64(market[i]);
+            }
+            vm.startBroadcast(key);
+            ChainlinkFixingOracle chainlink =
+                new ChainlinkFixingOracle(ETH_USD, "ETH / USD (Chainlink, Sepolia)", three, MAX_STALENESS, MAX_SCAN);
+            oracle = chainlink;
+            initialLevel = chainlink.initialLevel();
+            strikeDate = chainlink.strikeDate();
+        } else {
+            for (uint256 i; i < 3; ++i) {
+                three[i] = strikeDate + firstObservation + uint64(i) * spacing;
+            }
+            vm.startBroadcast(key);
+            SpearOracle simulated = new SpearOracle(vm.addr(fixingKey), "SPX-like index (simulated)");
+            vm.stopBroadcast();
+            vm.broadcast(fixingKey);
+            simulated.recordFixing(strikeDate, INITIAL_LEVEL);
+            vm.startBroadcast(key);
+            oracle = simulated;
+            oracleOwner = simulated.owner();
+            initialLevel = INITIAL_LEVEL;
+        }
 
         uint64[] memory single = new uint64[](1);
-        single[0] = strikeDate + firstObservation + 2 * spacing;
-        uint64[] memory three = new uint64[](3);
-        for (uint256 i; i < 3; ++i) {
-            three[i] = strikeDate + firstObservation + uint64(i) * spacing;
-        }
+        single[0] = three[2];
 
         _deploy(
             Product(
@@ -91,7 +113,7 @@ contract Deploy is Script {
                 "sCPN",
                 "capital-protected-note.md",
                 1,
-                new CapitalProtectedNote(NOTIONAL, INITIAL_LEVEL, 10_000, 7_000),
+                new CapitalProtectedNote(NOTIONAL, initialLevel, 10_000, 7_000),
                 single
             )
         );
@@ -102,7 +124,7 @@ contract Deploy is Script {
                 "sKIRC",
                 "knock-in-reverse-convertible.md",
                 3,
-                new KnockInReverseConvertible(NOTIONAL, INITIAL_LEVEL, 800, 10_000, 6_000),
+                new KnockInReverseConvertible(NOTIONAL, initialLevel, 800, 10_000, 6_000),
                 three
             )
         );
@@ -113,7 +135,7 @@ contract Deploy is Script {
                 "sFIN",
                 "shark-fin-note.md",
                 2,
-                new SharkFinNote(NOTIONAL, INITIAL_LEVEL, 10_000, 10_000, 13_000, 500),
+                new SharkFinNote(NOTIONAL, initialLevel, 10_000, 10_000, 13_000, 500),
                 three
             )
         );
@@ -122,9 +144,11 @@ contract Deploy is Script {
         vm.serializeUint("root", "chainId", block.chainid);
         vm.serializeAddress("root", "issuer", issuer);
         vm.serializeAddress("root", "oracle", address(oracle));
-        vm.serializeAddress("root", "oracleOwner", oracle.owner());
+        vm.serializeAddress("root", "oracleOwner", oracleOwner);
+        vm.serializeString("root", "oracleKind", market.length > 0 ? "chainlink" : "simulated");
+        if (market.length > 0) vm.serializeAddress("root", "priceFeed", address(ETH_USD));
         vm.serializeUint("root", "strikeDate", strikeDate);
-        vm.serializeUint("root", "initialLevel", INITIAL_LEVEL);
+        vm.serializeUint("root", "initialLevel", initialLevel);
         vm.serializeUint("root", "timeScale", vm.envOr("TIME_SCALE", uint256(1)));
         string memory out = vm.serializeString("root", "products", json);
         vm.writeJson(out, vm.envOr("DEPLOYMENTS_FILE", string("../deployments/sepolia.json")));
