@@ -17,6 +17,8 @@ import {
   type Hex,
 } from "viem";
 import { sepolia } from "viem/chains";
+import { SECONDARY_BUYERS } from "./lib/blox.js";
+import { readMandate } from "../agents/src/chain.js";
 import { ROOT, SEPOLIA, account, address, type Role, fees, loadDeployments, publicClient, saveDeployments, txUrl, walletClient } from "./lib/env.js";
 import {
   ACCOUNTS_DOMAIN,
@@ -265,7 +267,8 @@ function agentContext(label: string, account: Address, profile: (typeof PROFILES
     "",
     `- Principal: ${ownerAddress} (owns this name and the agent's account)`,
     `- Governed account (Bloxchain BasicAccount): ${account}`,
-    `- Allowed calls: USDC.approve(Permit2), Permit2.approve(USDC, auction), auction.submitBid on whitelisted S.P.E.A.R. auctions, note.redeem, and setText on this name's resolver, where ENS only lets the account write \`${STATUS_KEY}\``,
+    `- Calls the agent key may sign through the governed account: auction.submitBid on whitelisted S.P.E.A.R. auctions, note.redeem, and setText on this name's resolver, where ENS only lets the account write \`${STATUS_KEY}\`${SECONDARY_BUYERS.includes(profile.name) ? "; also SpearPoolBuyer.buy on the v4 pools of the market series" : ""}`,
+    `- Token approvals (USDC.approve, Permit2.approve) are signed by the principal (owner role), never by the agent key`,
     `- Owned accounts (ENSIP-28, \`${accountsKey(sepolia.id)}\`): the agent signing key, with an EIP-712 consent proof, and the governed account, listed without proof because Bloxchain accounts do not implement ERC-1271`,
     `- Mandate (data record \`${MANDATE_KEY}\`, abi.encode(maxNotional, maxRiskClass, expiry)): ${profile.maxNotional / 10n ** 6n} USDC per product, risk class <= ${profile.maxRiskClass}, expires ${new Date(Number(expiry) * 1000).toISOString()}`,
     `- ERC-8004 agent #${agentId} on Sepolia (${ERC8004_REGISTRY}), verified by ENSIP-25 record`,
@@ -329,6 +332,19 @@ async function ensureStatusDelegation() {
   }
 }
 
+export async function rewriteAgentContext() {
+  const deployments = loadDeployments();
+  for (const profile of PROFILES) {
+    const agent = deployments.agents[profile.name];
+    const mandate = await readMandate(profile.label);
+    if (!mandate) throw new Error(`${profile.name}: no mandate in ENS`);
+    const text = agentContext(profile.label, getAddress(agent.account), profile, mandate.expiry, BigInt(agent.erc8004Id));
+    const name = dnsEncode(agentName(profile.label));
+    const { hash } = await send({ account: owner.account, chain: sepolia, address: getAddress(agent.resolver), abi: resolverAbi, functionName: "setText", args: [name, "agent-context", text] });
+    console.log(`agent-context ${agentName(profile.label)} ${txUrl(hash)}`);
+  }
+}
+
 export async function setupEns() {
   const fleetRegistry = await ensureFleetRegistry();
   await ensureParentName(fleetRegistry);
@@ -342,7 +358,7 @@ export async function setupEns() {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  setupEns().catch((error) => {
+  (process.argv.includes("--context-only") ? rewriteAgentContext() : setupEns()).catch((error) => {
     console.error(error instanceof Error ? error.message : error);
     process.exit(1);
   });

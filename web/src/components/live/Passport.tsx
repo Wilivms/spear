@@ -27,6 +27,7 @@ type PassportData = {
   bloxOwner: Address;
   mandate?: ReturnType<typeof decodeMandate>;
   status: string;
+  signs: string[];
   payment: ReturnType<typeof decodeErc7930List>;
   accounts: Address[];
   cardUrl: string;
@@ -40,7 +41,7 @@ async function loadPassport(name: string, feed: Feed): Promise<PassportData> {
   const where = await locate(name);
   if (!where) throw new Error(`${name} has no resolver in ENSv2 on Sepolia`);
   const { resolver, owner } = where;
-  const [account, mandateRaw, status, paymentRaw, accountsRaw, cardUrl, mcpUrl] = await Promise.all([
+  const [account, mandateRaw, status, paymentRaw, accountsRaw, cardUrl, mcpUrl, context] = await Promise.all([
     readAddr(resolver, name),
     readData(resolver, name, "spear.mandate"),
     readText(resolver, name, "agent-status"),
@@ -48,6 +49,7 @@ async function loadPassport(name: string, feed: Feed): Promise<PassportData> {
     readData(resolver, name, "accounts[11155111]"),
     readText(resolver, name, "agent-endpoint[a2a]"),
     readText(resolver, name, "agent-endpoint[mcp]"),
+    readText(resolver, name, "agent-context"),
   ]);
   const blox = await bloxInfo(account);
   const card = cardUrl ? await fetch(cardUrl).then((r) => (r.ok ? r.json() : undefined)).catch(() => undefined) : undefined;
@@ -72,6 +74,7 @@ async function loadPassport(name: string, feed: Feed): Promise<PassportData> {
     bloxOwner: blox.owner,
     mandate: decodeMandate(mandateRaw),
     status,
+    signs: context.split("\n").filter((l) => /^- (Calls the agent key|Token approvals)/.test(l)).map((l) => l.slice(2)),
     payment: paymentRaw.length > 2 ? decodeErc7930List(paymentRaw) : [],
     accounts: accountsRaw.length > 2 ? decodeAccounts(accountsRaw) : [],
     cardUrl,
@@ -164,6 +167,10 @@ export function Passport({ feed }: { feed: Feed }) {
           <div>
             <dt>Last status (agent-status)</dt>
             <dd className="live-status">{data.status || "none yet"}</dd>
+          </div>
+          <div>
+            <dt>What the agent key may sign (agent-context)</dt>
+            <dd>{data.signs.length ? data.signs.map((l) => <span key={l} style={{ display: "block" }}>{l}</span>) : "none"}</dd>
           </div>
           <div>
             <dt>Payment preference (ENSIP-31)</dt>
