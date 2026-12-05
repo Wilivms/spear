@@ -140,9 +140,9 @@ Code: [`web/src/app/api/agents/`](web/src/app/api/agents/), [`web/src/lib/agent/
 
 - Validation hook entry point called by the CCA: [`SpearValidationHook.sol#L63`](https://github.com/Wilivms/spear/blob/main/contracts/src/SpearValidationHook.sol#L63)
 - Every check of a bid (Bloxchain clone, ENS owner, mandate, cap): [`SpearValidationHook.sol#L71`](https://github.com/Wilivms/spear/blob/main/contracts/src/SpearValidationHook.sol#L71)
-- CCA created through the v2.1.0 factory: [`Deploy.s.sol#L192`](https://github.com/Wilivms/spear/blob/main/contracts/script/Deploy.s.sol#L192)
-- Auction parameters: floor, tick, hook, schedule: [`Deploy.s.sol#L176`](https://github.com/Wilivms/spear/blob/main/contracts/script/Deploy.s.sol#L176)
-- Exit of bids filled at the clearing price (checkpoint hints): [`demo-run.ts#L105`](https://github.com/Wilivms/spear/blob/main/scripts/demo-run.ts#L105)
+- CCA created through the v2.1.0 factory: [`Deploy.s.sol#L224`](https://github.com/Wilivms/spear/blob/main/contracts/script/Deploy.s.sol#L224)
+- Auction parameters: floor, tick, hook, schedule: [`Deploy.s.sol#L208`](https://github.com/Wilivms/spear/blob/main/contracts/script/Deploy.s.sol#L208)
+- Exit of bids filled at the clearing price (checkpoint hints): [`demo-run.ts#L172`](https://github.com/Wilivms/spear/blob/main/scripts/demo-run.ts#L172)
 - v4 pool initialized at the clearing price: [`V4PoolSeeder.sol#L53`](https://github.com/Wilivms/spear/blob/main/contracts/src/libraries/V4PoolSeeder.sol#L53)
 - Full-range position minted through PositionManager: [`V4PoolSeeder.sol#L72`](https://github.com/Wilivms/spear/blob/main/contracts/src/libraries/V4PoolSeeder.sol#L72)
 - Fork test of the full lifecycle on the real factory: [`AuctionFork.t.sol#L232`](https://github.com/Wilivms/spear/blob/main/contracts/test/fork/AuctionFork.t.sol#L232)
@@ -150,8 +150,8 @@ Code: [`web/src/app/api/agents/`](web/src/app/api/agents/), [`web/src/lib/agent/
 **ENS**
 
 - Hook resolves the name and reads the mandate data record: [`SpearValidationHook.sol#L120`](https://github.com/Wilivms/spear/blob/main/contracts/src/SpearValidationHook.sol#L120)
-- Mandate written as a data record by the principal: [`ens.ts#L340`](https://github.com/Wilivms/spear/blob/main/scripts/ens.ts#L340)
-- Agent text records (ENSIP-26, ENSIP-25): [`ens.ts#L342`](https://github.com/Wilivms/spear/blob/main/scripts/ens.ts#L342)
+- Mandate written as a data record by the principal: [`ens.ts#L299`](https://github.com/Wilivms/spear/blob/main/scripts/ens.ts#L299)
+- Agent text records (ENSIP-26, ENSIP-25): [`ens.ts#L301`](https://github.com/Wilivms/spear/blob/main/scripts/ens.ts#L301)
 
 **Bloxchain**
 
