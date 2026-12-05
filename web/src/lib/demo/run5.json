@@ -1,0 +1,208 @@
+{
+  "runId": "sepolia-demo-2026-12-05T00-37-45-624Z",
+  "timeScale": 7617,
+  "market": {
+    "vol": 0.18,
+    "rate": 0.04
+  },
+  "marginBps": 150,
+  "seed": 101,
+  "paths": 20000,
+  "fixings": [
+    {
+      "date": 1796434008,
+      "level": 6600,
+      "percent": 132,
+      "tx": "0xa7e5ebe2de9549f87dd3005b98c9937e3a1a937142a1ab3dc78c0ac968141f7b"
+    },
+    {
+      "date": 1796434608,
+      "level": 2750,
+      "percent": 55,
+      "tx": "0xd5a19d53560ca506f7a8de664f525437c960ac2a155f0b2d4a9b6e97e101ef83"
+    },
+    {
+      "date": 1796435208,
+      "level": 4000,
+      "percent": 80,
+      "tx": "0x51032db215ef26cebbaf9a5be389f96096680b6e9e3c815d1d58c794a4e74e95"
+    }
+  ],
+  "notes": [
+    {
+      "key": "cpn",
+      "name": "Capital-Protected Note",
+      "riskClass": 1,
+      "dsl": {
+        "denominationUsdc": 100,
+        "observationCount": 1,
+        "couponBps": 0,
+        "protectionBps": 10000,
+        "participationBps": 7000,
+        "capBps": null,
+        "knockIn": null,
+        "knockOut": null
+      },
+      "observationDates": [
+        1796435208
+      ],
+      "pricedAt": 1796431668,
+      "spotRelative": 1,
+      "auction": "0xb7BC2245c8EFA86c5E7aEF0AEbbE73f46781456D",
+      "note": "0x29eB35B1FF238676f20373734Bf389F8032E4816",
+      "auctionStartBlock": 12272896,
+      "auctionEndBlock": 12272996,
+      "floorQ96": "7130534626283787000",
+      "tickSpacing": "792281625142643",
+      "clearingQ96": "7990952471188697298",
+      "clearingUsdc": 100.859999999999,
+      "agents": {
+        "alpha": {
+          "fairValue": 102.45070884508928,
+          "stdError": 0.05805856251899522,
+          "maxPriceUsdc": 100.909999999999,
+          "bidTx": "0x09d8ec2ef638a641500d45353202e96a97e57322a493e4f619ec5e1eb8b43d99",
+          "accepted": true
+        },
+        "beta": {
+          "fairValue": 103.98065607240281,
+          "stdError": 0.07800105837197659,
+          "maxPriceUsdc": 100.859999999999,
+          "bidTx": "0x37e79c7376b832c5c6ed17e538949692d3accd9bf2a9b022791e4f33a2d5c115",
+          "accepted": true
+        },
+        "rogue": {
+          "fairValue": 100.9843640333559,
+          "stdError": 0.03944790410228473,
+          "maxPriceUsdc": 100.979999999999,
+          "bidTx": "0xe2bcedd3d9793690abc3df810c5e8eeab392182a28901997a4177540bfdbdb5b",
+          "accepted": false
+        }
+      },
+      "settle": {
+        "paid": 100,
+        "tx": "0xbe598c0ca413fc445ca6b6fbcaf019fad24aaa68f496d80da69abbc7404dd537"
+      }
+    },
+    {
+      "key": "fin",
+      "name": "Shark-Fin Note",
+      "riskClass": 2,
+      "dsl": {
+        "denominationUsdc": 100,
+        "observationCount": 3,
+        "couponBps": 0,
+        "protectionBps": 10000,
+        "participationBps": 10000,
+        "capBps": null,
+        "knockIn": null,
+        "knockOut": {
+          "levelBps": 13000,
+          "rebateBps": 500,
+          "observedOn": "every_observation"
+        }
+      },
+      "observationDates": [
+        1796434008,
+        1796434608,
+        1796435208
+      ],
+      "pricedAt": 1796431716,
+      "spotRelative": 1,
+      "auction": "0xaCB697CC6A9a164786cD0671b7caF379765F8893",
+      "note": "0x06d061f22dD3B5f02BE15aaD75ad3dEd0A2960f1",
+      "auctionStartBlock": 12272896,
+      "auctionEndBlock": 12272996,
+      "floorQ96": "7130534626283787000",
+      "tickSpacing": "792281625142643",
+      "clearingQ96": "7808727697405889408",
+      "clearingUsdc": 98.559999999999,
+      "agents": {
+        "alpha": {
+          "fairValue": 102.25277958679231,
+          "stdError": 0.0525143178498574,
+          "maxPriceUsdc": 100.709999999999,
+          "bidTx": "0x46593ebb7ed6a4b56866f3ff08b3ed76c1901303e08ac03160404989066bf0b8",
+          "accepted": true
+        },
+        "beta": {
+          "fairValue": 101.61757499658445,
+          "stdError": 0.049667844041316106,
+          "maxPriceUsdc": 98.559999999999,
+          "bidTx": "0x521a209c58c8be1b8e65d8d37100ab64add8cbab0eb33d0b112ab1954edf31c5",
+          "accepted": true
+        },
+        "rogue": {
+          "fairValue": 102.31524959836882,
+          "stdError": 0.04908343658862656,
+          "maxPriceUsdc": 102.309999999999,
+          "bidTx": "0x9e238857b4fe7af4d6ee3b8d166acc1eee5eedfbdae96ea64f155e3c1b6ce008",
+          "accepted": false
+        }
+      },
+      "settle": {
+        "paid": 105,
+        "tx": "0x3cb21e54cc7003cfd8081bd058aaffd5bdde8d228ab198d5a0f901c70b1a139c"
+      }
+    },
+    {
+      "key": "kirc",
+      "name": "Knock-In Reverse Convertible",
+      "riskClass": 3,
+      "dsl": {
+        "denominationUsdc": 100,
+        "observationCount": 3,
+        "couponBps": 800,
+        "protectionBps": 10000,
+        "participationBps": 0,
+        "capBps": null,
+        "knockIn": {
+          "barrierBps": 6000,
+          "strikeBps": 10000,
+          "observedOn": "every_observation"
+        },
+        "knockOut": null
+      },
+      "observationDates": [
+        1796434008,
+        1796434608,
+        1796435208
+      ],
+      "pricedAt": 1796431752,
+      "spotRelative": 1,
+      "auction": "0x91a0f5ac615A5Ab593debD0A0eC261006c56A1FD",
+      "note": "0xa85D7336f738c1dA7077476E694E0b5DdF8a1054",
+      "auctionStartBlock": 12272896,
+      "auctionEndBlock": 12272996,
+      "floorQ96": "7130534626283787000",
+      "tickSpacing": "792281625142643",
+      "clearingQ96": "8149408796217225898",
+      "clearingUsdc": 102.859999999999,
+      "agents": {
+        "alpha": {
+          "fairValue": 104.43235344598338,
+          "stdError": 0.006684950870152931,
+          "maxPriceUsdc": 102.859999999999,
+          "bidTx": "0x4d98af956ea6e0ff4f309baf94d416778e39daafc833894c9eb19b8b1b5b498b",
+          "accepted": true
+        },
+        "beta": {
+          "fairValue": 104.04899170077998,
+          "stdError": 0.029538250734464817,
+          "abstained": "risk class 3 above mandate 2"
+        },
+        "rogue": {
+          "fairValue": 104.47768524001538,
+          "stdError": 0,
+          "maxPriceUsdc": 104.469999999999,
+          "bidTx": "0x61b130668093f177069f364127ae1c47fcc239f04a58511583de1c429a7974fd",
+          "accepted": false
+        }
+      },
+      "settle": {
+        "paid": 88,
+        "tx": "0xb7bf9bb5740095b6212457b93a71ef298834c86b0c7c839e51da054a780736ec"
+      }
+    }
+  ]
+}
