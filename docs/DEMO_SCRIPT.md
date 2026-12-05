@@ -46,8 +46,8 @@ Rules for the recording:
 
 ## 2:40 – 3:20 · Fixings, knock-out and knock-in (site payoff plot)
 
-- Cut between the three fixings, about ten minutes apart.
-- "The demo path is chosen to exercise the barriers, posted by our own oracle on testnet."
+- Cut between the three fixings. In the filmed run 5, fixings 1 and 2 landed 21 seconds apart (their dates had already passed when the oracle started); fixing 3 came ten minutes later.
+- "These fixings follow a stress path published by our fixing agent, to show the knock-out and knock-in in one run. A second series settles on live Chainlink prices during judging, and anyone can trigger its fixings."
 - At 132%, the shark fin knocks out: show the line drawn across the plot. At 55%, the reverse convertible knocks in. The final fixing is 80%, below strike.
 
 ## 3:20 – 3:50 · Settlement and redemption
