@@ -4,7 +4,7 @@ import { publicClient, redact, txUrl } from "./env.js";
 
 export type Cue = { n: number; local: string; utc: string; kind: string; label: string; page: string; product?: string; agent?: string; tx?: string; links?: string[] };
 
-const PAGE = { live: "/live", auction: "/live, section 2", passport: "/live, section 3", site: "/ (payoff plots)", terminal: "terminal", etherscan: "Etherscan (link in the terminal)" } as const;
+const PAGE = { live: "/live", auction: "/live, section 2", passport: "/live, section 4", site: "/ (payoff plots)", terminal: "terminal", etherscan: "Etherscan (link in the terminal)" } as const;
 const NAMES: Record<string, string> = { cpn: "CAPITAL-PROTECTED NOTE", fin: "SHARK-FIN NOTE", kirc: "KNOCK-IN REVERSE CONVERTIBLE" };
 const barrierAbi = parseAbi(["function knockOutBps() view returns (uint256)", "function barrierBps() view returns (uint256)"]);
 
