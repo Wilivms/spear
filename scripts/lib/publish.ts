@@ -4,6 +4,8 @@ import { MAIN_DEPLOYMENTS_PATH, NETWORK, ROOT, redact } from "./env.js";
 
 const FEED = "web/public/data/feed.json";
 const TIMEOUT_MS = 60_000;
+export const FROZEN_AT = Date.parse("2026-12-06T17:00:00Z");
+const frozen = (label: string, log: Log) => log({ step: "publish", ok: true, reason: `repo frozen since the ETHGlobal deadline (Dec 6, 18:00 Paris): nothing exported, committed or pushed (${label})` });
 
 type Log = (e: Record<string, unknown>) => void;
 
@@ -13,7 +15,8 @@ const run = (cwd: string, cmd: string, args: string[], extra: Record<string, str
   return { ok: result.status === 0, out, last: out.split("\n").at(-1) ?? "" };
 };
 
-export function commitAndPush(label: string, log: Log, cwd = ROOT, file = FEED) {
+export function commitAndPush(label: string, log: Log, cwd = ROOT, file = FEED, now = Date.now()) {
+  if (now >= FROZEN_AT) return frozen(label, log);
   try {
     if (!run(cwd, "git", ["diff", "--quiet", "--", file]).ok) {
       const committed = run(cwd, "git", ["commit", "-m", `feed: ${label}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, "--", file]);
@@ -28,12 +31,13 @@ export function commitAndPush(label: string, log: Log, cwd = ROOT, file = FEED) 
   }
 }
 
-export function publishFeed(label: string, log: Log, push = NETWORK === "sepolia") {
+export function publishFeed(label: string, log: Log, push = NETWORK === "sepolia", now = Date.now()) {
+  if (now >= FROZEN_AT) return frozen(label, log);
   try {
     const exported = run(ROOT, "npx", ["tsx", "scripts/export-web.ts"], { SPEAR_DEPLOYMENTS: basename(MAIN_DEPLOYMENTS_PATH) });
     if (!exported.ok) return log({ step: "publish", ok: false, reason: `export failed (${label}), the run goes on: ${exported.last}` });
     if (!push) return log({ step: "publish", ok: true, reason: `feed exported (${label}), not pushed: not a Sepolia run` });
-    commitAndPush(label, log);
+    commitAndPush(label, log, ROOT, FEED, now);
   } catch (error) {
     log({ step: "publish", ok: false, reason: `publish failed (${label}), the run goes on: ${redact(error instanceof Error ? error.message : String(error))}` });
   }
