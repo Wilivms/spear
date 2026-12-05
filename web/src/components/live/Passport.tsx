@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { getAddress, type Address } from "viem";
 import { etherscan, short, type Feed } from "@/lib/feed";
+import { client } from "@/lib/chain";
 import {
   bloxInfo,
   decodeAccounts,
@@ -53,11 +54,15 @@ async function loadPassport(name: string, feed: Feed): Promise<PassportData> {
   const erc8004Ref: string | undefined = card?.ens?.erc8004;
   const erc8004Id = erc8004Ref?.split("#")[1];
   const erc8004 = erc8004Id ? { id: erc8004Id, owner: await erc8004Owner(BigInt(erc8004Id)) } : undefined;
-  const auctions: PassportData["auctions"] = [];
-  for (const t of targets(feed)) {
-    const bids = await validatedBids(t.hook, "", t.startBlock, t.endBlock, account).catch(() => []);
-    for (const b of bids) auctions.push({ name: t.name, amount: b.amount, tx: b.tx });
-  }
+  const head = await client.getBlockNumber();
+  const found = await Promise.all(
+    targets(feed).map(async (t) => {
+      if (t.startBlock > head) return [];
+      const bids = await validatedBids(t.hook, "", t.startBlock, t.endBlock < head ? t.endBlock : head, account).catch(() => []);
+      return bids.map((b) => ({ name: t.name, amount: b.amount, tx: b.tx }));
+    }),
+  );
+  const auctions: PassportData["auctions"] = found.flat();
   return {
     name,
     owner,
@@ -91,7 +96,7 @@ export function Passport({ feed }: { feed: Feed }) {
       setData(await loadPassport(value.trim().toLowerCase(), feed));
     } catch (e: any) {
       setData(undefined);
-      setError(e?.shortMessage ?? e?.message ?? String(e));
+      setError(e?.shortMessage || e?.message || "could not read this name on Sepolia, try again");
     } finally {
       setBusy(false);
     }

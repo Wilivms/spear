@@ -248,30 +248,23 @@ export async function readAuctionView(auction: Address): Promise<AuctionView> {
 export type ValidatedBid = { account: Address; ens: string; amount: number; cumulative: number; block: bigint; tx: Hex };
 
 export async function validatedBids(hook: Address, fleet: string, fromBlock: bigint, toBlock: bigint, account?: Address): Promise<ValidatedBid[]> {
-  const out: ValidatedBid[] = [];
   const step = 9_000n;
-  for (let from = fromBlock; from <= toBlock; from += step + 1n) {
-    const to = from + step > toBlock ? toBlock : from + step;
-    const logs = await client.getLogs({
-      address: hook,
-      event: hookAbi[3],
-      args: account ? { account } : undefined,
-      fromBlock: from,
-      toBlock: to,
-    });
-    for (const log of logs) {
-      const args = log.args as { account: Address; label: string; amount: bigint; cumulativeNotional: bigint };
-      out.push({
-        account: args.account,
-        ens: fleet ? `${args.label}.${fleet}.eth` : args.label,
-        amount: Number(args.amount) / 1e6,
-        cumulative: Number(args.cumulativeNotional) / 1e6,
-        block: log.blockNumber!,
-        tx: log.transactionHash!,
-      });
-    }
-  }
-  return out;
+  const ranges: [bigint, bigint][] = [];
+  for (let from = fromBlock; from <= toBlock; from += step + 1n) ranges.push([from, from + step > toBlock ? toBlock : from + step]);
+  const chunks = await Promise.all(
+    ranges.map(([from, to]) => client.getLogs({ address: hook, event: hookAbi[3], args: account ? { account } : undefined, fromBlock: from, toBlock: to })),
+  );
+  return chunks.flat().map((log) => {
+    const args = log.args as { account: Address; label: string; amount: bigint; cumulativeNotional: bigint };
+    return {
+      account: args.account,
+      ens: fleet ? `${args.label}.${fleet}.eth` : args.label,
+      amount: Number(args.amount) / 1e6,
+      cumulative: Number(args.cumulativeNotional) / 1e6,
+      block: log.blockNumber!,
+      tx: log.transactionHash!,
+    };
+  });
 }
 
 export function dnsEncode(name: string): Hex {
