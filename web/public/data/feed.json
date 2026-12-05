@@ -1,6 +1,6 @@
 {
  "network": "sepolia",
- "exportedAt": "2026-12-05T02:58:51.286Z",
+ "exportedAt": "2026-12-05T03:27:02.078Z",
  "chainId": 11155111,
  "issuer": "0xFF4Af203c81A4d0A024E7BFe87C3961Ffdb79a3e",
  "oracle": "0x540C4eE5233eB57bc4796eFb7f48d115a1428D95",
@@ -1178,6 +1178,116 @@
     "ts": "2026-12-05T02:58:50.236Z",
     "step": "end",
     "reason": "/Users/zion/Desktop/ETHGLOBAL/spear/agents/logs/sepolia-market-2026-12-05T02-35-17-022Z.jsonl"
+   },
+   {
+    "ts": "2026-12-05T02:58:53.175Z",
+    "step": "publish",
+    "ok": true,
+    "reason": "feed pushed (bids placed), Vercel redeploys in about a minute"
+   },
+   {
+    "ts": "2026-12-05T02:58:53.176Z",
+    "step": "wait",
+    "reason": "auctions end at block 12273499"
+   },
+   {
+    "ts": "2026-12-05T03:20:01.089Z",
+    "product": "cpn",
+    "step": "auction-closed",
+    "reason": "2 bid(s), clearing 97.69 USDC/note, graduated true",
+    "clearingPrice": "7739799196018479467",
+    "bids": [
+     {
+      "id": "0",
+      "owner": "0x78BeBAAE52D226De07b3c911f5CB1fb4cFD59a53",
+      "maxPrice": "7844380370537308343",
+      "tokensFilled": "102543122548094592714"
+     },
+     {
+      "id": "1",
+      "owner": "0xA6a3304f74D7b62B79b34353be84c099d65C7dA2",
+      "maxPrice": "7739799196018479467",
+      "tokensFilled": "30456877451905407285"
+     }
+    ]
+   },
+   {
+    "ts": "2026-12-05T03:21:27.923Z",
+    "product": "fin",
+    "step": "auction-closed",
+    "reason": "2 bid(s), clearing 98.00 USDC/note, graduated true",
+    "clearingPrice": "7764359926397901400",
+    "bids": [
+     {
+      "id": "0",
+      "owner": "0x78BeBAAE52D226De07b3c911f5CB1fb4cFD59a53",
+      "maxPrice": "7864187411165874418",
+      "tokensFilled": "102237996647934584644"
+     },
+     {
+      "id": "1",
+      "owner": "0xA6a3304f74D7b62B79b34353be84c099d65C7dA2",
+      "maxPrice": "7764359926397901400",
+      "tokensFilled": "30762003352065415355"
+     }
+    ]
+   },
+   {
+    "ts": "2026-12-05T03:22:25.771Z",
+    "product": "kirc",
+    "step": "auction-closed",
+    "reason": "1 bid(s), clearing 106.32 USDC/note, graduated true",
+    "clearingPrice": "8423538238516580376",
+    "bids": [
+     {
+      "id": "0",
+      "owner": "0x78BeBAAE52D226De07b3c911f5CB1fb4cFD59a53",
+      "maxPrice": "8423538238516580376",
+      "tokensFilled": "66000000000000000000"
+     }
+    ]
+   },
+   {
+    "ts": "2026-12-05T03:24:01.269Z",
+    "product": "cpn",
+    "step": "pool",
+    "ok": true,
+    "reason": "Uniswap v4 pool note/USDC seeded at the clearing price, position #42953",
+    "poolId": "0xcd228d452ee964e1589ea36e4b806df95c4e765f8d4f71e5a48b37ba98b8143d",
+    "positionId": "42953",
+    "liquidity": "395353006723553",
+    "usdc": "3907599999",
+    "initializeTx": "0x5d80805964f3955e5136f33cb8fa2747d11d794215d3cb29a72fe8f47300444d",
+    "liquidityTx": "0x682332200347d5d03f500c9a260af97ae37a1f119e2dbe580456c50be36ac38c",
+    "tx": "https://sepolia.etherscan.io/tx/0x682332200347d5d03f500c9a260af97ae37a1f119e2dbe580456c50be36ac38c"
+   },
+   {
+    "ts": "2026-12-05T03:25:37.517Z",
+    "product": "fin",
+    "step": "pool",
+    "ok": true,
+    "reason": "Uniswap v4 pool note/USDC seeded at the clearing price, position #42954",
+    "poolId": "0x6df4e256ffffdec00f4ad0ddf75f039caa9ff2249db176921269ac734801775a",
+    "positionId": "42954",
+    "liquidity": "395979797360723",
+    "usdc": "3919999999",
+    "initializeTx": "0x84863b3743f83d4f3c5625bcfcd9c4f6e5b466c0957027779675e45e9461c05c",
+    "liquidityTx": "0xbf966c126bb60472200083ccc3649c02c220dfa9e2b53d7f890122a131fed835",
+    "tx": "https://sepolia.etherscan.io/tx/0xbf966c126bb60472200083ccc3649c02c220dfa9e2b53d7f890122a131fed835"
+   },
+   {
+    "ts": "2026-12-05T03:27:01.111Z",
+    "product": "kirc",
+    "step": "pool",
+    "ok": true,
+    "reason": "Uniswap v4 pool note/USDC seeded at the clearing price, position #42955",
+    "poolId": "0x9899a2addb72b4dda9b3e234f64c214948fe02455a7178cf015ae84af904862a",
+    "positionId": "42955",
+    "liquidity": "412446360087415",
+    "usdc": "4252799999",
+    "initializeTx": "0xc07e480f443527ab4407cf1097b729d2a715fb4abbf0766d7887d8d5abd22dea",
+    "liquidityTx": "0x15861d3104074cb76e7d04852f437aa3f34699e159ff5ad2b21cc371d4d62edd",
+    "tx": "https://sepolia.etherscan.io/tx/0x15861d3104074cb76e7d04852f437aa3f34699e159ff5ad2b21cc371d4d62edd"
    }
   ]
  },
