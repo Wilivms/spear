@@ -31,7 +31,7 @@ Letting AI agents buy them does not fix this by itself. An agent can misread a t
 2. The auction's **validation hook** accepts a bid only if:
    - the bidder is a **Bloxchain governed account** (a clone from the Bloxchain factory), the ENSv2 name it presents resolves to that account, and the account's owner also owns the name;
    - the **mandate** stored in that ENS name (max notional, max risk class, expiry) allows this bid.
-3. The agent's own account is a Bloxchain governed account: its key can only call the functions its owner whitelisted (approve, bid, redeem). Anything else, like sending USDC to a stranger, is refused onchain.
+3. The agent's own account is a Bloxchain governed account: its key can only sign the calls its owner whitelisted (bid, redeem, its own status). Token approvals are signed by the owner. Anything else, like sending or approving USDC to a stranger, is refused onchain.
 4. Before bidding, each agent:
    - checks the term sheet against the `termsHash` stored in the note;
    - asks **three LLMs** (Claude Opus, plus GPT-OSS and Qwen on Groq: three model families) to translate it into a small payoff DSL, and needs 2 identical answers out of 3;
@@ -64,7 +64,7 @@ The demo runs three agents:
          └────────────────────┬─────────────────────┘
                               │ signed meta-tx
                  ┌────────────▼────────────┐
-                 │ Bloxchain account       │  whitelist: approve, bid, redeem
+                 │ Bloxchain account       │  agent key: bid, redeem, status
                  └────────────┬────────────┘
                               │ submitBid(hookData = ENS label)
  ┌──────────────┐    ┌────────▼─────────┐    ┌───────────────────────────┐
@@ -103,6 +103,18 @@ The demo runs three agents:
 - One governed account per agent, cloned from the Bloxchain factory, with roles and function whitelists set through guarded batches: [`bloxchain.ts`](scripts/bloxchain.ts), [`blox.ts`](scripts/lib/blox.ts)
 - Every agent action goes through `executeAsAgent` (signed meta-tx, relayed by a broadcaster); inner failures are decoded from the receipt, not assumed
 - The hook calls `isClone` on the Bloxchain factory and checks that the account's owner is the ENS name's owner
+
+What each key can sign on an agent's account:
+
+| Signed by | Call | Target | What limits it |
+|---|---|---|---|
+| agent key | `submitBid` | the auctions whitelisted for that account | the hook requires `SenderMustBeOwner`: the bid is owned by the account itself, so tokens and refunds can only go back to it |
+| agent key | `redeem(uint256)` | the notes whitelisted for that account | no recipient argument: the USDC goes to the account |
+| agent key | `setText` | the agent's own resolver | Enhanced Access Control lets the account write `agent-status` only |
+| owner | `approve` on USDC, `approve` on Permit2 | USDC, Permit2 | the agent key cannot sign them (`SignerNotAuthorized`) |
+| nobody | `transfer` and any other call | any | not registered on the account (`NoPermission`) |
+
+Until Dec 5 the agent key could also sign `USDC.approve` and `Permit2.approve`. Bloxchain whitelists targets and selectors, not arguments, so an agent could approve any spender, and that spender could then move the account's USDC with `transferFrom`. The `NoPermission` refusal shown on rogue's transfer did not stop that path. The hole was open during every filmed run, including run 5. It is fixed in [`2e53945`](https://github.com/Wilivms/spear/commit/2e53945): the approve grants moved from the agent role to the owner role on all three accounts, and the bid flow asks the owner to sign the approvals ([checks on Sepolia](scripts/approve-check.ts): [alpha](https://sepolia.etherscan.io/tx/0x00445a23608034ff194872e311c719421de61e002b050f73d03c2077665b92a8), [beta](https://sepolia.etherscan.io/tx/0x69e3c883ab531f4e98f733ad9a1ad014cfa6b9e96fa431c9c1cddf515da2670c) and [rogue](https://sepolia.etherscan.io/tx/0xe511b879dcb44842cfde050746e06d8842501cb173a3c58002ead963f9813473) refused with `SignerNotAuthorized`, [owner approval](https://sepolia.etherscan.io/tx/0xf89832c34be85d2c626885d85fddcecb60bd8d77662e1f97de8d8d98aafa8b24) accepted, [rogue's transfer](https://sepolia.etherscan.io/tx/0x81eb8b1c07d7c40eec9c2fa49d10bbf759a0d4fb25debc411e0049af6fc48d22) still `NoPermission`). The allowances already given to Permit2 and to the closed auctions stay; only Permit2 and those auctions can use them.
 
 ## Talk to the agents
 
@@ -156,10 +168,10 @@ Code: [`web/src/app/api/agents/`](web/src/app/api/agents/), [`web/src/lib/agent/
 **Bloxchain**
 
 - Governed account cloned from the Bloxchain factory: [`blox.ts#L73`](https://github.com/Wilivms/spear/blob/main/scripts/lib/blox.ts#L73)
-- Function whitelist (approve, bid, redeem) per target: [`blox.ts#L45`](https://github.com/Wilivms/spear/blob/main/scripts/lib/blox.ts#L45)
-- Guard batch that registers functions and whitelists targets: [`bloxchain.ts#L74`](https://github.com/Wilivms/spear/blob/main/scripts/bloxchain.ts#L74)
-- Agent role: may only sign meta-transactions: [`bloxchain.ts#L111`](https://github.com/Wilivms/spear/blob/main/scripts/bloxchain.ts#L111)
-- Every agent action goes through a signed meta-transaction: [`blox.ts#L163`](https://github.com/Wilivms/spear/blob/main/scripts/lib/blox.ts#L163)
+- Function whitelist (bid, redeem, status, approvals) per target: [`blox.ts#L45`](https://github.com/Wilivms/spear/blob/main/scripts/lib/blox.ts#L45)
+- Guard batch that registers functions and whitelists targets: [`bloxchain.ts#L77`](https://github.com/Wilivms/spear/blob/main/scripts/bloxchain.ts#L77)
+- Agent role: may only sign meta-transactions; approvals are signed by the owner: [`bloxchain.ts#L114`](https://github.com/Wilivms/spear/blob/main/scripts/bloxchain.ts#L114), [`blox.ts#L53`](https://github.com/Wilivms/spear/blob/main/scripts/lib/blox.ts#L53)
+- Every agent action goes through a signed meta-transaction: [`blox.ts#L165`](https://github.com/Wilivms/spear/blob/main/scripts/lib/blox.ts#L165)
 - Hook refuses any bidder that is not a Bloxchain clone: [`SpearValidationHook.sol#L77`](https://github.com/Wilivms/spear/blob/main/contracts/src/SpearValidationHook.sol#L77)
 <!-- verify:end -->
 

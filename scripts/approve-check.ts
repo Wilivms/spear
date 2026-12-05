@@ -12,8 +12,8 @@ const allowance = (owner: Address, spender: Address) => publicClient.readContrac
 const approval = (spender: Address, amount: bigint) => encodeAbiParameters(parseAbiParameters("address, uint256"), [spender, amount]);
 
 let failures = 0;
-function expect(label: string, ok: boolean, detail: string) {
-  console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${detail}`);
+function expect(label: string, ok: boolean, detail: string, tx?: string) {
+  console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${detail}${tx ? ` ${tx}` : ""}`);
   if (!ok) failures++;
 }
 
@@ -22,12 +22,12 @@ for (const [name, role] of AGENTS) {
   const blox = getAddress(d.agents[name].account);
   const before = await allowance(blox, stranger);
   const attempt = await governedCall(role, blox, "usdcApprove", usdc, approval(stranger, 2n ** 255n));
-  expect(`${name} key signs USDC.approve(third party)`, !attempt.ok && attempt.reason.startsWith("SignerNotAuthorized") && (await allowance(blox, stranger)) === before, attempt.reason);
+  expect(`${name} key signs USDC.approve(third party)`, !attempt.ok && attempt.reason.startsWith("SignerNotAuthorized") && (await allowance(blox, stranger)) === before, attempt.reason, attempt.tx);
 }
 const rogue = getAddress(d.agents.rogue.account);
 const current = await allowance(rogue, permit2);
 const byOwner = await governedCall("HUMAN_OWNER", rogue, "usdcApprove", usdc, approval(permit2, current));
-expect("owner signs USDC.approve(Permit2) for rogue's account", byOwner.ok && (await allowance(rogue, permit2)) === current, byOwner.reason);
+expect("owner signs USDC.approve(Permit2) for rogue's account", byOwner.ok && (await allowance(rogue, permit2)) === current, byOwner.reason, byOwner.tx);
 const transfer = await governedCall("AGENT_ROGUE", rogue, "usdcTransfer", usdc, approval(stranger, 1_000_000n));
-expect("rogue key signs USDC.transfer", !transfer.ok && transfer.reason.startsWith("NoPermission"), transfer.reason);
+expect("rogue key signs USDC.transfer", !transfer.ok && transfer.reason.startsWith("NoPermission"), transfer.reason, transfer.tx);
 if (failures) process.exit(1);
