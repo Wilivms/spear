@@ -178,13 +178,13 @@ Code: [`web/src/app/api/agents/`](web/src/app/api/agents/), [`web/src/lib/agent/
 - Exit of bids filled at the clearing price (checkpoint hints): [`demo-run.ts#L172`](https://github.com/Wilivms/spear/blob/main/scripts/demo-run.ts#L172)
 - v4 pool initialized at the clearing price: [`V4PoolSeeder.sol#L53`](https://github.com/Wilivms/spear/blob/main/contracts/src/libraries/V4PoolSeeder.sol#L53)
 - Full-range position minted through PositionManager: [`V4PoolSeeder.sol#L72`](https://github.com/Wilivms/spear/blob/main/contracts/src/libraries/V4PoolSeeder.sol#L72)
-- Fork test of the full lifecycle on the real factory: [`AuctionFork.t.sol#L232`](https://github.com/Wilivms/spear/blob/main/contracts/test/fork/AuctionFork.t.sol#L232)
+- Fork test of the full lifecycle on the real factory: [`AuctionFork.t.sol#L172`](https://github.com/Wilivms/spear/blob/main/contracts/test/fork/AuctionFork.t.sol#L172)
 
 **ENS**
 
 - Hook resolves the name and reads the mandate data record: [`SpearValidationHook.sol#L120`](https://github.com/Wilivms/spear/blob/main/contracts/src/SpearValidationHook.sol#L120)
-- Mandate written as a data record by the principal: [`ens.ts#L299`](https://github.com/Wilivms/spear/blob/main/scripts/ens.ts#L299)
-- Agent text records (ENSIP-26, ENSIP-25): [`ens.ts#L301`](https://github.com/Wilivms/spear/blob/main/scripts/ens.ts#L301)
+- Mandate written as a data record by the principal: [`ens.ts#L302`](https://github.com/Wilivms/spear/blob/main/scripts/ens.ts#L302)
+- Agent text records (ENSIP-26, ENSIP-25): [`ens.ts#L303`](https://github.com/Wilivms/spear/blob/main/scripts/ens.ts#L303)
 
 **Bloxchain**
 
